@@ -188,6 +188,8 @@ tbody tr:hover > * {
 .hm {
   position: relative;
   min-width: 0;
+  /* a heat map wider than the card scrolls inside it, never the page (§8: no overflow at 390px) */
+  overflow-x: auto;
 }
 
 .hm canvas {
