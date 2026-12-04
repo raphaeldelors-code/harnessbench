@@ -16,6 +16,14 @@ agentic showdown round passes its `agentic` outcome block — including the
 agent_phase row is raw-row only: agent-phase telemetry is a different
 measurement condition from a tuning leg, so it joins neither the input-size
 cells nor a model's tuning medians.
+
+Comparability is computed here, not in the browser: every entry carries its
+`standard` ("v2" for a manifest written by bench/records.py, "legacy" for a
+pre-standard run) and the `dimensions` block that states its experimental
+position, and `bench.records.cohorts` groups the v2 entries into the sets the
+site may put in one chart. Legacy runs are published for read-only drill-down
+and never reach a cohort, because their dimensions were inferred from files
+that never measured them.
 """
 
 from __future__ import annotations
@@ -28,6 +36,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from bench import records  # noqa: E402
+
 OUT = ROOT / "site" / "public" / "data" / "site.json"
 UNRECORDED = "unrecorded"
 
@@ -88,6 +100,24 @@ def kind_of(manifest: dict, run_id: str) -> str:
     if kind in ("harness", "model"):
         return kind
     return "model" if run_id.startswith("m-") else "harness"
+
+
+def standard_of(manifest: dict) -> str:
+    """Which standard produced a run: only a manifest written by bench/records.py is v2."""
+    value = manifest.get("standard")
+    return records.STANDARD_V2 if value == records.STANDARD_V2 else records.STANDARD_LEGACY
+
+
+def cohort_input(entry: dict) -> dict:
+    """The view of a published run that bench.records.cohorts groups on."""
+    return {
+        "id": entry["id"],
+        "standard": entry["standard"],
+        "kind": entry["kind"],
+        "legs": entry["legs"],
+        "varied": entry["varied"],
+        "dimensions": entry["dimensions"],
+    }
 
 
 def median(values: list) -> float | int | None:
@@ -172,8 +202,14 @@ def model_run(run_dir: Path, manifest: dict) -> dict | None:
         "engine": manifest.get("engine", ""),
         "verdict": manifest.get("verdict", "INFO"),
         "hardware": manifest.get("hardware", "bench-rig-01"),
+        "standard": standard_of(manifest),
+        "dimensions": manifest.get("dimensions"),
+        "varied": manifest.get("varied"),
+        "baseline": manifest.get("baseline"),
         "notes": manifest.get("notes", ""),
     }
+    if manifest.get("profile"):
+        entry["profile"] = manifest["profile"]
     agentic = manifest.get("agentic")
     if agentic:
         # passed through verbatim: the tally is the eval's and the agent-phase perf block is the
@@ -271,36 +307,50 @@ def build():
             if wins:
                 windows[name] = wins
         versions = load(data / "versions.json") or {}
-        runs.append(
-            {
-                "id": run_dir.name,
-                "date": manifest.get("date", run_dir.name[:10]),
-                "model": manifest.get("model", versions.get("model", "strata_iq3s")),
-                "hardware": manifest.get("hardware", "bench-rig-01"),
-                "rig_id": manifest.get("hardware", "bench-rig-01"),
-                "dataset": manifest.get("dataset", {}),
-                "seed": manifest.get("seed"),
-                "workers": manifest.get("workers"),
-                "n_instances": len(results["instances"]),
-                "instances": results["instances"],
-                "harnesses": harnesses,
-                "windows": windows,
-                "mcnemar": mcn,
-                "versions": versions,
-                "notes": manifest.get("notes", ""),
-            }
-        )
-    hardware = load(ROOT / "data" / "hardware.json") or {}
+        entry = {
+            "id": run_dir.name,
+            "kind": "harness",
+            "date": manifest.get("date", run_dir.name[:10]),
+            "model": manifest.get("model", versions.get("model", "strata_iq3s")),
+            "hardware": manifest.get("hardware", "bench-rig-01"),
+            "rig_id": manifest.get("hardware", "bench-rig-01"),
+            "standard": standard_of(manifest),
+            "dimensions": manifest.get("dimensions"),
+            "varied": manifest.get("varied"),
+            "baseline": manifest.get("baseline"),
+            "dataset": manifest.get("dataset", {}),
+            "seed": manifest.get("seed"),
+            "workers": manifest.get("workers"),
+            "n_instances": len(results["instances"]),
+            "instances": results["instances"],
+            "harnesses": harnesses,
+            "legs": list(harnesses),
+            "windows": windows,
+            "mcnemar": mcn,
+            "versions": versions,
+            "notes": manifest.get("notes", ""),
+        }
+        if manifest.get("profile"):
+            entry["profile"] = manifest["profile"]
+        runs.append(entry)
+    generations = load(ROOT / "data" / "hardware.json") or []
+    cohortable = [cohort_input(e) for e in runs + model_runs]
+    groups = records.cohorts(cohortable)
     payload = {
         "generated": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "hardware": hardware,
+        "generations": generations,
         "runs": runs,
         "model_runs": model_runs,
         "models": model_summaries(model_runs),
+        "cohorts": groups,
+        "uncohorted": records.uncohorted(cohortable, groups),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"wrote {OUT} ({OUT.stat().st_size} bytes, {len(runs)} harness + {len(model_runs)} model runs)")
+    print(
+        f"wrote {OUT} ({OUT.stat().st_size} bytes, {len(runs)} harness + {len(model_runs)} model runs, "
+        f"{len(groups)} cohorts)"
+    )
 
 
 if __name__ == "__main__":

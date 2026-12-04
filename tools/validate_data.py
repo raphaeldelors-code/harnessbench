@@ -14,9 +14,21 @@ CHECKS = [
     ("site/public/data/site.json", "schemas/site.schema.json"),
     ("site/public/data/tuning.json", "schemas/tuning.schema.json"),
 ]
-# runs/<id>/run.json is validated by the manifest schema of its bench lane
-MANIFEST_SCHEMA = {"harness": "schemas/run_manifest.schema.json", "model": "schemas/modelrun.schema.json"}
+# runs/<id>/run.json is validated by the schema of its bench lane and its standard: a v2
+# manifest (written by bench/records.py) is held to the canonical schema, a pre-standard run
+# to the tolerant legacy one — those manifests carry whatever their writer wrote.
+MANIFEST_SCHEMA = {
+    ("harness", "v2"): "schemas/run_manifest.schema.json",
+    ("harness", "legacy"): "schemas/legacy_run_manifest.schema.json",
+    ("model", "v2"): "schemas/modelrun.schema.json",
+    ("model", "legacy"): "schemas/modelrun.schema.json",
+}
 ROWS_SCHEMA = "schemas/model_results.schema.json"
+
+
+def standard_of(manifest: dict) -> str:
+    """Only a manifest that says so is v2; everything predating the standard is legacy."""
+    return "v2" if manifest.get("standard") == "v2" else "legacy"
 
 
 def kind_of(manifest: dict, run_id: str) -> str:
@@ -49,18 +61,25 @@ def main() -> int:
     # cross-file: every run must reference a rig that exists in data/hardware.json
     with open("data/hardware.json") as fh:
         hw = json.load(fh)
-    rig_ids = {hw["id"]} if isinstance(hw, dict) else {h["id"] for h in hw}
+    rig_ids = {h["id"] for h in hw}
     for manifest in sorted(glob.glob("runs/*/run.json")):
         with open(manifest) as fh:
             m = json.load(fh)
         kind = kind_of(m, manifest.split("/")[1])
-        errs = validate(manifest, MANIFEST_SCHEMA[kind])
-        print(f"[schema] {manifest}: {'ok' if not errs else 'FAIL'} ({kind} lane)")
+        standard = standard_of(m)
+        errs = validate(manifest, MANIFEST_SCHEMA[(kind, standard)])
+        print(f"[schema] {manifest}: {'ok' if not errs else 'FAIL'} ({kind} lane, {standard})")
         for e in errs[:8]:
             print(f"   - {e}")
             fails += 1
         if m.get("hardware") not in rig_ids:
             print(f"[rig-ref] {manifest}: hardware '{m.get('hardware')}' not in {sorted(rig_ids)}")
+            fails += 1
+        dims = m.get("dimensions") or {}
+        if dims.get("rig") not in (None, m.get("hardware")):
+            print(
+                f"[rig-ref] {manifest}: dimensions.rig '{dims.get('rig')}' != hardware '{m.get('hardware')}'"
+            )
             fails += 1
         if kind == "model":
             rows = manifest.replace("run.json", "data/model_results.json")

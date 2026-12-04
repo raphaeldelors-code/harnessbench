@@ -33,6 +33,10 @@ const fmt = n => n==null ? "–" : n.toLocaleString("en-US");
 const fmt1 = n => n==null ? "–" : n.toFixed(1);
 const fmt2 = n => n==null ? "–" : n.toFixed(2);
 let DATA, lane = "harness", section = "overview", runIdx = 0, hidden = new Set(), charts = {};
+/* site.json publishes the rig as `generations` (data/hardware.json verbatim, oldest first);
+   a view that names "the machine" means the newest one. The Rig view is the only place the
+   whole timeline belongs. */
+const rigNow = () => (DATA.generations || []).slice(-1)[0] || {};
 let modelIdx = 0, modelView = "overview", hiddenLegs = new Set(), sdNight = null;
 
 const $ = s => document.querySelector(s);
@@ -209,7 +213,7 @@ function renderModelIntro(){
   const mrs = DATA.model_runs||[], models = DATA.models||[];
   const nRows = mrs.reduce((a,m)=>a+m.n_rows,0), nWarm = mrs.reduce((a,m)=>a+m.n_warm,0);
   const nSd = mrs.filter(m=>m.agentic).length, nTune = mrs.length-nSd;
-  const gpu = (DATA.hardware||{}).gpu?.model || "local GPU";
+  const gpu = rigNow().gpu?.model || "local GPU";
   const gpuShort = gpu.replace(/^NVIDIA GeForce /,"") || gpu;    // one RTX 3090, not a vendor string
   const rigs = [...new Set(mrs.map(m=>m.hardware).filter(Boolean))].join(", ")||"bench-rig-01";
   const served = models.map(m=>`${m.slug}${m.quant?" · "+m.quant:""}`).join(", ");
@@ -419,7 +423,7 @@ function renderModelOverview(){
   dropChart("#mModelTps"); dropChart("#mModelPp");
   SD_CHARTS.forEach(dropChart); PF_CHARTS.forEach(dropChart);
   const models = DATA.models||[], sd = sdRuns();
-  const gpu = (DATA.hardware||{}).gpu?.model || "local GPU";
+  const gpu = rigNow().gpu?.model || "local GPU";
   const gpuShort = gpu.replace(/^NVIDIA GeForce /,"") || gpu;    // one RTX 3090, not a vendor string
   const nights = sdNights(sd).length;
   const one = (n,w) => `${n} ${w}${n===1?"":"s"}`;
@@ -748,10 +752,10 @@ function renderVersions(){
 
 /* ---------- rig ---------- */
 function renderRig(){
-  const h=(DATA.hardware||{});
+  const h=rigNow();
   const row=(k,val)=>`<div class="vrow"><b>${k}</b><code>${val}</code></div>`;
   let html="";
-  html+=row("rig id", `${h.id||"bench-rig-01"}`);
+  html+=row("rig id", `${h.id||"bench-rig-01"} · generation ${h.generation||1} since ${h.effective_from||"?"}`);
   html+=row("machine", h.description||"");
   html+=row("cpu", `${h.cpu?.model||"?"} · ${h.cpu?.cores||"?"} logical cores`);
   html+=row("memory", `${h.memory?.size_gib||"?"} GiB<br>${h.memory?.channels||""}${h.memory?.speed_mt_s?` @ ${h.memory.speed_mt_s} MT/s`:""}`);
@@ -761,8 +765,9 @@ function renderRig(){
   if(st.boot_data) html+=row("storage", `${st.boot_data.model}<br>${st.boot_data.capacity_gib} GiB · ${st.boot_data.link}<br>${st.boot_data.role}${st.secondary?`<br><span class="dim">+ ${st.secondary.model} (${st.secondary.capacity_gib} GiB, ${st.secondary.role})</span>`:""}`);
   html+=row("software", `${h.os||"?"}<br>${h.served_by||""}`);
   html+=row("updated", h.updated_utc||"?");
-  const users=DATA.runs.filter(r=>(r.rig_id||"bench-rig-01")===(h.id||"bench-rig-01")).map(r=>r.id);
-  html+=row("runs on this rig", users.join("<br>")||"—");
+  if(h.notes) html+=row("notes", h.notes);
+  const here=r=>(r.hardware||r.rig_id||"bench-rig-01")===(h.id||"bench-rig-01");
+  html+=row("runs on this rig", `${DATA.runs.filter(here).length} harness · ${(DATA.model_runs||[]).filter(here).length} model`);
   $("#rigBody").innerHTML=html;
 }
 

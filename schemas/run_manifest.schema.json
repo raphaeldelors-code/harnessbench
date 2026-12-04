@@ -1,18 +1,19 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "harnessbench run manifest (harness bench lane)",
-  "description": "Manifest for runs/<id>/run.json on the harness lane. kind is optional and defaults to \"harness\"; a manifest with kind \"model\" is validated by schemas/modelrun.schema.json instead.",
+  "title": "harnessbench run manifest v2 (harness bench lane)",
+  "description": "runs/<id>/run.json written by bench/records.py. The manifest states the run's whole experimental position in `dimensions`, so comparability is a property of the data and not of a chart: two runs are comparable on axis A iff they agree on every other dimension (see bench/records.py). Pre-standard runs are validated by schemas/legacy_run_manifest.schema.json instead.",
   "type": "object",
-  "required": ["schema_version", "id", "date", "model", "hardware", "dataset"],
+  "required": ["schema_version", "standard", "id", "date", "model", "hardware", "dataset", "dimensions", "varied"],
   "properties": {
-    "schema_version": {"const": "hb-run-v1"},
-    "kind": {"const": "harness", "description": "bench lane; absent means \"harness\" (backward compatible)"},
+    "schema_version": {"const": "hb-run-v2"},
+    "standard": {"const": "v2"},
+    "kind": {"const": "harness"},
     "id": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-.+"},
     "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
-    "model": {"type": "string"},
-    "hardware": {"type": "string", "pattern": "^bench-rig-[0-9]+$",
-                 "description": "rig id referencing data/hardware.json (or data/rigs/<id>.json)"},
-    "harnesses": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "model": {"type": "string", "minLength": 1},
+    "hardware": {"type": "string", "pattern": "^bench-rig-[0-9]+$", "description": "rig id referencing data/hardware.json; must equal dimensions.rig"},
+    "profile": {"type": "string", "description": "id of the profiles/*.json that produced this cohort, when one was used"},
+    "harnesses": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "the harness legs this run executed, in order"},
     "dataset": {
       "type": "object",
       "required": ["name", "instances"],
@@ -22,6 +23,28 @@
         "source": {"type": "string"}
       }
     },
+    "dimensions": {
+      "type": "object",
+      "description": "the full experimental position. A dimension is null only when this run deliberately varies it (it is then named in `varied`).",
+      "required": ["kind", "harness", "model", "config_fingerprint", "dataset", "instance_set", "rig"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "harness"},
+        "harness": {"type": ["string", "null"]},
+        "model": {"type": "string", "minLength": 1},
+        "config_fingerprint": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "sha256-12 over the served engine/server config the run ran against"},
+        "dataset": {"type": "string", "minLength": 1, "description": "dataset/profile id, e.g. sb40"},
+        "instance_set": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "sha256-12 of the sorted instance ids"},
+        "rig": {"type": "string", "pattern": "^bench-rig-[0-9]+$"}
+      }
+    },
+    "varied": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]},
+      "description": "the axis (or axes) this run intentionally varies; every other dimension is held constant"
+    },
+    "baseline": {"type": ["string", "null"], "description": "run id this cohort is measured against, when there is one"},
     "workers": {"type": "integer", "minimum": 1},
     "seed": {"type": "integer"},
     "notes": {"type": "string"}

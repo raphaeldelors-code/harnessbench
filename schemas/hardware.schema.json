@@ -1,41 +1,54 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "harnessbench hardware record",
-  "type": "object",
-  "required": ["id", "cpu", "memory", "gpu"],
-  "properties": {
-    "id": {"type": "string"},
-    "description": {"type": "string"},
-    "cpu": {
-      "type": "object",
-      "required": ["model", "cores"],
-      "properties": {
-        "model": {"type": "string"},
-        "cores": {"type": "integer", "minimum": 1}
-      }
-    },
-    "memory": {
-      "type": "object",
-      "required": ["size_gib"],
-      "properties": {
-        "size_gib": {"type": "number", "minimum": 1},
-        "speed_mt_s": {"type": "number"},
-        "channels": {"type": "string"}
-      }
-    },
-    "gpu": {
-      "type": "object",
-      "required": ["model", "vram_gib"],
-      "properties": {
-        "model": {"type": "string"},
-        "vram_gib": {"type": "number", "minimum": 1},
-        "pcie_generation": {"type": "string"},
-        "pcie_lanes": {"type": "string"}
-      }
-    },
-    "board": {"type": "string"},
-    "os": {"type": "string"},
-    "served_by": {"type": "string"},
-    "updated_utc": {"type": "string"}
+  "title": "harnessbench rig generations (data/hardware.json)",
+  "description": "The rig changes slowly, so its history is a list of generations, oldest first. A run manifest binds to a rig id; the site plots the generations so a reader sees which machine produced a number. Every generation of one rig id shares the id — only `generation` and `effective_from` move.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["id", "generation", "effective_from", "cpu", "memory", "gpu"],
+    "properties": {
+      "id": {"type": "string", "pattern": "^bench-rig-[0-9]+$"},
+      "generation": {"type": "integer", "minimum": 1},
+      "effective_from": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+        "description": "first date this generation was in use; a run belongs to the newest generation of its rig whose effective_from is <= its date"
+      },
+      "description": {"type": "string"},
+      "notes": {"type": "string"},
+      "cpu": {
+        "type": "object",
+        "required": ["model", "cores"],
+        "properties": {
+          "model": {"type": "string"},
+          "cores": {"type": "integer", "minimum": 1}
+        }
+      },
+      "memory": {
+        "type": "object",
+        "required": ["size_gib"],
+        "properties": {
+          "size_gib": {"type": "number", "minimum": 1},
+          "speed_mt_s": {"type": "number"},
+          "channels": {"type": "string"}
+        }
+      },
+      "gpu": {
+        "type": "object",
+        "required": ["model", "vram_gib"],
+        "properties": {
+          "model": {"type": "string"},
+          "vram_gib": {"type": "number", "minimum": 1},
+          "pcie_generation": {"type": "string"},
+          "pcie_lanes": {"type": "string"}
+        }
+      },
+      "board": {"type": "string"},
+      "storage": {"type": "object"},
+      "os": {"type": "string"},
+      "served_by": {"type": "string"},
+      "updated_utc": {"type": "string", "description": "when this record was last verified, not when the hardware changed"}
+    }
   }
 }

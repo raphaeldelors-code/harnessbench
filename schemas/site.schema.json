@@ -1,21 +1,90 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "site.json aggregation",
-  "description": "Built by site/build.py from runs/*/: harness lane under `runs`, model bench lane under `model_runs` plus one aggregated entry per served model under `models`.",
+  "description": "Built by site/build.py from runs/*/: harness lane under `runs`, model bench lane under `model_runs` plus one aggregated entry per served model under `models`. `generations` is the rig history (data/hardware.json), `cohorts` the groups the site may put in one chart (bench/records.py), `uncohorted` the standard runs that joined none.",
   "type": "object",
-  "required": ["generated", "hardware", "runs", "model_runs", "models"],
+  "required": ["generated", "generations", "runs", "model_runs", "models", "cohorts", "uncohorted"],
   "properties": {
     "generated": {"type": "string"},
-    "hardware": {"type": "object"},
+    "generations": {
+      "type": "array",
+      "minItems": 1,
+      "description": "data/hardware.json verbatim; the full shape of a generation is enforced by schemas/hardware.schema.json",
+      "items": {
+        "type": "object",
+        "required": ["id", "generation", "effective_from"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^bench-rig-[0-9]+$"},
+          "generation": {"type": "integer", "minimum": 1},
+          "effective_from": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+        }
+      }
+    },
+    "cohorts": {
+      "type": "array",
+      "description": "sets of records that differ on exactly one axis and are pinned on every other dimension; empty while every run is legacy",
+      "items": {
+        "type": "object",
+        "required": ["id", "axis", "kind", "held", "runs", "members"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "axis": {"enum": ["harness", "model", "config_fingerprint", "dataset"]},
+          "kind": {"enum": ["harness", "model"]},
+          "held": {"type": "object"},
+          "runs": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+          "members": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["run", "label"],
+              "properties": {"run": {"type": "string"}, "label": {"type": "string"}}
+            }
+          }
+        }
+      }
+    },
+    "uncohorted": {
+      "type": "array",
+      "description": "standard-v2 runs that joined no cohort, with the dimensions that left them alone",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "dimensions"],
+        "properties": {
+          "id": {"type": "string"},
+          "kind": {"enum": ["harness", "model"]},
+          "dimensions": {"type": "object"}
+        }
+      }
+    },
     "runs": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "date", "model", "n_instances", "instances", "harnesses", "mcnemar"],
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "model",
+          "standard",
+          "n_instances",
+          "instances",
+          "harnesses",
+          "legs",
+          "mcnemar"
+        ],
         "properties": {
           "id": {"type": "string"},
+          "kind": {"const": "harness"},
           "n_instances": {"type": "integer", "minimum": 1},
+          "standard": {"enum": ["legacy", "v2"]},
+          "dimensions": {"$ref": "#/definitions/dimensions"},
+          "varied": {"type": ["array", "null"], "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]}},
+          "baseline": {"type": ["string", "null"]},
+          "profile": {"type": "string"},
+          "legs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
           "harnesses": {
             "type": "object",
             "minProperties": 1,
@@ -34,10 +103,28 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "kind", "date", "title", "model", "engine", "verdict", "hardware", "legs", "rows", "cells"],
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "title",
+          "model",
+          "standard",
+          "engine",
+          "verdict",
+          "hardware",
+          "legs",
+          "rows",
+          "cells"
+        ],
         "properties": {
           "id": {"type": "string", "pattern": "^m-[0-9]{4}-[0-9]{2}-[0-9]{2}-.+"},
           "kind": {"const": "model"},
+          "standard": {"enum": ["legacy", "v2"]},
+          "dimensions": {"$ref": "#/definitions/dimensions"},
+          "varied": {"type": ["array", "null"], "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]}},
+          "baseline": {"type": ["string", "null"]},
+          "profile": {"type": "string"},
           "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
           "title": {"type": "string", "minLength": 1},
           "model": {
@@ -208,6 +295,23 @@
             }
           }
         }
+      }
+    }
+  },
+  "definitions": {
+    "dimensions": {
+      "type": ["object", "null"],
+      "description": "the run's experimental position, copied from its manifest; null for a legacy run that tools/migrate_legacy.py has not tagged yet. A dimension is null only when the run varies it.",
+      "required": ["kind", "harness", "model", "config_fingerprint", "dataset", "instance_set", "rig"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["harness", "model"]},
+        "harness": {"type": ["string", "null"]},
+        "model": {"type": ["string", "null"]},
+        "config_fingerprint": {"type": "string"},
+        "dataset": {"type": "string"},
+        "instance_set": {"type": "string"},
+        "rig": {"type": "string"}
       }
     }
   }

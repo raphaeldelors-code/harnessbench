@@ -5,8 +5,34 @@
   "type": "object",
   "required": ["schema_version", "id", "kind", "date", "title", "model", "engine", "verdict", "hardware", "notes"],
   "additionalProperties": false,
+  "if": {"properties": {"standard": {"const": "v2"}}, "required": ["standard"]},
+  "then": {
+    "required": ["schema_version", "dimensions", "varied"],
+    "properties": {"schema_version": {"const": "hb-modelrun-v2"}}
+  },
   "properties": {
-    "schema_version": {"const": "hb-modelrun-v1"},
+    "schema_version": {"enum": ["hb-modelrun-v1", "hb-modelrun-v2"]},
+    "standard": {
+      "enum": ["legacy", "v2"],
+      "description": "absent or \"legacy\" for a pre-standard round (tools/migrate_legacy.py tags them); \"v2\" for a round written by bench/records.py, which must then declare dimensions"
+    },
+    "dimensions": {
+      "type": "object",
+      "required": ["kind", "harness", "model", "config_fingerprint", "dataset", "instance_set", "rig"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"const": "model"},
+        "harness": {"type": ["string", "null"], "description": "null for a pure speed round (no agent runs); the harness key for an agentic showdown round, or null when the round varies it"},
+        "model": {"type": "string", "minLength": 1},
+        "config_fingerprint": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "sha256-12 over the served engine config — the axis a tuning round varies"},
+        "dataset": {"type": "string", "minLength": 1},
+        "instance_set": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "sha256-12 of the sorted instance ids; the empty set of a speed-only round hashes to the empty string's digest, recorded as \"none\" by records.py"},
+        "rig": {"type": "string", "pattern": "^bench-rig-[0-9]+$"}
+      }
+    },
+    "varied": {"type": "array", "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]}},
+    "baseline": {"type": ["string", "null"]},
+    "profile": {"type": "string"},
     "id": {"type": "string", "pattern": "^m-[0-9]{4}-[0-9]{2}-[0-9]{2}-.+"},
     "kind": {"const": "model"},
     "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
