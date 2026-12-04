@@ -41,7 +41,7 @@ export function siteData() {
   return site;
 }
 
-/** Build an element. `text` sets text, `dataset` merges, aria-*/data-*/style use setAttribute. */
+/** Build an element. `text` sets text, `dataset` merges; aria-, data-, and style prefixes use setAttribute. */
 export function node(tag, props = {}, kids = []) {
   const made = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -53,10 +53,15 @@ export function node(tag, props = {}, kids = []) {
       made.setAttribute(key, value);
     else made[key] = value;
   }
-  for (const kid of [].concat(kids)) {
-    if (kid === null || kid === undefined || kid === false) continue;
-    made.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
-  }
+  const push = (k) => {
+    if (k === null || k === undefined || k === false) return;
+    if (Array.isArray(k)) {
+      k.forEach(push);
+      return;
+    }
+    made.append(k.nodeType ? k : document.createTextNode(String(k)));
+  };
+  [].concat(kids).forEach(push);
   return made;
 }
 
