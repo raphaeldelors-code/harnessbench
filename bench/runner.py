@@ -12,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from bench import config as C
-from bench import harnesses as H
+from bench import registry as H
 from bench.task import TASK_TEMPLATE
 from bench.util import read_json as _read_json
 from bench.util import read_text as _read_text

@@ -4,12 +4,12 @@ Thanks for making the harness arena bigger 🙌
 
 ## Add a harness (~20 lines)
 
-1. **Registry entry in `bench/harnesses.py`** — binary path under the portable
+1. **Registry entry in `bench/registry.py`** — binary path under the portable
    runtime (`/opt/hb`), the headless argv template, and env vars that point its
    API base at `$HB_CONTAINER_BACKEND_URL` — the URL reachable from *inside* the
    eval container, not `HB_BACKEND_URL` (the runner's own view). OpenAI-compatible
    harnesses take `OPENAI_BASE_URL = $HB_CONTAINER_BACKEND_URL/v1` (see
-   `_V1` in `bench/harnesses.py`), Anthropic-style ones take `ANTHROPIC_BASE_URL`
+   `_V1` in `bench/registry.py`), Anthropic-style ones take `ANTHROPIC_BASE_URL`
    without the suffix. Harnesses that have no base-URL env var instead read a
    config file from their per-harness home (`RUNTIME_DIR/homes/<name>`), which
    `scripts/setup_hb_configs.sh` seeds — copy an existing entry (e.g.

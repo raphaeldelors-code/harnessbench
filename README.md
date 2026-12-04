@@ -17,6 +17,9 @@ that same served model (A/B legs, per-prompt-size prefill/decode speed, a hand-w
 KEEP/UNDO verdict). Same repo, same rig record, separate lane on the dashboard, and the
 two lanes' numbers are never compared with each other.
 
+How the repository is organised — the engine, the data layer, the site, and how they depend on
+one another: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Quickstart
 
 ```bash
@@ -55,7 +58,7 @@ hb eval --harness opencode    # official SWE-bench grading (per harness)
 hb report                     # markdown table from out/, eval reports and windows
 ```
 
-`--harness` names a key in the `HARNESSES` registry (`bench/harnesses.py`) and is
+`--harness` names a key in the `HARNESSES` registry (`bench/registry.py`) and is
 required by `smoke`, `run` and `eval`. The legacy mini-swe-agent lane is its own
 command, `hb run-mini` (it has no `--harness`).
 
@@ -132,7 +135,7 @@ list of what neither lane claims — is [docs/METHODOLOGY.md](docs/METHODOLOGY.m
 
 ## Harness invocation parity
 
-Copied from the `HARNESSES` registry in `bench/harnesses.py` — argv verbatim, plus
+Copied from the `HARNESSES` registry in `bench/registry.py` — argv verbatim, plus
 where each harness's endpoint comes from. Published runs cover a subset of these;
 the dashboard's cohort map says who was measured on which run.
 
@@ -169,5 +172,5 @@ the dashboard's cohort map says who was measured on which run.
 ## Contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) — a new harness is one registry entry in
-`bench/harnesses.py`; a new model is one llama-swap entry; a new model bench round is one
+`bench/registry.py`; a new model is one llama-swap entry; a new model bench round is one
 `runs/m-<id>/` dir with a manifest and its captured rows (no site code involved).

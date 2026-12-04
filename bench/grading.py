@@ -11,7 +11,7 @@ import threading
 import time
 
 from bench import config as C
-from bench import harnesses as H
+from bench import registry as H
 from bench import runner as R
 from bench.util import read_json, write_json
 

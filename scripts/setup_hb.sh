@@ -21,7 +21,7 @@ export NPM_CONFIG_PREFIX=$HB_NPM
 mkdir -p $HB_NPM
 export PATH="$HB_NPM/bin:$PATH"
 npm config set prefix $HB_NPM
-# keep these versions in sync with the pinned registry in bench/harnesses.py
+# keep these versions in sync with the pinned registry in bench/registry.py
 # claude-code ships a native binary through its install script -> no --ignore-scripts here
 npm i -g @anthropic-ai/claude-code@2.1.326
 npm i -g --ignore-scripts @earendil-works/pi-coding-agent@1.5.2
