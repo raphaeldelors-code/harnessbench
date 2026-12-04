@@ -17,6 +17,10 @@ STANDARD_V2 = "v2"
 STANDARD_LEGACY = "legacy"
 UNKNOWN = "unknown"
 LEGACY = "legacy"
+#: a dimension that does not apply to this measurement at all — a speed-only round ran no agent
+#: and no instances. Unlike unknown/legacy it is a real value: such rounds compare with each
+#: other, never with a round that did run an agent.
+NONE = "none"
 
 #: every dimension a run declares, in the order the site lists them
 DIMENSIONS = ("kind", "harness", "model", "config_fingerprint", "dataset", "instance_set", "rig")
@@ -168,7 +172,12 @@ def _get(rec: Any, name: str) -> Any:
 
 
 def is_pinned(value: Any) -> bool:
-    """A dimension a cohort may hold constant: a real value, not null/unknown/legacy."""
+    """A dimension a cohort may hold constant: a real value, not null/unknown/legacy.
+
+    "none" is pinned on purpose — a speed-only round holds "no agent, no instances", which is
+    a condition two speed-only rounds can share and a speed-only round can never share with
+    a round that ran an agent.
+    """
     return value is not None and str(value) not in (UNKNOWN, LEGACY, "")
 
 

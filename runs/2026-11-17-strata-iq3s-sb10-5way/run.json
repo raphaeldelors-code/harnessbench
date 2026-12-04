@@ -1,5 +1,7 @@
 {
   "schema_version": "hb-run-v1",
+  "standard": "legacy",
+  "kind": "harness",
   "id": "2026-11-17-strata-iq3s-sb10-5way",
   "date": "2026-11-17",
   "model": "strata_iq3s",
@@ -18,5 +20,18 @@
   },
   "workers": 2,
   "seed": 0,
-  "notes": "Cross-harness pilot; shared task statement; official SWE-bench test harness in eval containers."
+  "notes": "Cross-harness pilot; shared task statement; official SWE-bench test harness in eval containers.",
+  "dimensions": {
+    "kind": "harness",
+    "harness": null,
+    "model": "strata_iq3s",
+    "config_fingerprint": "0fc28bbd4a03",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "34860613fc97",
+    "rig": "bench-rig-01"
+  },
+  "varied": [
+    "harness"
+  ],
+  "baseline": null
 }

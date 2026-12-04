@@ -75,6 +75,15 @@ def main() -> int:
         if m.get("hardware") not in rig_ids:
             print(f"[rig-ref] {manifest}: hardware '{m.get('hardware')}' not in {sorted(rig_ids)}")
             fails += 1
+        # every run states its standard and its experimental position, so the site never has to
+        # guess either: a pre-standard run gets them from tools/migrate_legacy.py, a new one from
+        # bench/records.py. The schemas stay tolerant (they also validate a run mid-migration).
+        absent = [key for key in ("standard", "kind", "dimensions", "varied", "baseline") if key not in m]
+        if absent:
+            print(
+                f"[standard] {manifest}: declares none of {', '.join(absent)} — run tools/migrate_legacy.py"
+            )
+            fails += 1
         dims = m.get("dimensions") or {}
         if dims.get("rig") not in (None, m.get("hardware")):
             print(

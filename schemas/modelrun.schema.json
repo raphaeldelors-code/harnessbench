@@ -8,7 +8,18 @@
   "if": {"properties": {"standard": {"const": "v2"}}, "required": ["standard"]},
   "then": {
     "required": ["schema_version", "dimensions", "varied"],
-    "properties": {"schema_version": {"const": "hb-modelrun-v2"}}
+    "properties": {
+      "schema_version": {"const": "hb-modelrun-v2"},
+      "varied": {"type": "array", "description": "a v2 round always states the axis it moved"},
+      "dimensions": {
+        "properties": {
+          "config_fingerprint": {
+            "pattern": "^[0-9a-f]{12}$",
+            "description": "a v2 round digests the config it served, or is null when the round varies that axis — \"legacy\" is not a v2 value"
+          }
+        }
+      }
+    }
   },
   "properties": {
     "schema_version": {"enum": ["hb-modelrun-v1", "hb-modelrun-v2"]},
@@ -22,15 +33,38 @@
       "additionalProperties": false,
       "properties": {
         "kind": {"const": "model"},
-        "harness": {"type": ["string", "null"], "description": "null for a pure speed round (no agent runs); the harness key for an agentic showdown round, or null when the round varies it"},
-        "model": {"type": "string", "minLength": 1},
-        "config_fingerprint": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "sha256-12 over the served engine config — the axis a tuning round varies"},
-        "dataset": {"type": "string", "minLength": 1},
-        "instance_set": {"type": "string", "pattern": "^[0-9a-f]{12}$", "description": "sha256-12 of the sorted instance ids; the empty set of a speed-only round hashes to the empty string's digest, recorded as \"none\" by records.py"},
+        "harness": {
+          "type": ["string", "null"],
+          "description": "the agent a showdown round pinned (\"mini\" is mini-swe-agent); \"none\" for a pure speed round that ran no agent; null when the round varies the harness"
+        },
+        "model": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "the served model this round pinned; null when the round varies it (a model showdown round)"
+        },
+        "config_fingerprint": {
+          "type": ["string", "null"],
+          "pattern": "^(legacy|[0-9a-f]{12})$",
+          "description": "sha256-12 over the served engine config — the axis a tuning round varies, so null when it does; \"legacy\" on a pre-standard round whose capture recorded no config to digest"
+        },
+        "dataset": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "the dataset the instance set comes from; \"unknown\" on a pre-standard round that recorded none; null when the round varies it"
+        },
+        "instance_set": {
+          "type": ["string", "null"],
+          "pattern": "^(none|[0-9a-f]{12})$",
+          "description": "sha256-12 of the sorted instance ids; a speed-only round ran no instances and records the literal \"none\""
+        },
         "rig": {"type": "string", "pattern": "^bench-rig-[0-9]+$"}
       }
     },
-    "varied": {"type": "array", "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]}},
+    "varied": {
+      "type": ["array", "null"],
+      "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]},
+      "description": "the axis this round moved; null when its own legs do not say (a pre-standard single-leg round)"
+    },
     "baseline": {"type": ["string", "null"]},
     "profile": {"type": "string"},
     "id": {"type": "string", "pattern": "^m-[0-9]{4}-[0-9]{2}-[0-9]{2}-.+"},

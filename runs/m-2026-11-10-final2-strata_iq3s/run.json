@@ -1,7 +1,8 @@
 {
   "schema_version": "hb-modelrun-v1",
-  "id": "m-2026-11-10-final2-strata_iq3s",
+  "standard": "legacy",
   "kind": "model",
+  "id": "m-2026-11-10-final2-strata_iq3s",
   "date": "2026-11-10",
   "title": "Agentic showdown round - final2, 20-step cap",
   "model": {
@@ -113,5 +114,16 @@
         "patch": false
       }
     ]
-  }
+  },
+  "dimensions": {
+    "kind": "model",
+    "harness": "mini",
+    "model": "strata_iq3s",
+    "config_fingerprint": "legacy",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "34860613fc97",
+    "rig": "bench-rig-01"
+  },
+  "varied": null,
+  "baseline": null
 }

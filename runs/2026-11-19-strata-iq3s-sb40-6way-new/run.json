@@ -1,5 +1,7 @@
 {
   "schema_version": "hb-run-v1",
+  "standard": "legacy",
+  "kind": "harness",
   "id": "2026-11-19-strata-iq3s-sb40-6way-new",
   "date": "2026-11-19",
   "model": "strata_iq3s",
@@ -19,5 +21,18 @@
   },
   "workers": 2,
   "seed": 0,
-  "notes": "Second cohort (new harness CLIs) on the identical 40-instance subset; comparable to sb40-5way via the cross-run aggregation view."
+  "notes": "Second cohort (new harness CLIs) on the identical 40-instance subset; comparable to sb40-5way via the cross-run aggregation view.",
+  "dimensions": {
+    "kind": "harness",
+    "harness": null,
+    "model": "strata_iq3s",
+    "config_fingerprint": "0fc28bbd4a03",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "55334c7f9a6f",
+    "rig": "bench-rig-01"
+  },
+  "varied": [
+    "harness"
+  ],
+  "baseline": null
 }

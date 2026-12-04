@@ -1,7 +1,8 @@
 {
   "schema_version": "hb-modelrun-v1",
-  "id": "m-2026-11-14-iq4f",
+  "standard": "legacy",
   "kind": "model",
+  "id": "m-2026-11-14-iq4f",
   "date": "2026-11-14",
   "title": "Engine tuning round — iq4f",
   "model": {
@@ -12,5 +13,18 @@
   "engine": "strata (llama.cpp fork) via llama-swap",
   "verdict": "UNDO",
   "hardware": "bench-rig-01",
-  "notes": "provenance: /var/tmp/iq4f/results/run.jsonl captured 2026-11-14 on bench-rig-01; leg semantics not recorded"
+  "notes": "provenance: /var/tmp/iq4f/results/run.jsonl captured 2026-11-14 on bench-rig-01; leg semantics not recorded",
+  "dimensions": {
+    "kind": "model",
+    "harness": "none",
+    "model": "strata_iq4_xs",
+    "config_fingerprint": "legacy",
+    "dataset": "unknown",
+    "instance_set": "none",
+    "rig": "bench-rig-01"
+  },
+  "varied": [
+    "config_fingerprint"
+  ],
+  "baseline": null
 }

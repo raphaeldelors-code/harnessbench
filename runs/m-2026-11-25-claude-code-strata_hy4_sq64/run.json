@@ -1,7 +1,8 @@
 {
   "schema_version": "hb-modelrun-v1",
-  "id": "m-2026-11-25-claude-code-strata_hy4_sq64",
+  "standard": "legacy",
   "kind": "model",
+  "id": "m-2026-11-25-claude-code-strata_hy4_sq64",
   "date": "2026-11-25",
   "title": "Agentic showdown round - sb40 hy4-sq64 x claude-code",
   "model": {
@@ -316,5 +317,16 @@
         "patch": true
       }
     ]
-  }
+  },
+  "dimensions": {
+    "kind": "model",
+    "harness": "claude-code",
+    "model": "strata_hy4_sq64",
+    "config_fingerprint": "legacy",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "55334c7f9a6f",
+    "rig": "bench-rig-01"
+  },
+  "varied": null,
+  "baseline": null
 }

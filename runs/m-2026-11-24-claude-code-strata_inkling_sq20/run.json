@@ -1,7 +1,8 @@
 {
   "schema_version": "hb-modelrun-v1",
-  "id": "m-2026-11-24-claude-code-strata_inkling_sq20",
+  "standard": "legacy",
   "kind": "model",
+  "id": "m-2026-11-24-claude-code-strata_inkling_sq20",
   "date": "2026-11-24",
   "title": "Agentic showdown round - sb10 inkling-sq20 x claude-code, 20-min cap",
   "model": {
@@ -106,5 +107,16 @@
         "patch": true
       }
     ]
-  }
+  },
+  "dimensions": {
+    "kind": "model",
+    "harness": "claude-code",
+    "model": "strata_inkling_sq20",
+    "config_fingerprint": "legacy",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "34860613fc97",
+    "rig": "bench-rig-01"
+  },
+  "varied": null,
+  "baseline": null
 }

@@ -1,7 +1,8 @@
 {
   "schema_version": "hb-modelrun-v1",
-  "id": "m-2026-11-10-final2-qwen3.8-27b",
+  "standard": "legacy",
   "kind": "model",
+  "id": "m-2026-11-10-final2-qwen3.8-27b",
   "date": "2026-11-10",
   "title": "Agentic showdown round - final2, 20-step cap",
   "model": {
@@ -113,5 +114,16 @@
         "patch": false
       }
     ]
-  }
+  },
+  "dimensions": {
+    "kind": "model",
+    "harness": "mini",
+    "model": "qwen3.8-27b",
+    "config_fingerprint": "legacy",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "34860613fc97",
+    "rig": "bench-rig-01"
+  },
+  "varied": null,
+  "baseline": null
 }

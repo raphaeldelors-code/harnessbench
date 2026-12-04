@@ -1,7 +1,8 @@
 {
   "schema_version": "hb-modelrun-v1",
-  "id": "m-2026-12-04-claude-code-sb40-strata_iq3s",
+  "standard": "legacy",
   "kind": "model",
+  "id": "m-2026-12-04-claude-code-sb40-strata_iq3s",
   "date": "2026-12-04",
   "title": "Agentic showdown round - sb40 strata_iq3s x claude-code, 45-min cap",
   "model": {
@@ -316,5 +317,16 @@
         "patch": true
       }
     ]
-  }
+  },
+  "dimensions": {
+    "kind": "model",
+    "harness": "claude-code",
+    "model": "strata_iq3s",
+    "config_fingerprint": "legacy",
+    "dataset": "SWE-bench Lite subset",
+    "instance_set": "55334c7f9a6f",
+    "rig": "bench-rig-01"
+  },
+  "varied": null,
+  "baseline": null
 }
