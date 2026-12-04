@@ -1,0 +1,90 @@
+/* tokens.css — every colour, space, radius, shadow and type step in one place.
+   One accent hue on neutral grays, light by default; the dark block only re-tunes values,
+   so a component never asks which theme it is in. */
+
+:root {
+  color-scheme: light;
+
+  /* the accent: teal, used for "this is the thing you interact with" and nothing else */
+  --accent: #0f6b66;
+  --accent-ink: #0a4b47;
+  --accent-soft: #e3efee;
+  --accent-line: #b6d3d1;
+  --on-accent: #ffffff;
+
+  /* neutrals: page, surface, raised surface, then three ink steps */
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f3;
+  --line: #dbe0e5;
+  --line-strong: #c1c8d0;
+  --ink: #14181d;
+  --ink-2: #4c555f;
+  --ink-3: #7a848f;
+
+  /* outcome hues: a verdict has to read the same in a chip, a table cell and a heat map */
+  --ok: #1f7a4d;
+  --ok-soft: #e5f1ea;
+  --warn: #8f5b00;
+  --warn-soft: #f5ecdd;
+  --bad: #b3261e;
+  --bad-soft: #f7e6e4;
+
+  /* 4px spacing scale — the only spacing values a component may use */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --radius: 8px;
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgb(20 24 29 / 0.07), 0 1px 1px rgb(20 24 29 / 0.05);
+  --shadow-2: 0 10px 30px rgb(20 24 29 / 0.13), 0 2px 6px rgb(20 24 29 / 0.07);
+
+  /* clamp-based type scale: readable at 390px, still calm at 1280px */
+  --t-xs: clamp(0.7rem, 0.66rem + 0.18vw, 0.78rem);
+  --t-sm: clamp(0.8rem, 0.76rem + 0.2vw, 0.88rem);
+  --t-base: clamp(0.9rem, 0.85rem + 0.24vw, 1rem);
+  --t-lg: clamp(1.05rem, 0.97rem + 0.35vw, 1.25rem);
+  --t-xl: clamp(1.25rem, 1.06rem + 0.7vw, 1.7rem);
+  --t-2xl: clamp(1.55rem, 1.2rem + 1.4vw, 2.25rem);
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --accent: #56b3ab;
+    --accent-ink: #a9dcd7;
+    --accent-soft: #14312f;
+    --accent-line: #2c5653;
+    --on-accent: #06201e;
+
+    --bg: #0e1114;
+    --surface: #161a1f;
+    --surface-2: #1d2329;
+    --line: #2a3138;
+    --line-strong: #3a434c;
+    --ink: #e8ecef;
+    --ink-2: #a9b3bd;
+    --ink-3: #7f8a95;
+
+    --ok: #57b98a;
+    --ok-soft: #16291f;
+    --warn: #d3a24e;
+    --warn-soft: #2b2317;
+    --bad: #e5766c;
+    --bad-soft: #2d1a19;
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}

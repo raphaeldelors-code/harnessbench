@@ -1,300 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HarnessBench — coding-agent arena and model bench on one local rig</title>
-<meta name="description" content="Reproducible SWE-bench arena (coding harnesses on one fixed local model) plus a model bench lane of engine/quantization tuning rounds — all on a single RTX 3090.">
-<link rel="stylesheet" href="style.css">
-<script src="vendor/chart.umd.min.js"></script>
-</head>
-<body>
-<header>
-  <div class="brand"><span class="logo">⚡</span><h1>Harness<span>Bench</span></h1>
-    <p class="tag">one model · many harnesses · fully local</p>
-  </div>
-  <nav id="laneNav" class="tabs">
-    <a class="tab" data-lane="harness" href="#overview">Harness</a>
-    <a class="tab" data-lane="models" href="#models">Models</a>
-  </nav>
-  <nav id="secNav" class="tabs">
-    <a class="tab" data-sec="overview" href="#overview">Overview</a>
-    <a class="tab" data-sec="runs" href="#runs">Runs</a>
-    <a class="tab" data-sec="rig" href="#rig">Rig</a>
-    <a class="tab" data-sec="calibration" href="#calibration">Calibration</a>
-    <a class="tab" data-sec="methodology" href="#methodology">Methodology</a>
-  </nav>
-</header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>harnessbench — one rig, one variable at a time</title>
+    <meta
+      name="description"
+      content="Agent-harness and model benchmarks measured on one workstation rig, published as comparable cohorts."
+    />
+    <link rel="stylesheet" href="style/tokens.css" />
+    <link rel="stylesheet" href="style/base.css" />
+    <link rel="stylesheet" href="style/components.css" />
+    <link rel="stylesheet" href="style/data.css" />
+    <script src="vendor/chart.umd.min.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#view">Skip to content</a>
 
-<main>
-  <section class="hero" id="hero"></section>
-
-  <!-- ===== OVERVIEW (default): cross-run aggregation ===== -->
-  <section class="panel" id="sec-overview">
-    <div class="grid">
-      <div class="card wide">
-        <h2>Leaderboard <span class="sub">best resolved % per harness across all runs</span></h2>
-        <div class="chart-box"><canvas id="oResolved"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Effort <span class="sub">M input tokens (best run)</span></h2>
-        <div class="chart-box"><canvas id="oTok"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Throughput <span class="sub">resolved / GPU-hour (best run)</span></h2>
-        <div class="chart-box"><canvas id="oThr"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Wall time <span class="sub">minutes per instance (best run)</span></h2>
-        <div class="chart-box"><canvas id="oWall"></canvas></div>
-      </div>
-      <div class="card wide">
-        <h2>Cohort map <span class="sub">which harness was measured on which run (bar = best)</span></h2>
-        <div id="cohortTable" class="table-wrap"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== RUNS: per-run deep dive ===== -->
-  <section class="panel" id="sec-runs" hidden>
-    <nav id="runTabs" class="tabs run-tabs"></nav>
-    <div class="filters">
-      <span class="filters-label">Harnesses</span>
-      <div id="chips" class="chips"></div>
-      <button id="chipAll" class="chip-btn">all</button>
-    </div>
-    <div class="grid">
-      <div class="card wide">
-        <h2>Resolved instances</h2>
-        <div class="chart-box"><canvas id="cResolved"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Throughput <span class="sub">resolved / GPU-hour</span></h2>
-        <div class="chart-box"><canvas id="cThr"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Effort <span class="sub">input tokens (M)</span></h2>
-        <div class="chart-box"><canvas id="cTok"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Wall time per run <span class="sub">minutes</span></h2>
-        <div class="chart-box"><canvas id="cWall"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Cache use <span class="sub">M cached input tokens</span></h2>
-        <div class="chart-box"><canvas id="cCache"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Failure mix <span class="sub">R resolved · E empty patch · T timeout · U ungraded</span></h2>
-        <div class="chart-box"><canvas id="cFail"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Calls per resolved <span class="sub">LLM requests per solved instance</span></h2>
-        <div class="chart-box"><canvas id="cCalls"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Per-instance wall <span class="sub">candle = p10–p90 · white tick = median · retries summed per instance, minutes</span></h2>
-        <div class="chart-box"><canvas id="cDist"></canvas></div>
-        <p class="dim" id="distNote" hidden></p>
-      </div>
-      <div class="card wide">
-        <h2>Instance grid <span class="sub">R resolved · E empty patch · T timeout · U ungraded</span></h2>
-        <div class="chart-box tall hm"><canvas id="cGrid"></canvas></div>
-      </div>
-      <div class="card wide">
-        <h2>Pairwise significance <span class="sub">lower triangle = row vs column · N–M = tasks only one solved · green row wins (p&lt;.05) · red loses</span></h2>
-        <div class="chart-box tall hm"><canvas id="cMc"></canvas></div>
-      </div>
-      <details class="card wide repro">
-        <summary>Run reproducibility <span class="sub">exact component versions + config</span></summary>
-        <div id="versions" class="versions"></div>
-      </details>
-    </div>
-  </section>
-
-  <!-- ===== MODELS (model bench lane): engine/quantization tuning rounds ===== -->
-  <section class="panel" id="sec-models" hidden>
-    <!-- lane submenu first: it decides which view below is open. The Models lane holds four
-         different questions (what the showdown nights scored, how fast the engine was while an
-         agent worked, how fast one served model runs under its tuning ladder, and what one round
-         captured), and 21 round tabs would bury the choice. -->
-    <nav id="modelSub" class="chips model-sub" aria-label="Models lane views"></nav>
-    <!-- the engine-dump intro sits below the submenu (F1) and collapsed: six engine names are a
-         footnote to the lane, not a headline that pushes the first chart off a phone screen -->
-    <div id="modelIntro"></div>
-    <nav id="modelTabs" class="tabs run-tabs"></nav>
-    <div id="modelBanner" class="banner" hidden></div>
-
-    <!-- lane overview: navigation + headline only (F2). The single-model speed bars and the
-         verdicts table are tuning-ladder artifacts — they live in the Tuning view now. -->
-    <div id="modelOverview">
-      <div class="grid">
-        <div class="card wide" id="mHeadline"></div>
-      </div>
-    </div>
-
-    <!-- agentic showdown rounds: task quality on sb10, graded by the official SWE-bench eval.
-         Its own tab because a showdown round answers a different question than a tuning leg. -->
-    <div id="modelShowdown" hidden>
-      <!-- one bench night at a time for the round cards; the two bars above stay cross-night -->
-      <div class="filters">
-        <span class="filters-label">Bench nights</span>
-        <div id="sdNights" class="chips"></div>
-      </div>
-      <p class="dim note" id="sdNightNote" hidden></p>
-      <div class="grid">
-        <div class="card wide">
-          <h2>Resolved % by model-run <span class="sub">one bar per showdown round · share of each round's SWE-bench Verified instances resolved, graded by the official eval · rounds differ in size (10 or 40 instances) — exact counts sit in each bar's tooltip</span></h2>
-          <div class="chart-box"><canvas id="sdResolved"></canvas></div>
-        </div>
-        <div class="card wide" id="sdEffCard">
-          <h2>Resolved / GPU-hour <span class="sub">the same rounds read as efficiency · only rounds whose run log recorded GPU hours</span></h2>
-          <div class="chart-box"><canvas id="sdEff"></canvas></div>
+    <header class="head">
+      <div class="wrap head__bar">
+        <a class="brand" href="#/overview">harness<span>bench</span></a>
+        <p class="rig" id="rigBadge">loading rig…</p>
+        <nav class="nav" id="mainNav" aria-label="Views">
+          <a href="#/overview" data-view="overview">Overview</a>
+          <a href="#/compare" data-view="compare">Compare</a>
+          <a href="#/runs" data-view="runs">Runs</a>
+          <a href="#/rig" data-view="rig">Rig</a>
+          <a href="#/methodology" data-view="methodology">Methodology</a>
+        </nav>
+        <!-- the lane filter is shell chrome, not a per-view control: a harness-lane number and a
+             model-lane number answer different questions and are never shown in one comparison -->
+        <div class="seg" id="laneFilter" role="group" aria-label="Bench lane">
+          <button type="button" data-kind="all" aria-label="Show both bench lanes" aria-pressed="true">All</button>
+          <button type="button" data-kind="harness" aria-label="Show the harness lane" aria-pressed="false">
+            Harness
+          </button>
+          <button type="button" data-kind="model" aria-label="Show the model lane" aria-pressed="false">Model</button>
         </div>
       </div>
-      <p class="dim note">One attempt per instance per round, so a score is a single sample and not an average over repeats, and rounds do not all share a step cap — each card prints its own.
-        Partial credit is the fraction of an instance's fail-to-pass tests its patch passed, so it can sit above the resolved count when a patch cleared every fail-to-pass test but failed a pass-to-pass one
-        (<code>schemas/modelrun.schema.json</code> → <code>agentic</code>; the per-instance tally comes from the official eval report JSONs).</p>
-      <div class="sd-legend">
-        <span><i class="dot" style="background:rgba(61,220,132,.85)"></i>resolved</span>
-        <span><i class="dot" style="background:rgba(255,176,32,.7)"></i>unresolved · patch submitted, eval failed it</span>
-        <span><i class="dot" style="background:rgba(138,148,168,.3)"></i>empty · step cap hit, no patch submitted</span>
-        <span class="dim">cell = instance, number = steps used · hover (or tap) a cell for the full instance id and its credit</span>
-      </div>
-      <div id="sdCards" class="sd-cards"></div>
-    </div>
+      <!-- a view puts its own controls here (axis picker, filter chips) and they stay on screen -->
+      <div class="wrap head__sub" id="submenu" hidden></div>
+    </header>
 
-    <!-- agent-phase performance of the showdown rounds: how fast the served build was while
-         mini-swe-agent worked. Speed of the engine under agent traffic — not task quality, and
-         not comparable to the tuning-leg charts (different measurement condition). -->
-    <div id="modelPerf" hidden>
-      <div class="grid">
-        <div class="card wide">
-          <h2>Decode speed <span class="sub">median generated tok/s per round-model, over the round's agent-phase window</span></h2>
-          <div class="chart-box"><canvas id="pfDecode"></canvas></div>
-          <p class="dim note" id="pfDecodeNote" hidden></p>
-        </div>
-        <div class="card wide">
-          <h2>Prefill speed <span class="sub">median prompt tok/s per round-model</span></h2>
-          <div class="chart-box"><canvas id="pfEncode"></canvas></div>
-          <p class="dim note" id="pfEncodeNote" hidden></p>
-        </div>
-        <div class="card wide">
-          <h2>KV-cache hits <span class="sub">share of prompt tokens served from cache</span></h2>
-          <div class="chart-box"><canvas id="pfCache"></canvas></div>
-          <p class="dim note" id="pfCacheNote" hidden></p>
-        </div>
-        <div class="card wide">
-          <h2>MTP draft acceptance <span class="sub">share of multi-token-prediction draft tokens the engine kept</span></h2>
-          <div class="chart-box"><canvas id="pfMTP"></canvas></div>
-          <p class="dim note" id="pfMTPNote" hidden></p>
-        </div>
-        <div class="card wide">
-          <h2>Output cap honesty <span class="sub">the max_tokens each round was configured with, against the longest response it produced</span></h2>
-          <div class="chart-box"><canvas id="pfCap"></canvas></div>
-          <p class="dim note" id="pfCapNote" hidden></p>
-        </div>
-      </div>
-      <p class="dim note">Every number here is the round's own agent-phase capture, copied into the manifest without re-derivation
-        (<code>schemas/modelrun.schema.json</code> → <code>agentic.perf</code>); a blank is a field that capture did not record, not a zero.
-        These are speed readings of the engine while an agent drove it: they grade nothing about the patch an agent produced, and they are not comparable to the tuning-leg charts on a round page.</p>
-    </div>
+    <main id="view" class="wrap">
+      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb" hidden></nav>
 
-    <!-- the tuning ladder's own home (F1/F3): everything this lane measures about speed for one
-         served model — the two median bars, the tuning round chips, the verdict pills and table.
-         Speed only: none of it says anything about task quality, and it is not comparable to the
-         agentic showdown rounds above. -->
-    <div id="modelTune" hidden>
-      <div class="card wide" id="mTuneHead"></div>
-      <div class="grid">
-        <div class="card wide">
-          <h2>Decode speed <span class="sub">median output tok/s per model, over every non-warm row of its rounds</span></h2>
-          <div class="chart-box"><canvas id="mModelTps"></canvas></div>
-        </div>
-        <div class="card wide">
-          <h2>Prefill speed <span class="sub">median input tok/s per model</span></h2>
-          <div class="chart-box"><canvas id="mModelPp"></canvas></div>
-        </div>
-        <div class="card wide">
-          <h2>Verdicts <span class="sub">one row per tuning round · Δ = that round's median decode minus the median of the same model's other rounds</span></h2>
-          <div id="modelVerdicts" class="table-wrap"></div>
-          <p class="dim note">Speed only. These tuning rounds compare engine settings for one served model on one rig; they say nothing about
-            task quality, and their tok/s are not comparable to the harness lane's resolved % or to other models.
-            The task-quality rounds of this lane — the agentic showdowns — are on the Showdown tab and feed none of the numbers above.</p>
-        </div>
-      </div>
-    </div>
+      <section class="view" id="view-overview" aria-labelledby="h-overview" hidden>
+        <h1 id="h-overview">Overview</h1>
+        <p class="lede">
+          What this rig has measured: which harnesses ran against which models, over how many tasks, and how
+          recently. A cell is only a fact if the run behind it says what it held constant.
+        </p>
+        <div class="mount" id="overviewMount"></div>
+      </section>
 
-    <!-- one tuning round: legs compared inside each input-size cell -->
-    <div id="modelRunView" hidden>
-      <div class="filters" id="modelFilters">
-        <span class="filters-label">Legs</span>
-        <div id="modelLegs" class="chips"></div>
-        <button id="legAll" class="chip-btn">all</button>
-      </div>
-      <p class="dim note" id="cellNote" hidden></p>
-      <div class="grid">
-        <div class="card wide" id="sdRunCard" hidden></div>
-        <div class="card wide">
-          <h2>Decode speed <span class="sub">output tok/s · x = input-size cell · one bar per leg (rep counts in tooltips)</span></h2>
-          <div class="chart-box"><canvas id="mDecode"></canvas></div>
+      <section class="view" id="view-compare" aria-labelledby="h-compare" hidden>
+        <h1 id="h-compare">Compare</h1>
+        <p class="lede">
+          Two runs are comparable when every dimension but one is identical and both were written to the current
+          standard. Anything that fails that test is listed with the dimension that says so, and never charted.
+        </p>
+        <div class="empty" id="compareEmpty">
+          <p class="empty__title">No comparable pairs yet</p>
+          <p>
+            Every run published so far predates the standard, so there is nothing here that can be compared. Run
+            <code>hb profile run sb40-6way-harness</code> on the rig and its cohort appears on this screen.
+          </p>
         </div>
-        <div class="card wide">
-          <h2>Prefill speed <span class="sub">input tok/s · x = input-size cell · one bar per leg</span></h2>
-          <div class="chart-box"><canvas id="mPrefill"></canvas></div>
-        </div>
-        <div class="card wide">
-          <h2>Raw rows <span class="sub">capture order · warm-up rows dimmed · column names are the capture's (its draft counters were never documented)</span></h2>
-          <div id="modelRows" class="table-wrap rows"></div>
-        </div>
-      </div>
-    </div>
-  </section>
+        <div class="mount" id="compareMount"></div>
+      </section>
 
-  <!-- ===== RIG ===== -->
-  <section class="panel" id="sec-rig" hidden>
-    <div class="grid">
-      <div class="card wide">
-        <h2>Bench rig <span class="sub">every published harness run used this machine</span></h2>
-        <div id="rigBody" class="versions"></div>
-      </div>
-    </div>
-  </section>
+      <section class="view" id="view-runs" aria-labelledby="h-runs" hidden>
+        <h1 id="h-runs">Runs</h1>
+        <p class="lede">
+          Every run on the rig, filterable by harness, model, dataset, rig generation and standard. Open one to
+          reach its legs and then the individual tasks.
+        </p>
+        <div class="mount" id="runsMount"></div>
+      </section>
 
-  <!-- ===== CALIBRATION ===== -->
-  <section class="panel" id="sec-calibration" hidden>
-    <div class="grid">
-      <div class="card wide">
-        <h2>Engine calibration <span class="sub">strata engine calibrate — measure → apply → verify bench before/after</span></h2>
-        <div id="tuneBody" class="versions"></div>
-      </div>
-    </div>
-  </section>
+      <section class="view" id="view-rig" aria-labelledby="h-rig" hidden>
+        <h1 id="h-rig">Rig</h1>
+        <p class="lede">
+          The machine every number came from, by generation. A component change starts a new generation, and runs
+          across generations are not comparable.
+        </p>
+        <div class="mount" id="rigMount"></div>
+      </section>
 
-  <!-- ===== METHODOLOGY ===== -->
-  <section class="panel" id="sec-methodology" hidden>
-    <div class="grid">
-      <div class="card wide prose">
-        <h2>Methodology</h2>
-        <ul>
-          <li><b>Fixed model, variable harness.</b> One local model (Strata Qwen3.8-Flash-Next IQ3_S served by llama-swap, exclusive GPU) is driven by 11 coding-agent harnesses. Only the agent scaffolding changes.</li>
-          <li><b>Shared task statement.</b> Every harness receives byte-identical task text; harness-native system prompts otherwise untouched.</li>
-          <li><b>Official grading.</b> Captured patches are re-applied and graded inside official SWE-bench eval containers (fail-to-pass + pass-to-pass tests), in isolation, with exact test logs.</li>
-          <li><b>Deterministic dataset.</b> A fixed instance subset per cohort; cohorts with the same subset are directly comparable (see cohort map).</li>
-          <li><b>Significance.</b> Pairwise exact two-sided McNemar on discordant resolved counts (heat map in each run).</li>
-          <li><b>Telemetry.</b> Per-instance wall windows and llama-swap token counters (input / output / cache) recorded for every attempt.</li>
-          <li><b>Reproducible.</b> Each run stores an <code>run.json</code> manifest + exact component versions; raw preds are gzip-persisted.</li>
-          <li><b>Two bench lanes, never mixed.</b> The Harness lane fixes the model and varies the agent. The Models lane fixes the agent layer and varies the engine (quantization / settings): legs compared inside one prompt-size cell on prefill and decode speed, verdict written by hand. Speed only — no task quality, and its tok/s are not comparable to resolved % or to another model.</li>
-          <li><b>Showdown rounds are a third thing.</b> Inside the Models lane, an <code>agentic</code> round runs a coding harness (mini-swe-agent, claude-code or opencode) once over a SWE-bench Verified subset — 10 or 40 instances depending on the round — on one served build, graded by the official eval container: resolved share, partial credit from the fail-to-pass fraction, GPU-hours from the run log. It shares the lane's rig and serving stack but not its measurement — those rounds are shown on their own tab and enter no tuning median, cell or Δ.</li>
-        </ul>
-        <p class="dim note">Long version — including the model lane's noise-floor rule (median over ≥3 reps per cell) and what neither lane claims: <code>docs/METHODOLOGY.md</code> in the source repository.</p>
-      </div>
-    </div>
-  </section>
+      <section class="view" id="view-methodology" aria-labelledby="h-methodology" hidden>
+        <h1 id="h-methodology">Methodology</h1>
+        <p class="lede">
+          How a run is produced, graded and made comparable — and what the site is therefore allowed to claim.
+        </p>
+        <div class="mount" id="methodologyMount"></div>
+      </section>
+    </main>
 
-  <footer id="foot"></footer>
-</main>
+    <footer class="foot wrap" id="foot"></footer>
+    <div class="tip" id="tip" role="status" aria-live="polite"></div>
 
-<script src="app.js"></script>
-</body>
+    <script type="module" src="app/main.js"></script>
+  </body>
 </html>
