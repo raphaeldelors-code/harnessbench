@@ -261,7 +261,7 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
             errors.append(f"{where}/{run['id']}: wall-time canvas has no pixels")
         if picks["wall_instance"]:
             go(page, f"#/runs/{run['id']}/{picks['wall_instance']}")
-            if "wall time" not in text_of(page, "#runsMount"):
+            if "wall time" not in text_of(page, "#runsMount").lower():  # CSS uppercases table headers
                 errors.append(f"{where}/{run['id']}: instance detail has no verdict table")
             if page.query_selector(f'#runsMount a[href="#/runs/{run["id"]}"]') is None:
                 errors.append(f"{where}/{run['id']}: instance detail has no back link to the run")
