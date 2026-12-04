@@ -14,7 +14,6 @@ from jsonschema import Draft7Validator
 CHECKS = [
     ("data/hardware.json", "schemas/hardware.schema.json"),
     ("site/public/data/site.json", "schemas/site.schema.json"),
-    ("site/public/data/tuning.json", "schemas/tuning.schema.json"),
 ]
 # runs/<id>/run.json is validated by the schema of its bench lane and its standard: a v2
 # manifest (written by bench/records.py) is held to the canonical schema, a pre-standard run

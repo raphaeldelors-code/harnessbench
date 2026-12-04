@@ -13,7 +13,7 @@ the manifest onwards, and no number is ever mixed between them.
 | data files | `data/results.json`, `windows_*.jsonl`, `preds_*.json.gz`, `versions.json` | `data/model_results.json` |
 | verdict | none — the leaderboard *is* the result | written by hand: INFO / KEEP / CONFIRM-KEEP / REVERT / UNDO |
 
-File-level detail (every field, who reads it) lives in [DATA_INVENTORY.md](DATA_INVENTORY.md).
+File-level detail (every field, who reads it) lives in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## Harness lane
 
@@ -113,9 +113,11 @@ The seeded rounds do **not** all clear that bar, and the site says so rather tha
 | `m-…-iq4c`, `m-…-iq4d` | 3 rows, each a *different* input size | round-level medians; **no cell holds two legs**, so no per-cell leg-vs-leg delta exists |
 | `m-…-iq4e`, `m-…-iq4f`, `m-…-iq4g` | 3 legs × 3 cells, **1 rep per leg per cell** | round-level medians over 9 rows clear the ≥3 bar; the individual cell bars are single measurements and are labelled with their rep count in the tooltip |
 
-Rounds that cannot support a cell-level comparison get an explicit note above the charts
-(`#cellNote` in the site) instead of a grouped bar chart implying a match the capture does not
-contain. Across all six seeded rounds, 12 of 48 rows are warm-up.
+Rounds that cannot support a cell-level comparison never get a grouped bar chart implying a match
+the capture does not contain: the round page shows the round-level medians plus a "throughput by
+cell" table in which a cell simply has no legs (or none for one of the two legs) rather than a bar
+pair, and the methodology page says so in words. Across all six seeded rounds, 12 of 48 rows are
+warm-up.
 
 ### What this lane does **not** claim
 
@@ -144,5 +146,7 @@ Both lanes are gated in CI (`.github/workflows/ci.yml`): `tools/validate_data.py
 manifest against its lane's schema (`schemas/run_manifest.schema.json` for harness runs,
 `schemas/modelrun.schema.json` + `schemas/model_results.schema.json` for model runs) and cross-checks
 the rig id; `site/build.py` rebuilds `site.json`; `tools/smoke.py` drives a headless browser at
-1280 px and 390 px and requires every registered canvas in `CANVASES` to contain pixels, both lanes
-to hydrate, and zero console errors.
+1280 px and 390 px through the hash router — every view must hydrate, every canvas the views render
+must carry an aria-label and contain pixels, drill-down links (matrix cell, run, instance) must
+change the hash and render, no canvas may overflow the 390 px viewport, and the console must be
+clean.

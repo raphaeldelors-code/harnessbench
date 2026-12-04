@@ -1,51 +1,47 @@
 #!/usr/bin/env python3
-"""Headless smoke test for the dashboard: every section of both lanes renders, charts
-draw, no console errors, at desktop and phone widths. Exits non-zero on failure."""
+"""Headless smoke test for the dashboard: every view of the hash router hydrates, every canvas
+carries an aria-label and paints pixels, drill-down links (matrix cell, run, instance) navigate
+by hash and render, the lane filter and filter chips rewrite the hash, no console errors — at
+desktop (1280 px) and phone (390 px) widths. Exits non-zero on failure.
+
+The site keeps no page globals: view state lives in the URL hash and the data in one fetch of
+site.json, so this script reads site.json from disk to pick the runs it drills into, and waits
+for hydration on the DOM (the footer is painted once the fetch resolves).
+"""
 
 from __future__ import annotations
 
 import functools
 import http.server
+import json
 import sys
 import threading
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PWTimeout
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site" / "public"
+DATA = SITE / "data" / "site.json"
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 
-CANVASES = {
-    "overview": ["#oResolved", "#oTok", "#oThr", "#oWall"],
-    "runs": [
-        "#cResolved",
-        "#cThr",
-        "#cTok",
-        "#cWall",
-        "#cCache",
-        "#cFail",
-        "#cCalls",
-        "#cDist",
-        "#cGrid",
-        "#cMc",
-    ],
-    "models": [
-        # run-view canvases: present in the models panel, drawn only once a round is open
-        "#mDecode",
-        "#mPrefill",
-        # performance-view canvases: hidden until the Performance submenu chip is on (and hidden
-        # per chart when no round recorded that figure), so the submenu walk below gates them
-        "#pfDecode",
-        "#pfEncode",
-        "#pfCache",
-        "#pfMTP",
-        "#pfCap",
-        # the tuning-ladder bars (#mModelTps, #mModelPp) are listed here no longer: they left the
-        # lane overview for the Tuning view, and the submenu walk below gates them there
-    ],
-}
+VIEWS = ["overview", "compare", "runs", "rig", "methodology"]
 
+# Canvases are built dynamically (no ids), so each view registers the canvases it can render by
+# the aria-label prefix they must carry. The walk below asserts every visible canvas matches one
+# of these prefixes, carries an aria-label, and contains pixels. The matrix and the rig timeline
+# are inline SVG, not canvas: they are gated by their aria-labels in the per-view checks.
+CANVASES = {
+    "overview": [],
+    "compare": ["McNemar heat map"],
+    "runs": ["Wall time per instance"],
+    "rig": [],
+    "methodology": [],
+}
+# a canvas is registered if any view registers its aria-label prefix: the drill-down walks open
+# run details from the runs view, so the gate must not depend on which screen the walk left on
+REGISTERED = sorted({prefix for prefixes in CANVASES.values() for prefix in prefixes})
 
 OVERFLOW_JS = """(() => {
     const vw = window.innerWidth;
@@ -58,16 +54,16 @@ OVERFLOW_JS = """(() => {
     };
     const canv = [...document.querySelectorAll('canvas')]
         .filter(c => !inScroller(c) && c.getBoundingClientRect().width > vw + 1)
-        .map(c => c.id);
+        .map(c => c.id || (c.getAttribute('aria-label') || '').slice(0, 40));
     const sw = document.documentElement.scrollWidth;
     return {canv, pageOverflow: sw > vw + 1, scrollWidth: sw, vw};
 })()"""
 
 
 def overflow_errors(page, label: str, where: str) -> list[str]:
-    """Gate the mobile rule where the reader actually is: a section can only overflow
-    once its own panels are visible, and heat maps / wide tables are allowed to scroll
-    inside their own box, so only an un-scrolled canvas or page overflow is a failure."""
+    """Gate the phone rule where the reader actually is: a view can only overflow once its own
+    panels are visible, and wide diagrams (the matrix, the timeline) are allowed to scroll inside
+    their own box, so only an un-scrolled canvas or a page-level overflow is a failure."""
     wide = page.evaluate(OVERFLOW_JS)
     errors = []
     if wide["canv"]:
@@ -90,10 +86,225 @@ def drawn(canvas) -> bool:
 
 
 def text_of(page, sel: str) -> str:
-    """Text of a selector, "" when it is absent: a view's own ids are the thing under test here,
-    so a missing one has to be reported as a failure instead of crashing the run."""
+    """Text of a selector, "" when it is absent: the views' own content is the thing under test
+    here, so a missing piece has to be reported as a failure instead of crashing the run."""
     el = page.query_selector(sel)
     return el.inner_text() if el is not None else ""
+
+
+def go(page, hash_: str, wait: int = 800) -> None:
+    """Navigate by hash — the only way the site moves — and let the view render."""
+    page.evaluate(f"location.hash = '{hash_}'")
+    page.wait_for_timeout(wait)
+
+
+def site_picks() -> dict:
+    """The runs and instances to drill into, chosen from the built data so the walk tests real
+    records: a harness run with at least one leg of ≥5 timed instances (the wall-time chart's
+    own bar), and one model-lane round (agentic or serving)."""
+    site = json.loads(DATA.read_text())
+    wall_run = None
+    for run in site.get("runs") or []:
+        windows = run.get("windows") or {}
+        if any(len([w for w in vals if w.get("wall_s") is not None]) >= 5 for vals in windows.values()):
+            wall_run = run
+            break
+    model_runs = site.get("model_runs") or []
+    model_run = next((r for r in model_runs if not r.get("agentic")), None) or next(iter(model_runs), None)
+    return {
+        "cohorts": site.get("cohorts") or [],
+        "generations": site.get("generations") or [],
+        "legacy_runs": len([r for r in (site.get("runs") or []) + model_runs if r.get("standard") != "v2"]),
+        "v2_runs": len([r for r in (site.get("runs") or []) + model_runs if r.get("standard") == "v2"]),
+        "wall_run": wall_run,
+        "wall_instance": ((wall_run or {}).get("instances") or [None])[0],
+        "model_run": model_run,
+        "model_instance": (((model_run or {}).get("agentic") or {}).get("per_instance") or [{}])[0].get(
+            "instance"
+        ),
+        "mcnemar_cohort": any(
+            c.get("kind") == "harness" and len(c.get("members") or []) >= 2 for c in site.get("cohorts") or []
+        ),
+    }
+
+
+def check_canvases(page, label: str, view: str) -> list[str]:
+    """Every canvas on screen carries an aria-label, is registered in CANVASES, and has pixels."""
+    errors = []
+    for cv in page.query_selector_all("canvas"):
+        if not cv.is_visible():
+            continue
+        aria = (cv.get_attribute("aria-label") or "").strip()
+        if not aria:
+            errors.append(f"{label}/{view}: canvas without an aria-label")
+        elif not any(aria.startswith(p) for p in REGISTERED):
+            errors.append(f"{label}/{view}: unregistered canvas {aria[:60]!r}")
+        elif not drawn(cv):
+            errors.append(f"{label}/{view}: {aria[:48]}… has no pixels (empty chart)")
+    return errors
+
+
+def check_overview(page, label: str, errors: list[str]) -> None:
+    where = f"{label}/overview"
+    if len(page.query_selector_all("#overviewMount .stat")) != 4:
+        errors.append(
+            f"{where}: expected 4 headline stats, found {len(page.query_selector_all('#overviewMount .stat'))}"
+        )
+    for prefix in ("Coverage matrix", "Rig timeline"):
+        if page.query_selector(f'#overviewMount svg[aria-label^="{prefix}"]') is None:
+            errors.append(f"{where}: no {prefix.lower()} diagram (svg aria-label missing)")
+    cells = page.query_selector_all("#overviewMount g.cell")
+    if not cells:
+        errors.append(f"{where}: no measured cells in the coverage matrix")
+    else:
+        # a measured cell is a link: clicking it must land on the runs that asked the question
+        cells[0].click()
+        page.wait_for_timeout(600)
+        hash_ = page.evaluate("location.hash")
+        if not (hash_.startswith("#/runs?harness=") and "model=" in hash_):
+            errors.append(f"{where}: matrix cell click went to {hash_!r}, expected #/runs?harness=…&model=…")
+        elif not page.query_selector_all("#runsMount article.card"):
+            errors.append(f"{where}: matrix cell drill-down listed no runs")
+
+
+def check_compare(page, label: str, errors: list[str], picks: dict) -> None:
+    where = f"{label}/compare"
+    go(page, "#/compare")
+    axes = page.query_selector_all('#submenu button[aria-label^="Compare runs varying the"]')
+    if len(axes) != 4:
+        errors.append(f"{where}: expected 4 axis buttons in the submenu, found {len(axes)}")
+    if picks["cohorts"]:
+        if not page.query_selector_all("#compareMount .card"):
+            errors.append(f"{where}: cohorts exist but no cohort card rendered")
+        # the heat map only exists for a harness cohort with ≥2 members; when one is on screen the
+        # canvas walk below gates its aria-label and pixels, and its presence is expected here
+        if (
+            picks["mcnemar_cohort"]
+            and page.query_selector('#compareMount canvas[aria-label^="McNemar heat map"]') is None
+        ):
+            errors.append(f"{where}: a harness cohort is charted but no McNemar heat map canvas")
+    else:
+        empty = page.query_selector("#compareEmpty")
+        if empty is None or not empty.is_visible():
+            errors.append(f"{where}: no cohorts in site.json but #compareEmpty is not visible")
+        if "greyed" not in text_of(page, "#compareMount"):
+            errors.append(f"{where}: with no cohorts, every run must be listed as greyed with its reason")
+    # the axis picker is a hash link: clicking it re-renders in place and presses the button
+    if len(axes) > 1:
+        axes[1].click()
+        page.wait_for_timeout(500)
+    hash_ = page.evaluate("location.hash")
+    if "axis=" not in hash_:
+        errors.append(f"{where}: axis click went to {hash_!r}, expected ?axis=…")
+    elif page.evaluate(
+        """() => [...document.querySelectorAll('#submenu button[aria-pressed="true"]')].length !== 1"""
+    ):
+        errors.append(f"{where}: axis buttons do not show exactly one pressed state")
+
+
+def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
+    where = f"{label}/runs"
+    go(page, "#/runs")
+    if picks["legacy_runs"] and page.query_selector("#runsMount section.legacy") is None:
+        errors.append(f"{where}: {picks['legacy_runs']} pre-standard runs but no Legacy section")
+    if picks["v2_runs"] and "Current standard" not in text_of(page, "#runsMount"):
+        errors.append(f"{where}: v2 runs exist but no Current standard section")
+    if not page.query_selector_all("#runsMount article.card"):
+        errors.append(f"{where}: the run list rendered no run cards")
+    # a filter chip is a link: clicking one writes the hash, and "clear all" undoes it
+    chip = page.query_selector("#runsMount .chips button")
+    if chip is None:
+        errors.append(f"{where}: no filter chips in the filter card")
+    else:
+        chip.click()
+        page.wait_for_timeout(500)
+        if "harness=" not in page.evaluate("location.hash"):
+            errors.append(f"{where}: filter chip click did not write harness= into the hash")
+        clear = page.query_selector('#submenu button:text("clear all")')
+        if clear is None:
+            errors.append(f"{where}: an active filter shows no clear-all chip in the submenu")
+        else:
+            clear.click()
+            page.wait_for_timeout(500)
+            if page.evaluate("location.hash") != "#/runs":
+                errors.append(f"{where}: clear all left the hash at {page.evaluate('location.hash')!r}")
+    # the lane filter is shell chrome: it writes kind= into the hash and presses itself
+    page.click('#laneFilter button[data-kind="model"]')
+    page.wait_for_timeout(500)
+    if "kind=model" not in page.evaluate("location.hash"):
+        errors.append(f"{where}: lane filter click did not write kind=model into the hash")
+    if page.evaluate(
+        """() => {
+            const q = k => document.querySelector(`#laneFilter button[data-kind="${k}"]`);
+            return q("model").getAttribute("aria-pressed") !== "true"
+                || q("all").getAttribute("aria-pressed") !== "false";
+        }"""
+    ):
+        errors.append(f"{where}: lane filter buttons do not reflect the pressed state")
+    page.click('#laneFilter button[data-kind="all"]')
+    page.wait_for_timeout(400)
+
+    # drill-down: a harness run with timed legs gets its wall-time chart, pre-standard runs say so
+    run = picks["wall_run"]
+    if run is None:
+        errors.append(f"{where}: no harness run in site.json with a leg of ≥5 timed instances")
+    else:
+        go(page, f"#/runs/{run['id']}")
+        if "Summary" not in text_of(page, "#runsMount"):
+            errors.append(f"{where}/{run['id']}: run detail has no summary card")
+        if run.get("standard") != "v2" and "Pre-standard run" not in text_of(page, "#runsMount"):
+            errors.append(f"{where}/{run['id']}: pre-standard run detail does not say read-only")
+        cv = page.query_selector('#runsMount canvas[aria-label^="Wall time per instance"]')
+        if cv is None or not cv.is_visible():
+            errors.append(f"{where}/{run['id']}: wall-time canvas missing for a run with timed legs")
+        elif not drawn(cv):
+            errors.append(f"{where}/{run['id']}: wall-time canvas has no pixels")
+        if picks["wall_instance"]:
+            go(page, f"#/runs/{run['id']}/{picks['wall_instance']}")
+            if "wall time" not in text_of(page, "#runsMount"):
+                errors.append(f"{where}/{run['id']}: instance detail has no verdict table")
+            if page.query_selector(f'#runsMount a[href="#/runs/{run["id"]}"]') is None:
+                errors.append(f"{where}/{run['id']}: instance detail has no back link to the run")
+
+    # drill-down: one model-lane round, agentic or serving
+    mrun = picks["model_run"]
+    if mrun is None:
+        errors.append(f"{where}: no model-lane round in site.json")
+    else:
+        go(page, f"#/runs/{mrun['id']}")
+        if "Summary" not in text_of(page, "#runsMount"):
+            errors.append(f"{where}/{mrun['id']}: model round detail has no summary card")
+        expected = "Agentic scorecard" if mrun.get("agentic") else "Serving rows"
+        if expected not in text_of(page, "#runsMount"):
+            errors.append(f"{where}/{mrun['id']}: model round detail has no {expected} card")
+        if not mrun.get("agentic") and "Throughput by cell" not in text_of(page, "#runsMount"):
+            errors.append(f"{where}/{mrun['id']}: serving round detail has no cells table")
+        if mrun.get("agentic") and picks["model_instance"]:
+            go(page, f"#/runs/{mrun['id']}/{picks['model_instance']}")
+            if "result" not in text_of(page, "#runsMount"):
+                errors.append(f"{where}/{mrun['id']}: agentic instance detail has no verdict")
+
+
+def check_rig(page, label: str, errors: list[str], picks: dict) -> None:
+    where = f"{label}/rig"
+    go(page, "#/rig")
+    gens = len(picks["generations"])
+    cards = len(page.query_selector_all("#rigMount .card"))
+    if gens and cards != gens + 1:
+        errors.append(f"{where}: {gens} generations but {cards} cards (expected generations + timeline)")
+    if page.query_selector('#rigMount svg[aria-label^="Rig timeline"]') is None:
+        errors.append(f"{where}: no rig timeline diagram")
+    if "not comparable" not in text_of(page, "#rigMount"):
+        errors.append(f"{where}: rig page does not state the cross-generation rule")
+
+
+def check_methodology(page, label: str, errors: list[str]) -> None:
+    where = f"{label}/methodology"
+    go(page, "#/methodology")
+    text = text_of(page, "#methodologyMount")
+    for phrase in ("Two lanes", "DATA_FORMAT.md", "METHODOLOGY.md"):
+        if phrase not in text:
+            errors.append(f"{where}: methodology page does not mention {phrase!r}")
 
 
 def check_page(page, label: str) -> list[str]:
@@ -102,160 +313,33 @@ def check_page(page, label: str) -> list[str]:
     page.on("console", lambda m: console.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: console.append(str(e)))
     page.goto(URL, wait_until="networkidle")
-    page.wait_for_function("typeof DATA !== 'undefined' && DATA.runs && DATA.runs.length > 0")
-    page.wait_for_timeout(800)
-    if "cohortTable" not in page.content():
-        errors.append(f"{label}: page did not hydrate")
-    for section, ids in CANVASES.items():
-        page.evaluate(f"location.hash = '{section}'; showSection('{section}')")
-        page.wait_for_timeout(900)
-        for sel in ids:
-            el = page.query_selector(sel)
-            if el is None:
-                errors.append(f"{label}/{section}: missing {sel}")
-                continue
-            if el.is_visible() and not drawn(el):
-                errors.append(f"{label}/{section}: {sel} has no pixels (empty chart)")
-        errors += overflow_errors(page, label, section)
-        if section == "runs":
-            math = page.evaluate("({b: binom(5, 2), p: mcNemarP(2, 5), p2: mcNemarP(21, 1)})")
-            if math["b"] != 10 or abs(math["p"] - 0.453125) > 1e-9 or math["p2"] > 1e-4:
-                errors.append(f"{label}: McNemar math wrong: {math}")
-        if section == "models":
-            # the lane overview is only an index — open every round the way a tab click does, so
-            # each round's own charts, banner, table, disclaimer and overflow are gated (the
-            # CANVASES check above skips #mDecode/#mPrefill: they are hidden until a round opens)
-            rounds = page.evaluate("[...(DATA.model_runs || []).map(m => m.id)]")
-            if not rounds:
-                errors.append(f"{label}/models: DATA.model_runs is empty")
-                continue
-            for rid in rounds:
-                page.evaluate(f"showSection('models/{rid}')")
-                page.wait_for_timeout(700)
-                for sel in ("#mDecode", "#mPrefill"):
-                    el = page.query_selector(sel)
-                    if el is None or (el.is_visible() and not drawn(el)):
-                        errors.append(f"{label}/models/{rid}: {sel} missing or not drawn")
-                for sel in ("#modelBanner", "#modelRows"):
-                    if not page.query_selector(sel).inner_text().strip():
-                        errors.append(f"{label}/models/{rid}: {sel} empty")
-                comparable = page.evaluate(
-                    """id => { const m = (DATA.model_runs || []).find(x => x.id === id);
-                        return !!m && m.cells.some(c =>
-                            m.legs.filter(l => c.legs[l] && c.legs[l].tps != null).length > 1); }""",
-                    rid,
-                )
-                if not comparable and not page.query_selector("#cellNote").inner_text().strip():
-                    errors.append(f"{label}/models/{rid}: one leg per cell, but no #cellNote disclaimer")
-                errors += overflow_errors(page, label, f"models/{rid}")
-            # the lane submenu switches views in place, exactly as its chips do, so each view's
-            # own charts, notes and phone overflow get gated (the CANVASES pass above finds the
-            # performance and tuning canvases hidden in the views this walk opens, and skips them —
-            # that is what this walk is for). All four views are walked, the overview included:
-            # the landing view is gated for the tuning artifacts it must no longer carry.
-            for view in ("overview", "showdown", "perf", "tune"):
-                page.evaluate(f"showSection('models'); modelView = '{view}'; render()")
-                page.wait_for_timeout(800)
-                where = f"models/{view}"
-                # the submenu must carry an active chip, and it must be a button: these switch what
-                # is on screen, so the keyboard has to be able to reach and operate them
-                if not page.evaluate("document.querySelector('#modelSub .chip.on')?.tagName === 'BUTTON'"):
-                    errors.append(f"{label}/{where}: submenu has no active chip button")
-                if view == "showdown":
-                    night, newest, nights = page.evaluate(
-                        "[sdNight, sdNights(sdRuns())[0], sdNights(sdRuns()).length]"
-                    )
-                    if night != newest:
-                        errors.append(f"{label}/{where}: night is {night}, newest night is {newest}")
-                    if not page.query_selector_all("#sdCards .sd-card"):
-                        errors.append(f"{label}/{where}: no round cards for night {night}")
-                    stray = page.evaluate(
-                        """() => [...document.querySelectorAll('#sdCards .sd-card')]
-                               .filter(c => !c.title.includes('-' + sdNight + '-'))
-                               .map(c => c.title)"""
-                    )
-                    if stray:
-                        errors.append(f"{label}/{where}: cards outside the night: {stray[:3]}")
-                    if nights > 1 and not page.query_selector("#sdNightNote").inner_text().strip():
-                        errors.append(f"{label}/{where}: nights filtered with no #sdNightNote line")
-                    # switching night is a click, not a page load: the cards change in place
-                    if nights > 1:
-                        cards = "#sdCards .sd-card"
-                        before = [c.get_attribute("title") for c in page.query_selector_all(cards)]
-                        page.evaluate("document.querySelectorAll('#sdNights .chip')[1].click()")
-                        page.wait_for_timeout(400)
-                        after = [c.get_attribute("title") for c in page.query_selector_all(cards)]
-                        if before == after:
-                            errors.append(f"{label}/{where}: night chip click left the cards unchanged")
-                    if page.evaluate("location.hash") != "#models":
-                        errors.append(f"{label}/{where}: night chip navigated instead of re-rendering")
-                elif view == "overview":
-                    # the landing view is navigation + headline only (F2): one headline card and the
-                    # grouped round picker, and the tuning bars are out of its flow for good
-                    if not text_of(page, "#mHeadline").strip():
-                        errors.append(f"{label}/{where}: #mHeadline carries no headline line")
-                    stray = []
-                    for cid in ("#mModelTps", "#mModelPp"):
-                        el = page.query_selector(cid)
-                        if el is not None and el.is_visible():
-                            stray.append(cid)
-                    if stray:
-                        errors.append(f"{label}/{where}: overview still shows the tuning bars: {stray}")
-                    nights = page.evaluate("sdNights(sdRuns()).length")
-                    rows = len(page.query_selector_all("#modelTabs .pk-row"))
-                    if nights and rows != nights:
-                        errors.append(
-                            f"{label}/{where}: {nights} bench nights, {rows} night rows in the picker"
-                        )
-                elif view == "tune":
-                    # the Tuning view is the home of everything speed-only (F1/F3): the submenu offers
-                    # it, its header names the ladder and states the caveat and offers every speed-only
-                    # round as a chip, and both median bars plus the verdicts table ride below it
-                    labels = [c.inner_text() for c in page.query_selector_all("#modelSub .chip")]
-                    if "Tuning" not in labels:
-                        errors.append(f"{label}/{where}: submenu has no Tuning entry: {labels}")
-                    head = text_of(page, "#mTuneHead")
-                    for phrase in ("tuning ladder", "speed only"):
-                        if phrase not in head:
-                            errors.append(f"{label}/{where}: #mTuneHead does not state {phrase!r}")
-                    n_tune = page.evaluate("(DATA.model_runs || []).filter(m => !m.agentic).length")
-                    chips = len(page.query_selector_all("#mTuneHead .tune-chips .chip"))
-                    if not n_tune:
-                        errors.append(f"{label}/{where}: no speed-only rounds in DATA.model_runs")
-                    elif chips != n_tune:
-                        errors.append(
-                            f"{label}/{where}: {n_tune} speed-only rounds, {chips} chips in the header"
-                        )
-                    for cid in ("#mModelTps", "#mModelPp"):
-                        el = page.query_selector(cid)
-                        if el is None or not el.is_visible():
-                            errors.append(f"{label}/{where}: {cid} missing or hidden in the Tuning view")
-                        elif not drawn(el):
-                            errors.append(f"{label}/{where}: {cid} has no pixels (empty chart)")
-                    if page.query_selector("#modelVerdicts table") is None:
-                        errors.append(f"{label}/{where}: #modelVerdicts table did not move with them")
-                else:
-                    # perf view: the cap chart draws (F5), and its caption line states the verdict in words
-                    if not page.query_selector("#pfCapNote").inner_text().strip():
-                        errors.append(f"{label}/{where}: #pfCapNote has no cap-honesty caption")
-                    for cid in ("#pfDecode", "#pfEncode", "#pfCache", "#pfMTP", "#pfCap"):
-                        el = page.query_selector(cid)
-                        if el is None:
-                            errors.append(f"{label}/{where}: missing {cid}")
-                        elif el.is_visible() and not drawn(el):
-                            errors.append(f"{label}/{where}: {cid} has no pixels (empty chart)")
-                        elif (
-                            not el.is_visible() and not page.query_selector(f"{cid}Note").inner_text().strip()
-                        ):
-                            errors.append(f"{label}/{where}: {cid} hidden with nothing said about it")
-                errors += overflow_errors(page, label, where)
-            page.evaluate("showSection('models')")
-            page.wait_for_timeout(300)
-    for sel, sec in (("#rigBody", "rig"), ("#tuneBody", "calibration")):
-        page.evaluate(f"showSection('{sec}')")
-        page.wait_for_timeout(300)
-        if not page.query_selector(sel).inner_text().strip():
-            errors.append(f"{label}: {sel} empty")
+    try:
+        # hydration is a DOM fact, not a global: the footer is painted once site.json resolves
+        page.wait_for_function(
+            "() => { const f = document.getElementById('foot'); return f && f.childElementCount > 0; }",
+            timeout=15000,
+        )
+    except PWTimeout:
+        errors.append(f"{label}: page did not hydrate (site.json fetch never resolved)")
+        return errors
+    page.wait_for_timeout(400)
+    picks = site_picks()
+    checks = {
+        "overview": lambda: check_overview(page, label, errors),
+        "compare": lambda: check_compare(page, label, errors, picks),
+        "runs": lambda: check_runs(page, label, errors, picks),
+        "rig": lambda: check_rig(page, label, errors, picks),
+        "methodology": lambda: check_methodology(page, label, errors),
+    }
+    shots = Path("smoke")
+    shots.mkdir(exist_ok=True)
+    for view in VIEWS:
+        go(page, f"#/{view}", wait=600)
+        checks[view]()
+        page.wait_for_timeout(400)
+        errors += check_canvases(page, label, view)
+        errors += overflow_errors(page, label, view)
+        page.screenshot(path=str(shots / f"{label}-{view}.png"), full_page=False)
     console = [c for c in console if "favicon" not in c]
     if console:
         errors.append(f"{label}: console errors: {console[:4]}")
@@ -277,11 +361,6 @@ def main() -> int:
         ]:
             pg = browser.new_page(viewport=vp)
             all_errors += check_page(pg, label)
-            shots = Path("smoke")
-            shots.mkdir(exist_ok=True)
-            pg.evaluate("showSection('overview')")
-            pg.wait_for_timeout(400)
-            pg.screenshot(path=str(shots / f"{label}.png"), full_page=False)
             pg.close()
         browser.close()
     if all_errors:
@@ -290,7 +369,9 @@ def main() -> int:
             print(" -", e)
         return 1
     n_canvas = sum(len(v) for v in CANVASES.values())
-    print(f"SMOKE OK (desktop 1280px + phone 390px, {n_canvas} canvases, 0 console errors)")
+    print(
+        f"SMOKE OK (desktop 1280px + phone 390px, {len(VIEWS)} views, {n_canvas} registered canvases, 0 console errors)"
+    )
     return 0
 
 

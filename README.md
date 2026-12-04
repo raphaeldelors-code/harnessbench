@@ -1,176 +1,125 @@
 # HarnessBench ⚡
 
-**[📊 Live dashboard →](https://raphaeldelors-code.github.io/harnessbench/)** — opens on the global aggregation: best result per harness across every run.
+**[📊 Live dashboard →](https://raphaeldelors-code.github.io/harnessbench/)**
 
 **One local model. Many coding harnesses. Fully reproducible.**
 
-HarnessBench measures how much *the agent harness* matters when the model is fixed:
-the same SWE-bench tasks are run through 11 coding agents (Claude Code, OpenCode,
-Codex, Qwen Code, Kimi Code, Grok, OpenClaw, Hermes Agent, Pi, mini-swe-agent,
-deepseek-harness), all pointed at **one local model served by llama-swap** on a
-single RTX 3090. Patches are graded inside official SWE-bench eval containers.
-Every run stores a manifest + exact component versions, so any number on the
-dashboard can be re-produced on any machine.
+HarnessBench measures how much *the agent harness* matters when the model is fixed: identical
+SWE-bench tasks are run through ten registry harnesses (claude-code, pi, deepseek-harness,
+opencode, codex, qwen-code, kimi-code, grok, openclaw, hermes-agent — plus the legacy host lane
+mini-swe-agent), all pointed at **one local model served by llama-swap** on a single RTX 3090.
+Patches are graded in official SWE-bench eval containers, so a harness cannot mark itself
+resolved. Every run stores a manifest, exact component versions and the raw patches — a third
+party can re-grade any published number without re-running the agents.
 
-The rig also runs a second lane: **model bench** rounds — engine/quantization tuning of
-that same served model (A/B legs, per-prompt-size prefill/decode speed, a hand-written
-KEEP/UNDO verdict). Same repo, same rig record, separate lane on the dashboard, and the
-two lanes' numbers are never compared with each other.
+The rig also runs a second lane: **model bench rounds** — engine/quantization tuning of the same
+served model (A/B legs, per-prompt-size prefill/decode speed, hand-written KEEP/UNDO verdicts).
+Two lanes answer two different questions, and their numbers are never mixed.
 
-How the repository is organised — the engine, the data layer, the site, and how they depend on
-one another: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Two rules make the numbers mean something:
+
+- **Comparability.** Every run declares its full experimental position (lane, harness, model,
+  config fingerprint, dataset, instance set, rig). Two runs may be charted together only when
+  every dimension but the varied one is identical; `hb compare <a> <b>` prints which dimension
+  says no. Pre-standard runs are migrated, never deleted, and never join a cohort.
+- **One thing at a time.** Experiments are declared as profiles (`profiles/*.json`): exactly one
+  axis varies, every leg executes in one rig session, so the legs are comparable by construction.
+
+Docs: [ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers and dependency direction) ·
+[METHODOLOGY.md](docs/METHODOLOGY.md) (the rules, the noise floor, what nothing may claim) ·
+[DATA_FORMAT.md](docs/DATA_FORMAT.md) (every published file, field by field) ·
+[HARBOR_EVAL.md](docs/HARBOR_EVAL.md) (why not Harbor).
 
 ## Quickstart
 
 ```bash
 make install            # pip install -e . + pre-commit hooks
-make lint               # ruff + secrets + bandit + personal-path guard (same as CI)
-make build serve        # rebuild site.json and preview the dashboard
+make build serve        # rebuild site.json and preview the dashboard at :8088
+make validate           # schema-validate every published file (0 errors expected)
 ```
 
-### Backend — dependency injection
-
-The runner never assumes where the model endpoint lives:
-
-| Option | How |
-|---|---|
-| **A — containerised llama-swap** | `docker compose --env-file .env -f docker/docker-compose.yml up -d llamaswap` (pinned llama-swap on a CUDA llama.cpp base; put a GGUF in `HB_MODEL_DIR`) |
-| **B — existing endpoint** | `export HB_BACKEND_URL=http://host:8080 HB_MODEL=your-model` — no container needed |
-
-`HB_CONTAINER_BACKEND_URL` is the URL the *eval containers* use to reach the
-backend (usually `http://host.docker.internal:8080`). Copy `.env.example` → `.env`.
-
-Because `-f docker/docker-compose.yml` makes `docker/` the Compose project dir,
-Compose reads `docker/.env` (not the repo-root `.env`) and resolves relative
-paths there — hence the explicit `--env-file .env`, and absolute `HB_MODEL_DIR`
-/ `HB_RUNTIME_DIR` values. `HB_RUNTIME_DIR` (the portable runtime built by
-`scripts/setup_hb.sh`) is required by the `bench` service and must be an
-absolute host path: it is forwarded verbatim to the Docker daemon that launches
-the eval containers.
-
-### Run a bench
+Running benches needs the model backend. Either containerised llama-swap
+(`docker compose --env-file .env -f docker/docker-compose.yml up -d llamaswap`) or any
+OpenAI/Anthropic-compatible endpoint (`export HB_BACKEND_URL=http://host:8080 HB_MODEL=<slug>`).
+Eval containers reach the backend through `HB_CONTAINER_BACKEND_URL`; copy `.env.example` →
+`.env` — see [CONTRIBUTING.md](CONTRIBUTING.md) for the path rules.
 
 ```bash
 hb prep                       # clone instance repos, fetch base commits
 hb smoke --harness opencode   # toy-repo fix test inside an eval container
-hb run --harness opencode     # full cohort (--workers N, default 2)
-hb eval --harness opencode    # official SWE-bench grading (per harness)
-hb report                     # markdown table from out/, eval reports and windows
+hb run --harness opencode     # one harness over the instance set
+hb eval --harness opencode    # official SWE-bench grading
+hb report                     # leaderboard-style table from out/
+hb profile run sb40-6way-harness   # a whole comparable experiment (see below)
+hb compare <a> <b>            # are two runs comparable? if not, which dimension says so
 ```
 
-`--harness` names a key in the `HARNESSES` registry (`bench/registry.py`) and is
-required by `smoke`, `run` and `eval`. The legacy mini-swe-agent lane is its own
-command, `hb run-mini` (it has no `--harness`).
-
-All backend/model/home paths flow through `bench/config.py` env vars — no
-machine-specific paths anywhere in the repo (enforced by a pre-commit hook).
+`hb --help` teaches the workflow; `hb profile list` / `hb profile show <id>` say what the repo
+can already ask.
 
 ## Layout
 
 ```
-bench/           the runner package
-  config.py      env-driven dependency injection (HB_* vars) ← the only config seam
-  harnesses.py   harness registry (pinned versions, per-harness env)
-  runner.py      per-instance eval-container execution + telemetry
-  grading.py     official SWE-bench grading + mini-swe-agent lane
-  cli.py         `hb` entry point (prep | smoke | run | eval | run-mini | report)
-docker/          Dockerfile.llamaswap + docker-compose.yml (Option A backend)
-runs/<id>/       one folder per experiment — harness lane
-  run.json       manifest (schema: schemas/run_manifest.schema.json)
-  data/results.json     per-harness aggregates + per-instance grid + McNemar pairs
-  data/windows_*.jsonl  per-instance wall-time windows
-  data/preds_*.json.gz  generated patches (debug aid)
-  data/versions.json    exact component versions + config ← reproducibility
-runs/m-<id>/     one folder per model bench round — model lane (kind:"model")
-  run.json       manifest (schema: schemas/modelrun.schema.json) — title, model{slug,quant,
-                 family}, engine, verdict, provenance notes
-  data/model_results.json   rows: {leg, tag, in_tok, out_tok, pp, tps, draft, draft_acc}
-site/            visualization layer (static, zero framework, vendored Chart.js)
-  build.py       aggregates runs/*/ + data/hardware.json → site/public/data/site.json
-  public/        dashboard (two lanes — Harness: Overview / Runs / Rig / Calibration /
-                 Methodology · Models: overview + one tab per round)
-schemas/         JSON Schema for every published data file (validated in CI)
-docs/            METHODOLOGY.md (both lanes, verdicts, noise floor) · DATA_INVENTORY.md
-tools/           validate_data.py, smoke.py (headless browser, desktop+phone), hooks
+bench/           the runner package (`hb`)
+  cli.py         entry point: prep smoke run eval run-mini report profile compare validate build
+  config.py      env-driven dependency injection (HB_* vars) — the only config seam
+  registry.py    harness registry: pinned versions, headless argv, endpoint env
+  profiles.py    profiles/*.json → one rig session, every leg comparable by construction
+  records.py     typed run records; schema-validated before a byte is written
+  runner.py      per-instance eval-container execution
+  grading.py     official SWE-bench grading — rewards come from here, never from harness stdout
+  cohort.py      the comparability rule: which runs may be charted together
+profiles/        declared experiments: sb40-6way-harness.json, model-round.json
+runs/<id>/       one folder per harness run — run.json + data/ (results, windows, preds, versions)
+runs/m-<id>/     one folder per model-lane round (kind:"model") — see docs/DATA_FORMAT.md
+data/            hardware.json (rig generations) · instances/ (instance-set id lists)
+schemas/         JSON Schema for every published file, validated in CI
+site/            build.py + public/ — static site: vanilla ES modules, vendored Chart.js,
+                 no build step, one generated data file. Views: overview compare runs rig
+                 methodology; all view state lives in the URL hash
+tools/           validate_data.py · migrate_legacy.py · smoke.py · check_no_personal_paths.py
+docs/            ARCHITECTURE · METHODOLOGY · DATA_FORMAT · HARBOR_EVAL
 scripts/         portable runtime setup (node 22 + pinned harness CLIs)
-data/hardware.json  the bench rig spec (CPU, RAM, GPU, PCIe gen/lanes, board)
+docker/          Dockerfile.llamaswap + docker-compose.yml (the containerised backend)
 ```
 
-## Methodology (short)
+## How-tos
 
-- **Model fixed; the harness is the only variable.** Identical task text, repo
-  snapshot, base commit, 2700 s per-instance cap. Each harness keeps its own
-  internal system prompt and tools — that is exactly what is measured.
-- **Clean isolation:** every harness runs headless inside the official
-  `sweb.eval.*` image with the portable runtime mounted read-only at `/opt/hb`;
-  harness state lives in per-harness homes. No shared state between harnesses.
-- **Grading outside the harness:** the `git diff` left in the worktree is graded
-  by the official swebench grader in a *fresh* container (FAIL_TO_PASS /
-  PASS_TO_PASS). A harness cannot fake success inside its own session.
-- **Cost measured outside the harness:** llama-swap activity metrics (calls,
-  input/output/cache tokens); wall time by the runner; idle/contamination
-  detection flags phases with no LLM traffic.
-- **Significance:** exact two-sided McNemar on identical instances between
-  harness pairs (heat map per run on the dashboard).
-- **Model lane, separately:** a round compares engine legs inside one prompt-size cell on
-  prefill/decode speed, with a hand-written KEEP/REVERT/UNDO verdict and warm-up rows kept out of
-  every median. It measures speed only — no task quality, and its tok/s are not comparable to the
-  harness lane's resolved %.
+### Add a harness
 
-The long version — including the noise-floor rule (median over ≥3 reps per cell) and an explicit
-list of what neither lane claims — is [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+One entry in `bench/registry.py` (pinned version, headless argv, endpoint env), an install line
+in `scripts/setup_hb.sh`, then `hb smoke --harness <name>` must exit 0 with a non-empty patch.
+Full steps and the invocation-parity table: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Reproducibility & quality gates
+### Add a model
 
-- **pre-commit**: trailing whitespace, JSON/YAML validity, large-file guard,
-  private keys, `ruff check` + `ruff format`, `detect-secrets`, `bandit`, and a
-  `no-personal-paths` guard (no `/home/x` or `/Users/x` in tracked files).
-- **CI** (`.github/workflows/ci.yml`): lint job (same hooks), then schema-validate
-  all data, rebuild the site, and run a headless-browser smoke test at 1280px and
-  390px — every canvas must contain pixels, zero console errors — before Pages deploy.
-- **Hardware**: [data/hardware.json](data/hardware.json) pins the rig
-  (RTX 3090 24 GiB @ PCIe Gen3 x16 — the 5600G APU has no Gen4 lanes,
-  GPU-side Gen4 capability never negotiates; Ryzen 5 5600G, 64 GiB DDR4-3600,
-  Samsung 990 EVO Plus 2 TB NVMe @ Gen3 x4 holding models and eval images).
+Serve it through the backend seam (a llama-swap entry, or any compatible endpoint via
+`HB_BACKEND_URL`/`HB_MODEL`) and pin the harness home configs to it. To *compare* two served
+models on one harness, list both in `profiles/model-round.json` and run the profile — the runner
+swaps the served model per leg, so the legs cannot overwrite each other.
 
-## Harness invocation parity
+### Run a comparison
 
-Copied from the `HARNESSES` registry in `bench/registry.py` — argv verbatim, plus
-where each harness's endpoint comes from. Published runs cover a subset of these;
-the dashboard's cohort map says who was measured on which run.
+```bash
+hb profile show sb40-6way-harness    # what it holds, what it varies, over which tasks
+hb profile run sb40-6way-harness     # six harnesses, one fixed model, one rig session
+hb compare <runA> <runB>             # controlled diff, or the dimension that forbids it
+```
 
-| harness | version | headless invocation | endpoint from |
-|---|---|---|---|
-| claude-code | 2.1.326 | `printf %s "$HB_TASK" \| claude --verbose --output-format=stream-json --permission-mode=bypassPermissions --print` | `ANTHROPIC_BASE_URL` env |
-| pi | 1.5.2 | `pi --print --mode json --provider rig --model rig/$HB_MODEL --thinking off -- "$HB_TASK"` | seeded `homes/pi` provider config |
-| deepseek-harness | 0.2.2-rc.3 | `dsh headless --json --permission-mode danger-full-access -- "$HB_TASK"` | `OPENAI_BASE_URL` env (`…/v1`) |
-| opencode | 2.3.0 | `opencode run --model llamaswap/$HB_MODEL --format json --auto -- "$HB_TASK"` | seeded `homes/opencode` provider config |
-| codex | 0.170.0 | `printf %s "$HB_TASK" \| codex exec --json --dangerously-bypass-approvals-and-sandbox` | own config under `homes/codex` (not seeded by `scripts/setup_hb_configs.sh`) |
-| qwen-code | 0.28.0 | `qwen -y -p "$HB_TASK"` | `OPENAI_BASE_URL` (`…/v1`) + `OPENAI_MODEL` env |
-| kimi-code | 2.6.3 | `kimi -p "$HB_TASK" --output-format stream-json` | own config under `homes/kimi-code` (not seeded by `scripts/setup_hb_configs.sh`) |
-| grok | 1.0.89 | `grok -p "$HB_TASK" --always-approve --output-format json --disable-web-search` | own config under `homes/grok` (not seeded by `scripts/setup_hb_configs.sh`) |
-| openclaw | 2026.6.35 | `openclaw agent --local --json --timeout 2100 --session-id "hb-$(date +%s%N)" -m "$HB_TASK"` | own config under `homes/openclaw` (not seeded by `scripts/setup_hb_configs.sh`) |
-| hermes-agent | 0.23.1 | `/opt/hermes/bin/hermes -z "$HB_TASK" --yolo` in its own image (`nousresearch/hermes-agent:latest`) | `HERMES_*` env + its image config |
-| mini-swe-agent | unpinned | legacy **host** lane (`hb run-mini`) driving `minisweagent.run.benchmarks.swebench` with its own `swebench.yaml` / `bench_local.yaml` in `$HB_MINI_DIR`; not an `HARNESSES` key, so not selectable with `--harness` | its own config files |
+`records.py` writes the v2 manifest with explicit dimensions; `site/build.py` folds it into
+`site.json`, cohorts included — the Compare page charts it with no site code.
 
-## Pitfalls learned while building
+## Gates
 
-- `opencode-ai` on npm and `latest`/`beta` on GHCR are **stale v1**; the real v2
-  image tag must be pinned explicitly; the v2 binary is musl-linked → ship
-  Alpine's loader + libs beside it and exec through `ld-musl-x86_64.so.1`.
-- `claude` npm install needs its install scripts (native binary); never `--ignore-scripts`.
-- `@deepseek-ai/dsh` only publishes prereleases (pin `@0.2.2-rc.3` explicitly).
-- llama-swap answers Anthropic `/v1/messages` **and** OpenAI `/v1/responses`
-  natively — no bridge needed for claude-code or codex.
-- Containers mount the portable runtime read-only at `/opt/hb`; any writable
-  harness state must live in the bind-mounted per-harness home.
-- Standard sweb.eval images lack `bash` in argv position 0 — entrypoint-aware
-  argv in `bench/runner.py` handles custom vs standard images.
-- llama-swap unloads models ~idle-TTL; a harness phase with zero LLM traffic for
-  long stretches is suspicious (contamination/idle detection).
+- **pre-commit**: ruff (check + format), detect-secrets, bandit, JSON/YAML validity, and a
+  no-personal-paths guard (`/home/x`, `/Users/x` never appear in tracked files).
+- **CI** (`.github/workflows/ci.yml`): lint → schema-validate all data → rebuild the site →
+  headless-browser smoke at 1280 px and 390 px (every canvas paints pixels, no horizontal
+  overflow, clean console) → Pages deploy.
+- **Hardware**: [data/hardware.json](data/hardware.json) pins the rig as *generations*; a
+  component change starts a new one, and runs across generations are not comparable.
 
 ## Contribute
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) — a new harness is one registry entry in
-`bench/registry.py`; a new model is one llama-swap entry; a new model bench round is one
-`runs/m-<id>/` dir with a manifest and its captured rows (no site code involved).
+See [CONTRIBUTING.md](CONTRIBUTING.md) — full steps for adding a harness, a model, or a model
+round, plus the reproducibility contract every merged run must keep.

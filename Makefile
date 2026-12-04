@@ -22,7 +22,7 @@ smoke:              ## headless browser checks (desktop + mobile)
 bench-smoke:        ## one toy-repo harness run in an eval container (HARNESS=<registry key>)
 	@if [ -z "$(HARNESS)" ]; then \
 	  echo "usage: make bench-smoke HARNESS=<harness>" >&2; \
-	  echo "  HARNESS must name a bench/harnesses.py key:" >&2; \
+	  echo "  HARNESS must name a bench/registry.py key:" >&2; \
 	  echo "  claude-code pi deepseek-harness opencode codex qwen-code kimi-code grok openclaw hermes-agent" >&2; \
 	  exit 2; \
 	fi
