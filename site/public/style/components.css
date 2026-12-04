@@ -244,6 +244,18 @@
   font-weight: 600;
 }
 
+/* the runs view's date-range filters are the site's only form controls */
+input[type="date"] {
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  max-width: 100%;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;

@@ -8,6 +8,7 @@
 import { setState, subscribe, views } from "./state.js";
 import { render as renderOverview } from "./overview.js";
 import { render as renderCompare } from "./compare.js";
+import { render as renderRuns } from "./runs.js";
 
 const VIEW_LABEL = {
   overview: "Overview",
@@ -23,7 +24,7 @@ const VIEW_LABEL = {
  * directly rather than letting them self-register: a self-registering module would run
  * before this file's bindings are initialised.)
  */
-const renderers = { overview: renderOverview, compare: renderCompare };
+const renderers = { overview: renderOverview, compare: renderCompare, runs: renderRuns };
 
 let site = null;
 
