@@ -9,6 +9,8 @@ import { setState, subscribe, views } from "./state.js";
 import { render as renderOverview } from "./overview.js";
 import { render as renderCompare } from "./compare.js";
 import { render as renderRuns } from "./runs.js";
+import { render as renderRig } from "./rig.js";
+import { render as renderMethodology } from "./methodology.js";
 
 const VIEW_LABEL = {
   overview: "Overview",
@@ -19,12 +21,18 @@ const VIEW_LABEL = {
 };
 
 /**
- * view -> render(state), built from each view module's exported `render`. A view with no
- * entry here yet keeps the markup it shipped with. (The shell imports the view modules
- * directly rather than letting them self-register: a self-registering module would run
- * before this file's bindings are initialised.)
+ * view -> render(state), built from each view module's exported `render`. Every view in
+ * state.js has an entry. (The shell imports the view modules directly rather than letting
+ * them self-register: a self-registering module would run before this file's bindings are
+ * initialised.)
  */
-const renderers = { overview: renderOverview, compare: renderCompare, runs: renderRuns };
+const renderers = {
+  overview: renderOverview,
+  compare: renderCompare,
+  runs: renderRuns,
+  rig: renderRig,
+  methodology: renderMethodology,
+};
 
 let site = null;
 
