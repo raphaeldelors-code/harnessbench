@@ -48,8 +48,6 @@ from bench.registry import HARNESSES  # noqa: E402
 
 RUNS = ROOT / "runs"
 
-#: the versions.json keys that describe what was served, not which harness ran
-SERVED_KEYS = ("engine", "model_args", "strata_terminal", "llama_swap")
 #: notes say "mini-swe-agent"; the repo's tag for it (bench/grading.py) is "mini"
 NOTE_HARNESSES = {"mini-swe-agent": "mini"}
 #: header keys are rewritten in this order so a migrated manifest reads top-down
@@ -101,7 +99,7 @@ def config_value(run_dir: Path, lane: str) -> str:
     if lane != "harness":
         return records.LEGACY
     versions = load(run_dir / "data" / "versions.json") or {}
-    served = {key: versions[key] for key in SERVED_KEYS if versions.get(key) is not None}
+    served = {key: versions[key] for key in records.SERVED_CONFIG_KEYS if versions.get(key) is not None}
     if not served:
         return records.LEGACY
     return records.config_fingerprint(served)

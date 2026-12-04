@@ -10,7 +10,10 @@
     "required": ["schema_version", "dimensions", "varied"],
     "properties": {
       "schema_version": {"const": "hb-modelrun-v2"},
-      "varied": {"type": "array", "description": "a v2 round always states the axis it moved"},
+      "varied": {
+        "type": "array",
+        "description": "the axis this round moved; empty for one leg of a profile round (`profile` names the round) — there the axis shows up as a cohort across the leg records, because each leg pins every dimension"
+      },
       "dimensions": {
         "properties": {
           "config_fingerprint": {
@@ -66,7 +69,9 @@
       "description": "the axis this round moved; null when its own legs do not say (a pre-standard single-leg round)"
     },
     "baseline": {"type": ["string", "null"]},
-    "profile": {"type": "string"},
+    "profile": {"type": "string", "description": "id of the profiles/*.json that produced this round, when one was used"},
+    "workers": {"type": "integer", "minimum": 1, "description": "instances in parallel — held constant across a round because wall time is a measured quantity"},
+    "seed": {"type": "integer"},
     "id": {"type": "string", "pattern": "^m-[0-9]{4}-[0-9]{2}-[0-9]{2}-.+"},
     "kind": {"const": "model"},
     "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},

@@ -25,7 +25,8 @@ One responsibility per module, every module importable and testable on its own.
 | `runner.py` | orchestration: eval containers per instance, resume, patch capture |
 | `telemetry.py` | wall-time windows + llama-swap activity counters |
 | `grading.py` | grading adapters: official SWE-bench F2P/P2P → `Verdict` objects |
-| `records.py` | the canonical run record: typed dataclasses, dimension model, comparability, atomic writer |
+| `records.py` | the canonical run record: typed dataclasses, the dimension model, the atomic writer |
+| `cohort.py` | the comparability rule over those dimensions, and the cohorts that follow from it |
 
 Two rules the engine never breaks:
 
@@ -50,7 +51,7 @@ migrated by `tools/migrate_legacy.py`), `varied` (the axis the run intentionally
 
 **Comparability** is a property of those dimensions, not of a chart: two runs are comparable on
 axis A iff they are equal on every dimension except A (and equal on `kind` — the harness lane and
-the model lane never mix). `records.comparable()` implements the rule, `records.cohorts()` groups
+the model lane never mix). `cohort.comparable()` implements the rule, `cohort.cohorts()` groups
 runs that are mutually comparable, and `site/build.py` publishes those groups as `cohorts` so the
 site never has to decide anything.
 

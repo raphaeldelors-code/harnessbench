@@ -20,7 +20,7 @@ cells nor a model's tuning medians.
 Comparability is computed here, not in the browser: every entry carries its
 `standard` ("v2" for a manifest written by bench/records.py, "legacy" for a
 pre-standard run) and the `dimensions` block that states its experimental
-position, and `bench.records.cohorts` groups the v2 entries into the sets the
+position, and `bench.cohort.cohorts` groups the v2 entries into the sets the
 site may put in one chart. Legacy runs are published for read-only drill-down
 and never reach a cohort, because their dimensions were inferred from files
 that never measured them.
@@ -38,7 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from bench import records  # noqa: E402
+from bench import cohort, records  # noqa: E402
 
 OUT = ROOT / "site" / "public" / "data" / "site.json"
 UNRECORDED = "unrecorded"
@@ -79,6 +79,11 @@ def mcnemar_pairs(grid: dict[str, dict[str, str]], instances: list[str]) -> dict
     return pairs
 
 
+def legs_grid(results: dict) -> dict:
+    """The per-leg verdict grid: `legs` on a v2 results.json, `harnesses` on a legacy one."""
+    return results.get("legs") or results.get("harnesses") or {}
+
+
 def windows_for(data: Path, name: str) -> list[dict]:
     # One row per instance: wall time sums ALL recorded windows (crash/retry
     # restarts included). Recording raw windows let ~0 s crashed starts pollute
@@ -109,7 +114,7 @@ def standard_of(manifest: dict) -> str:
 
 
 def cohort_input(entry: dict) -> dict:
-    """The view of a published run that bench.records.cohorts groups on."""
+    """The view of a published run that bench.cohort.cohorts groups on."""
     return {
         "id": entry["id"],
         "standard": entry["standard"],
@@ -297,11 +302,11 @@ def build():
         results = load(data / "results.json")
         if not results:
             continue
-        grid = {name: h.get("per_instance", {}) for name, h in results["harnesses"].items()}
-        mcn = results.get("mcnemar") or mcnemar_pairs(grid, results["instances"])
+        grid = {name: h.get("per_instance", {}) for name, h in legs_grid(results).items()}
+        mcn = results.get("mcnemar") or mcnemar_pairs(grid, results.get("instances") or [])
         harnesses = {}
         windows = {}
-        for name, h in results["harnesses"].items():
+        for name, h in legs_grid(results).items():
             harnesses[name] = {k: v for k, v in h.items() if k != "resolved_ids"}
             wins = windows_for(data, name)
             if wins:
@@ -335,7 +340,7 @@ def build():
         runs.append(entry)
     generations = load(ROOT / "data" / "hardware.json") or []
     cohortable = [cohort_input(e) for e in runs + model_runs]
-    groups = records.cohorts(cohortable)
+    groups = cohort.cohorts(cohortable)
     payload = {
         "generated": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d %H:%M UTC"),
         "generations": generations,
@@ -343,7 +348,7 @@ def build():
         "model_runs": model_runs,
         "models": model_summaries(model_runs),
         "cohorts": groups,
-        "uncohorted": records.uncohorted(cohortable, groups),
+        "uncohorted": cohort.uncohorted(cohortable, groups),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")

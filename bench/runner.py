@@ -4,7 +4,6 @@ sweb.eval containers, capture patches, telemetry and version stamps."""
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import subprocess
 import threading
@@ -13,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bench import config as C
 from bench import registry as H
+from bench import telemetry as T
 from bench.task import TASK_TEMPLATE
 from bench.util import read_json as _read_json
 from bench.util import read_text as _read_text
@@ -227,30 +227,20 @@ def write_versions(od: str, harness: str, workers: int):
     _write_json(os.path.join(od, "versions.json"), v)
 
 
-def _telemetry_poller(od: str, stop: threading.Event):
-    while not stop.is_set():
-        r = sh(["curl", "-s", "-m", "10", C.BACKEND_URL + "/api/metrics/activity?limit=100"])
-        with open(os.path.join(od, "activity.jsonl"), "a") as f:
-            f.write(r.stdout + "\n")
-        time.sleep(30)
-
-
 def cmd_run(a):
     harness = a.harness
-    od = str(C.OUT / harness)
+    # a profile gives a leg its own out dir (`claude-code-strata_iq3s`), so two legs that share
+    # a harness and differ only in the served model do not overwrite each other's preds
+    od = str(C.OUT / (getattr(a, "tag", None) or harness))
     os.makedirs(od, exist_ok=True)
     write_versions(od, harness, getattr(a, "workers", 2))
     insts = load_instances(a.inst or sorted(load_instances(None)))
     preds_path = os.path.join(od, "preds.json")
     preds = _read_json(preds_path) if os.path.exists(preds_path) and a.resume else {}
 
-    def _win(record: dict):
-        with open(os.path.join(od, "windows.jsonl"), "a") as fh:
-            fh.write(json.dumps(record) + "\n")
-
     predlock = threading.Lock()
     stop = threading.Event()
-    threading.Thread(target=lambda: _telemetry_poller(od, stop), daemon=True).start()
+    threading.Thread(target=lambda: T.poll(od, stop), daemon=True).start()
     todo = [i for i in insts if not (a.resume and i in preds)]
 
     def one(iid):
@@ -258,7 +248,7 @@ def cmd_run(a):
         res = run_container_harness(harness, iid)
         t1 = int(time.time())
         with predlock:
-            _win({"harness": harness, "instance_id": iid, "t0": t0, "t1": t1})
+            T.append_window(od, harness, iid, t0, t1)
             preds[iid] = {
                 "model_name": f"hb-{C.MODEL}",
                 "model_name_or_path": "openai/" + C.MODEL,

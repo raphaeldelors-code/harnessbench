@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Validate data files against JSON schemas; also validate harness CLI version pinning."""
+"""Validate every published data file against its JSON schema, and the references between
+them: a run names a rig that exists, a profile names an instance set that exists."""
 
 from __future__ import annotations
 
 import glob
 import json
 import sys
+from pathlib import Path
 
 from jsonschema import Draft7Validator
 
@@ -57,6 +59,23 @@ def main() -> int:
         print(f"[schema] {path}: {status}")
         for e in errs[:8]:
             print(f"   - {e}")
+            fails += 1
+    # a profile is an experiment stated as data: it is only worth running if it validates,
+    # names itself, and points at an instance set that is here to run on
+    for path in sorted(glob.glob("profiles/*.json")):
+        errs = validate(path, "schemas/profile.schema.json")
+        print(f"[schema] {path}: {'ok' if not errs else 'FAIL'}")
+        for e in errs[:8]:
+            print(f"   - {e}")
+            fails += 1
+        with open(path) as fh:
+            doc = json.load(fh)
+        if doc.get("id") != Path(path).stem:
+            print(f"[profile] {path}: id '{doc.get('id')}' does not match the file name")
+            fails += 1
+        ref = doc.get("instance_set_ref")
+        if ref and not Path(ref).is_file():
+            print(f"[profile] {path}: instance_set_ref '{ref}' not found")
             fails += 1
     # cross-file: every run must reference a rig that exists in data/hardware.json
     with open("data/hardware.json") as fh:

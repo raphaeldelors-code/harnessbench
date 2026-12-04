@@ -1,0 +1,15 @@
+{
+  "id": "sb40-6way-harness",
+  "kind": "harness",
+  "dataset": "sb40",
+  "instance_set_ref": "data/instances/sb40_new.json",
+  "vary": ["harness"],
+  "fix": {
+    "model": "strata_iq3s",
+    "config_ref": "env:HB_MODEL_ARGS"
+  },
+  "legs": ["codex", "grok", "hermes-agent", "kimi-code", "openclaw", "qwen-code"],
+  "reps": 1,
+  "workers": 2,
+  "notes": "The harness question, asked the only way it can be answered on one 3090: one served model, one instance set, six agent harnesses, all six legs in a single rig session. Replaces the 2026-11-19 six-way run, whose dimensions had to be inferred after the fact."
+}

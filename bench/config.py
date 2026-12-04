@@ -10,10 +10,13 @@ Tracked source never contains personal paths. Configure via env vars
                           (defaults to HB_BACKEND_URL; use a LAN IP or
                           host.docker.internal when the backend runs elsewhere).
   HB_MODEL                model id served by the backend (default strata_iq3s).
+  HB_RIG                  rig generation this machine is (default: the newest generation
+                          recorded in data/hardware.json). Set it when the hardware changes.
 """
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -50,3 +53,16 @@ RESULTS_DIR = _env_path("HB_RESULTS_DIR", HOME)
 
 # mini-swe-agent legacy lane: directory containing its config (swebench.yaml etc.)
 MINI_DIR = _env_path("HB_MINI_DIR", Path.home() / ".harnessbench" / "mini")
+
+# which rig generation this machine is. Set HB_RIG when the hardware changes generation;
+# until then the newest generation recorded in data/hardware.json is the one in use.
+RIG = os.environ.get("HB_RIG", "")
+
+
+def rig_id() -> str:
+    """The rig id a run should bind to — the newest generation this repo has a record of."""
+    if RIG:
+        return RIG
+    gens = json.loads((REPO_ROOT / "data" / "hardware.json").read_text(encoding="utf-8"))
+    newest = max(gens, key=lambda g: (str(g.get("effective_from", "")), int(g.get("generation", 0))))
+    return newest["id"]

@@ -1,0 +1,24 @@
+{
+  "id": "model-round",
+  "kind": "model",
+  "dataset": "sb40",
+  "instance_set_ref": "data/instances/sb40_new.json",
+  "vary": ["model"],
+  "fix": {
+    "harness": "claude-code",
+    "config_ref": "env:HB_MODEL_ARGS"
+  },
+  "legs": [
+    {
+      "model": "strata_iq3s",
+      "quant": "IQ3_S (Strata native build, MTP on)"
+    },
+    {
+      "model": "qwen4-35b-a3b-iq4xs",
+      "quant": "UD-IQ4_XS (Unsloth dynamic, MTP2 drafting on)"
+    }
+  ],
+  "reps": 1,
+  "workers": 1,
+  "notes": "The model question in the harness lane: same agent, same tasks, same serving flags, one model swapped per leg. Each leg is written as its own run record (a model round's manifest names one model), and the two records join one cohort on the model axis. Swap the legs for the pair you are asking about; the held dimensions stay held."
+}

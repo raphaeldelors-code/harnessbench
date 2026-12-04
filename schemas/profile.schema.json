@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "harnessbench experiment profile (profiles/<id>.json)",
+  "description": "A whole experiment stated once, as data: what is fixed, what is varied, over which instances. `hb profile run <id>` executes every leg in one rig session, so the legs are comparable by construction and the run it writes carries this id in `profile`. `vary` holds exactly one axis — a profile that varies two things answers neither question.",
+  "type": "object",
+  "required": ["id", "kind", "dataset", "instance_set_ref", "vary", "fix", "legs"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "also published as dimensions.dataset when the profile defines the instance set, so keep it stable"
+    },
+    "kind": {"enum": ["harness", "model"], "description": "the bench lane; the two lanes never share a comparison"},
+    "dataset": {
+      "type": "string",
+      "minLength": 1,
+      "description": "dataset id published as dimensions.dataset, e.g. sb40 — two runs share it iff they were asked the same kind of question"
+    },
+    "instance_set_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "repo-relative instance-set file every leg runs; its sorted ids hash to dimensions.instance_set"
+    },
+    "vary": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]},
+      "description": "the one axis this experiment varies"
+    },
+    "fix": {
+      "type": "object",
+      "description": "what must stay identical across every leg; the runner refuses a leg that cannot honour it",
+      "additionalProperties": false,
+      "properties": {
+        "model": {"type": "string", "minLength": 1, "description": "served model slug, for the harness lane"},
+        "harness": {"type": "string", "minLength": 1, "description": "agent harness, for the model lane"},
+        "config_ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "where the served config comes from on the rig (env var or file); its digest becomes dimensions.config_fingerprint"
+        },
+        "rig": {"type": "string", "pattern": "^bench-rig-[0-9]+$", "description": "rig this profile may run on; defaults to the current generation"}
+      }
+    },
+    "legs": {
+      "type": "array",
+      "minItems": 2,
+      "description": "the sides of the comparison, executed in this order"
+    },
+    "reps": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "times each leg is run; 1 is the only value the runner implements today, and it says so rather than silently averaging"
+    },
+    "workers": {"type": "integer", "minimum": 1, "maximum": 4, "description": "instances in parallel per leg — held constant because wall time is a measured quantity"},
+    "notes": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "harness"}}},
+      "then": {
+        "properties": {
+          "vary": {"items": {"const": "harness"}},
+          "fix": {"required": ["model"]},
+          "legs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "model"}}},
+      "then": {
+        "properties": {
+          "vary": {"items": {"const": "model"}},
+          "fix": {"required": ["harness"]},
+          "legs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["model"],
+              "additionalProperties": false,
+              "properties": {
+                "model": {"type": "string", "minLength": 1, "description": "served model slug — the leg's label and its dimensions.model"},
+                "quant": {"type": "string", "minLength": 1},
+                "family": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
