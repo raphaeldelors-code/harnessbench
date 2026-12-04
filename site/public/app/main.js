@@ -6,6 +6,7 @@
 // shareable link and survives a reload or the back button.
 
 import { setState, subscribe, views } from "./state.js";
+import { render as renderOverview } from "./overview.js";
 
 const VIEW_LABEL = {
   overview: "Overview",
@@ -15,13 +16,13 @@ const VIEW_LABEL = {
   methodology: "Methodology",
 };
 
-/** view -> render(state). A view with no entry yet keeps the markup it shipped with. */
-const renderers = {};
-
-/** A view module registers here (main.js imports the module so that happens). */
-export function register(view, render) {
-  renderers[view] = render;
-}
+/**
+ * view -> render(state), built from each view module's exported `render`. A view with no
+ * entry here yet keeps the markup it shipped with. (The shell imports the view modules
+ * directly rather than letting them self-register: a self-registering module would run
+ * before this file's bindings are initialised.)
+ */
+const renderers = { overview: renderOverview };
 
 let site = null;
 
@@ -30,14 +31,16 @@ export function siteData() {
   return site;
 }
 
-/** Build an element. `text` sets text, `dataset` merges, aria-*/data-* use setAttribute. */
+/** Build an element. `text` sets text, `dataset` merges, aria-*/data-*/style use setAttribute. */
 export function node(tag, props = {}, kids = []) {
   const made = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
     if (value === null || value === undefined || value === false) continue;
     if (key === "text") made.textContent = String(value);
     else if (key === "dataset") Object.assign(made.dataset, value);
-    else if (key.startsWith("aria-") || key.startsWith("data-")) made.setAttribute(key, value);
+    // style has no setter (assigning throws in strict mode), so it goes through setAttribute
+    else if (key.startsWith("aria-") || key.startsWith("data-") || key === "style")
+      made.setAttribute(key, value);
     else made[key] = value;
   }
   for (const kid of [].concat(kids)) {
