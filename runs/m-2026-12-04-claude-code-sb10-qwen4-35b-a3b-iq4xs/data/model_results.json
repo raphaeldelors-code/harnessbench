@@ -1,0 +1,14 @@
+{
+  "rows": [
+    {
+      "leg": "agent_phase",
+      "tag": "agent_phase",
+      "in_tok": 7838313,
+      "out_tok": 112977,
+      "pp": 1148.3,
+      "tps": 140.8,
+      "draft": null,
+      "draft_acc": 62.0
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "schema_version": "hb-modelrun-v1",
+  "id": "m-2026-12-04-claude-code-sb40-strata_iq3s",
+  "kind": "model",
+  "date": "2026-12-04",
+  "title": "Agentic showdown round - sb40 strata_iq3s x claude-code, 45-min cap",
+  "model": {
+    "slug": "strata_iq3s",
+    "quant": "IQ3_S (Strata native build, MTP on)",
+    "family": "local"
+  },
+  "engine": "strata 0.2.x (2026-11 build) via llama-swap",
+  "verdict": "PASS",
+  "hardware": "bench-rig-01",
+  "notes": "provenance: baseline card for the 2026-12-04 claude-code showdown; data from the harness-lane run 2026-11-17 (sb10) / 2026-11-18 (sb40) five-harness sweep on bench-rig-01, strata_iq3s (Qwen3.8-27B IQ3_S) via llama-swap, 128k ctx parallel 2, MTP on, 45-min cap. counts from results.json (official eval reports); perf token totals from the llama-swap activity telemetry filtered to this cell. that capture recorded unmeasurable (-1) speed stats for claude-code streaming requests, so encode/decode medians and draft counters are null here.",
+  "agentic": {
+    "steps_cap": null,
+    "temperature": null,
+    "n_instances": 40,
+    "resolved": 34,
+    "unresolved": 6,
+    "empty": 0,
+    "partial_credit": null,
+    "gpu_hours": 6.51,
+    "resolved_per_gpu_h": 5.22,
+    "perf": {
+      "requests": 2035,
+      "in_tokens": 65948778,
+      "out_tokens": 904882,
+      "encode_avg": null,
+      "encode_med": null,
+      "decode_avg": null,
+      "decode_med": null,
+      "cache_pct": 95.5,
+      "mtp_acc_pct": null
+    },
+    "per_instance": [
+      {
+        "instance": "astropy__astropy-13453",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "astropy__astropy-14096",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "astropy__astropy-14539",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "django__django-13401",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "django__django-14155",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "django__django-15561",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "matplotlib__matplotlib-14623",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "matplotlib__matplotlib-20859",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "matplotlib__matplotlib-23299",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "mwaskom__seaborn-3069",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pallets__flask-5014",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-1142",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-1724",
+        "result": "unresolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-1766",
+        "result": "unresolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-1921",
+        "result": "unresolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-2317",
+        "result": "unresolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-5414",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "psf__requests-6028",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pydata__xarray-4094",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pydata__xarray-4356",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pydata__xarray-4629",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pylint-dev__pylint-4551",
+        "result": "unresolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pylint-dev__pylint-4604",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pylint-dev__pylint-4661",
+        "result": "unresolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pylint-dev__pylint-6386",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pylint-dev__pylint-8898",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pytest-dev__pytest-10051",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pytest-dev__pytest-10081",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pytest-dev__pytest-5262",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pytest-dev__pytest-7521",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "pytest-dev__pytest-7982",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-11310",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-13328",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-9288",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "sphinx-doc__sphinx-10673",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "sphinx-doc__sphinx-8551",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "sphinx-doc__sphinx-9258",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "sympy__sympy-19040",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "sympy__sympy-19783",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      },
+      {
+        "instance": "sympy__sympy-22914",
+        "result": "resolved",
+        "steps": null,
+        "credit": null,
+        "patch": true
+      }
+    ]
+  }
+}
