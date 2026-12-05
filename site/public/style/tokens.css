@@ -13,7 +13,6 @@
   --accent: #2456a6;
   --accent-ink: #1d4785;
   --accent-bg: #e8eef8;
-
   /* status vocabulary */
   --ok: #1e7d32;
   --ok-bg: #e7f4e9;
@@ -23,14 +22,12 @@
   --bad-bg: #fdecea;
   --timeout: #6b4fae;
   --timeout-bg: #efeafa;
-
   /* type scale */
   --fs-h1: 1.6rem;
   --fs-h2: 1.15rem;
   --fs-body: 0.95rem;
   --fs-small: 0.82rem;
   --fs-big: 2rem;
-
   /* spacing, shape, ergonomics */
   --sp-1: 4px;
   --sp-2: 8px;
@@ -49,9 +46,7 @@
 *::after {
   box-sizing: border-box;
 }
-html {
-  -webkit-text-size-adjust: 100%;
-}
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -104,18 +99,18 @@ header.top {
   padding: var(--sp-3) var(--sp-4);
 }
 a.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
   font-weight: 700;
   font-size: var(--fs-h2);
   color: var(--ink);
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
 }
 header.top nav {
   display: flex;
-  gap: var(--sp-1);
   flex-wrap: wrap;
+  gap: var(--sp-1);
   margin-left: auto;
 }
 header.top nav a {
@@ -125,8 +120,8 @@ header.top nav a {
   padding: 0 var(--sp-3);
   border-radius: var(--radius);
   color: var(--muted);
-  text-decoration: none;
   font-weight: 600;
+  text-decoration: none;
 }
 header.top nav a:hover {
   color: var(--ink);
@@ -180,10 +175,6 @@ footer#foot {
   color: var(--muted);
   font-size: var(--fs-small);
 }
-.card h2 + div p:last-child,
-.card h2 + p:last-child {
-  margin-bottom: 0;
-}
 
 /* — key/value blocks — */
 .kv {
@@ -214,26 +205,18 @@ footer#foot {
   color: var(--muted);
   font-size: var(--fs-small);
   font-weight: 600;
-  padding: var(--sp-2) var(--sp-2);
+  padding: var(--sp-2);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .tbl td {
-  padding: var(--sp-2) var(--sp-2);
+  padding: var(--sp-2);
   border-bottom: 1px solid var(--line);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
-.tbl tbody tr:hover td {
-  background: #f2f4f7;
-}
-.tbl td.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
-/* — stat band (results landing) — */
+/* — stat band (results landing): number, label, one context line — */
 .statband {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -252,15 +235,14 @@ footer#foot {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.stat__label {
+.stat__num.sm { font-size: var(--fs-h2); } /* dates and rig ids stay on one line */
+.stat__label,
+.stat__ctx {
   color: var(--muted);
   font-size: var(--fs-small);
   margin-top: var(--sp-1);
 }
 .stat__ctx {
-  color: var(--muted);
-  font-size: var(--fs-small);
-  margin-top: var(--sp-1);
   overflow-wrap: anywhere;
 }
 
@@ -283,9 +265,6 @@ footer#foot {
   max-width: 46ch;
   margin: 0 auto var(--sp-4);
 }
-.empty .btn {
-  margin: 0 auto;
-}
 
 /* — buttons, badges, verdict chips — */
 .btn {
@@ -294,12 +273,12 @@ footer#foot {
   justify-content: center;
   min-height: var(--tap);
   padding: 0 var(--sp-4);
+  border: 0;
   border-radius: var(--radius);
   background: var(--accent);
   color: #fff;
   font-weight: 600;
   text-decoration: none;
-  border: 0;
   cursor: pointer;
 }
 .btn:hover {
@@ -311,6 +290,12 @@ footer#foot {
   align-items: center;
   gap: var(--sp-1);
   font-size: var(--fs-small);
+}
+.badge-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  vertical-align: middle;
 }
 .chip {
   display: inline-flex;
@@ -325,37 +310,29 @@ footer#foot {
   background: #eceef1;
   color: var(--ink);
 }
-.v-r {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-.v-p,
-.v-e {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-.v-u {
-  background: var(--bad-bg);
-  color: var(--bad);
-}
-.v-t {
-  background: var(--timeout-bg);
-  color: var(--timeout);
-}
+.v-r { background: var(--ok-bg); color: var(--ok); }
+.v-p, .v-e { background: var(--warn-bg); color: var(--warn); }
+.v-u { background: var(--bad-bg); color: var(--bad); }
+.v-t { background: var(--timeout-bg); color: var(--timeout); }
 
-/* — compare checkboxes: one line each, ≥40px tap — */
+/* — compare: checkboxes (≥40px tap) and the verdicts list — */
 .chk {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   min-height: var(--tap);
 }
-.chk input {
-  width: 18px;
-  height: 18px;
+.chk input { width: 18px; height: 18px; }
+.verdicts {
+  margin: var(--sp-3) 0;
+  padding-left: var(--sp-4);
+}
+.verdicts li {
+  margin-bottom: var(--sp-2);
+  overflow-wrap: anywhere;
 }
 
-/* — runs list (shell commit); full cards land in the runs-view commit — */
+/* — runs list (shell); full run cards land in the runs-view commit — */
 .runlinks {
   list-style: none;
   margin: 0;
@@ -379,18 +356,10 @@ footer#foot {
 
 /* — phones: single column, tables stack into cards, no horizontal scroll — */
 @media (max-width: 599px) {
-  header.top {
-    padding: var(--sp-2) var(--sp-3);
-  }
-  header.top nav {
-    margin-left: 0;
-  }
-  main#view {
-    padding: 0 var(--sp-3) var(--sp-5);
-  }
-  .tbl thead {
-    display: none;
-  }
+  header.top { padding: var(--sp-2) var(--sp-3); }
+  header.top nav { margin-left: 0; }
+  main#view { padding: 0 var(--sp-3) var(--sp-5); }
+  .tbl thead { display: none; }
   .tbl,
   .tbl tbody,
   .tbl tr,
@@ -418,13 +387,6 @@ footer#foot {
     font-weight: 600;
     flex: 0 0 auto;
   }
-  .tbl td.num {
-    text-align: right;
-  }
-  .kv {
-    grid-template-columns: 1fr;
-  }
-  .kv dd {
-    margin-bottom: var(--sp-2);
-  }
+  .kv { grid-template-columns: 1fr; }
+  .kv dd { margin-bottom: var(--sp-2); }
 }
