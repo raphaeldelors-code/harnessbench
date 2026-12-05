@@ -133,7 +133,7 @@ function comparePanel(rows, rankOf, selected) {
     `Compare (${sel.length})`,
     "a column is a system; the verdicts say what may be compared",
     node("div", {}, [
-      table(["", ...sel.map(systemLabel)], metrics),
+      table(["", ...sel.map((r) => systemLabel(r.run, r.leg))], metrics),
       verdicts.childNodes.length ? verdicts : null,
       node("p", {}, [clear]),
     ]),
