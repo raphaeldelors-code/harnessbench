@@ -58,6 +58,38 @@ export const verdictChip = (code) => {
 // — badges (recognizable symbols only: 🆕 ✅ ⚠️ 🥇🥈🥉) —
 export const badge = (emoji, title) => node("span", { className: "badge", title, text: emoji });
 
+// — shared run vocabulary (the results and runs views label runs identically) —
+const DAY = 86400000;
+/** Day-precision UTC ms from "YYYY-MM-DD…"; null when absent or unparseable. */
+export const dateOf = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
+};
+/** The system label: harness (leg as fallback) × model. */
+export const systemLabel = (run, leg) =>
+  `${run.dimensions?.harness || leg || "harness"} × ${run.model || "?"}`;
+/** Dataset label: dimensions.dataset wins, then dataset.name. */
+export const datasetLabel = (run) => run.dimensions?.dataset || run.dataset?.name || "?";
+/** Trust badges (decisions 2–4 in .worklog.md): 🆕 ≤14 days old, ✅ official grader, ⚠️ legacy/caveated. */
+export function flags(run, generated) {
+  const out = [];
+  const d = dateOf(run.date);
+  const g = dateOf(generated);
+  if (d != null && g != null && (g - d) / DAY <= 14) out.push(badge("🆕", `new — published ${run.date}`));
+  if (run.standard === "v2" && run.official_grader !== false)
+    out.push(badge("✅", "official grader — rewards come from the official eval reports only"));
+  if (run.standard !== "v2" || (run.caveats && run.caveats.length))
+    out.push(
+      badge(
+        "⚠️",
+        run.standard !== "v2"
+          ? "legacy run — pre-standard manifest; historical, not comparable to v2 rows"
+          : "carries caveats — read the run detail before comparing",
+      ),
+    );
+  return out;
+}
+
 /** Wilson score interval for x/n at 95% (z=1.96); null when n is 0. */
 export function wilson(x, n, z = 1.96) {
   if (!n) return null;

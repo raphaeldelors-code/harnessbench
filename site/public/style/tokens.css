@@ -332,27 +332,15 @@ footer#foot {
   overflow-wrap: anywhere;
 }
 
-/* — runs list (shell); full run cards land in the runs-view commit — */
-.runlinks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* — leg switcher (run detail, multi-leg runs) — */
+nav.legs { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-bottom: var(--sp-4); }
+nav.legs a {
+  display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--sp-3);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--muted); font-weight: 600; font-size: var(--fs-small); text-decoration: none;
 }
-.runlinks li {
-  margin-bottom: var(--sp-1);
-}
-.runlinks a {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0 var(--sp-3);
-  border-radius: var(--radius);
-  text-decoration: none;
-}
-.runlinks a:hover {
-  background: #eceef1;
-  text-decoration: none;
-}
+nav.legs a:hover { color: var(--ink); background: #eceef1; text-decoration: none; }
+nav.legs a[aria-current="page"] { color: var(--accent-ink); background: var(--accent-bg); border-color: var(--accent); }
 
 /* — phones: single column, tables stack into cards, no horizontal scroll — */
 @media (max-width: 599px) {

@@ -10,20 +10,16 @@ import {
   fmtWall,
   fmtTokens,
   fmtNum,
-  badge,
   competitionRanks,
   table,
   card,
   noRuns,
+  flags,
+  systemLabel,
+  datasetLabel,
 } from "./ui.js";
 import { list, setParam, toggleParam } from "./state.js";
 import { sparkline } from "./charts.js";
-
-const DAY = 86400000;
-const dateOf = (s) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
-  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
-};
 
 // — row model —
 // One row per (run × leg): a row must be a complete system (DESIGN_RULES #5), and a
@@ -55,8 +51,6 @@ function rowsOf(site) {
   return rows;
 }
 
-const systemLabel = (r) => `${r.run.dimensions?.harness || r.leg || "harness"} × ${r.run.model || "?"}`;
-const datasetLabel = (r) => r.run.dimensions?.dataset || r.run.dataset?.name || "?";
 const pctLabel = (r) => `${Math.round(r.pct * 100)}%`;
 const tokenTotal = (r) => {
   const s = r.stats;
@@ -64,26 +58,6 @@ const tokenTotal = (r) => {
 };
 const runHref = (r) =>
   `#/runs/${encodeURIComponent(r.run.id)}${r.multi && r.leg ? `?leg=${encodeURIComponent(r.leg)}` : ""}`;
-
-// — badges (decisions 2–4 in .worklog.md) —
-function flags(r, generated) {
-  const out = [];
-  const d = dateOf(r.run.date);
-  const g = dateOf(generated);
-  if (d != null && g != null && (g - d) / DAY <= 14) out.push(badge("🆕", `new — published ${r.run.date}`));
-  if (r.run.standard === "v2" && r.run.official_grader !== false)
-    out.push(badge("✅", "official grader — rewards come from the official eval reports only"));
-  if (r.run.standard !== "v2" || (r.run.caveats && r.run.caveats.length))
-    out.push(
-      badge(
-        "⚠️",
-        r.run.standard !== "v2"
-          ? "legacy run — pre-standard manifest; historical, not comparable to v2 rows"
-          : "carries caveats — read the run detail before comparing",
-      ),
-    );
-  return out;
-}
 
 // — stat band: five chunks, each a number, a label, one context line —
 const runsCount = (site) => (site.runs || []).length;
@@ -101,9 +75,9 @@ function statBand(site, rows) {
   const rig = gens.length ? gens.reduce((a, b) => ((b.generation || 0) > (a.generation || 0) ? b : a)) : null;
   return [
     chunk(fmtInt(runsCount(site)), "runs published", "harness runs in site.json"),
-    chunk(`${best.x}/${best.n}`, "best resolved", `${pctLabel(best)} · ${systemLabel(best)}`),
+    chunk(`${best.x}/${best.n}`, "best resolved", `${pctLabel(best)} · ${systemLabel(best.run, best.leg)}`),
     chunk(fmtInt(solved), "tasks solved", `resolved across ${rows.length} system${rows.length === 1 ? "" : "s"}`),
-    chunk(latest.run.date || "?", "latest run", systemLabel(latest), true),
+    chunk(latest.run.date || "?", "latest run", systemLabel(latest.run, latest.leg), true),
     chunk(rig ? rig.id : "–", "rig", rig ? `gen ${rig.generation} · ${rig.gpu?.model || "?"}` : "no rig recorded", true),
   ];
 }
@@ -139,7 +113,7 @@ function comparePanel(rows, rankOf, selected) {
     metric("Wall time", (r) => fmtWall(r.stats.wall_s)),
     metric("Tokens (in+out+cache)", (r) => fmtTokens(tokenTotal(r))),
     metric("Standard", (r) => r.run.standard || "?"),
-    metric("Dataset", (r) => datasetLabel(r)),
+    metric("Dataset", (r) => datasetLabel(r.run)),
     metric("Instance set", (r) => String(r.run.dimensions?.instance_set || "?").slice(0, 12)),
     metric("Rig", (r) => r.run.dimensions?.rig || r.run.rig_id || "?"),
     metric("Date", (r) => r.run.date || "?"),
@@ -149,7 +123,7 @@ function comparePanel(rows, rankOf, selected) {
     for (let j = i + 1; j < sel.length; j++)
       verdicts.append(
         node("li", {}, [
-          node("strong", { text: `${systemLabel(sel[i])} vs ${systemLabel(sel[j])}: ` }),
+          node("strong", { text: `${systemLabel(sel[i].run, sel[i].leg)} vs ${systemLabel(sel[j].run, sel[j].leg)}: ` }),
           verdict(sel[i], sel[j]),
         ]),
       );
@@ -198,14 +172,14 @@ export function renderResults(mount, { site, params }) {
   const selected = list(params, "cmp");
   const head = ["", "System", "Dataset", "Resolved", "resolved/GPU-h", "Tokens", "Date", "Flags"];
   const body = rows.map((r) => {
-    const cb = node("input", { type: "checkbox", "aria-label": `compare ${systemLabel(r)}` });
+    const cb = node("input", { type: "checkbox", "aria-label": `compare ${systemLabel(r.run, r.leg)}` });
     cb.checked = selected.includes(r.key);
     cb.addEventListener("change", () => toggleParam("cmp", r.key));
-    const fl = flags(r, site.generated);
+    const fl = flags(r.run, site.generated);
     return [
       node("label", { className: "chk" }, [cb]),
-      node("a", { href: runHref(r), text: systemLabel(r), title: r.run.id }),
-      node("span", { className: "badge", text: datasetLabel(r), title: r.run.dataset?.source || "dataset" }),
+      node("a", { href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
+      node("span", { className: "badge", text: datasetLabel(r.run), title: r.run.dataset?.source || "dataset" }),
       fmtResolved(r.x, r.n),
       fmtNum(r.stats.resolved_per_gpu_h),
       node("span", {
