@@ -1,13 +1,133 @@
-// method.js — #/method, the static explanation: what we measure, how a run works,
-// metric definitions, datasets, comparability rules, the rig, and how to add a run.
-// The seven sections (each ≤150 words, with #add-a-run) land in the method+docs commit;
-// this shell states the scope and links the deeper docs.
+// method.js — #/method: the static explanation, seven sections in plain language
+// (each ≤150 words, SPEC step 4): what we measure, how a run works, metric
+// definitions, datasets, comparability rules, the rig (rendered from the
+// generations[] in site.json), and how to add a run (#add-a-run). Deeper reading
+// links to docs/METHODOLOGY.md and docs/DATA_FORMAT.md on main.
 
-import { node, card } from "./ui.js";
+import { node, card, kv } from "./ui.js";
 
 const GH = "https://github.com/raphaeldelors-code/harnessbench/blob/main/";
+const docLink = (name) => node("a", { href: `${GH}docs/${name}` }, [name]);
 
-export function renderMethod(mount) {
+// — the seven sections —
+function whatWeMeasure() {
+  return card("What we measure", null, node("p", {}, [
+    "HarnessBench measures how much the agent harness matters when the model is fixed: the same SWE-bench tasks, run through different harnesses, all pointed at one local model served on one rig. Patches are graded in official SWE-bench eval containers, so a harness cannot mark itself resolved — rewards come only from the grader.",
+    "A second lane (model rounds) tunes the engine and quantization of the served model; the two lanes answer different questions and their numbers are never mixed. This site renders only what the data layer says is comparable, and says why the rest is not.",
+  ]));
+}
+
+function howARunWorks() {
+  return card(
+    "How a run works",
+    "prep → run → eval → build",
+    node("div", {}, [
+      node("ol", {}, [
+        node("li", {}, [node("code", { text: "hb prep" }), " — clone the instance repos and fetch the base commits."]),
+        node("li", {}, [node("code", { text: "hb run --harness X" }), " — one harness (one leg) over the instance set, inside eval containers, against the served model."]),
+        node("li", {}, [node("code", { text: "hb eval --harness X" }), " — official SWE-bench grading of the leg's predictions."]),
+        node("li", {}, [node("code", { text: "hb build" }), " — fold every run into one generated data file; the site fetches it once."]),
+      ]),
+      node("p", {}, [
+        "A whole comparable experiment is ",
+        node("code", { text: "hb profile run <id>" }),
+        ": every leg in one rig session, so the legs are comparable by construction. ",
+        node("code", { text: "hb report" }),
+        " prints the leaderboard table from ",
+        node("code", { text: "out/" }),
+        ".",
+      ]),
+    ]),
+  );
+}
+
+function metricDefinitions() {
+  return card("Metric definitions", null, kv([
+    ["resolved", "the official grader passed every test for the instance. Counts are always shown paired with the percentage (x/N = p%)."],
+    ["wall_s", "seconds of harness wall time for the instance or leg — including model-swap stalls where recorded."],
+    ["resolved/GPU-h", "resolved ÷ (wall_s / 3600): the same solving rate normalized for how long the leg took."],
+    ["tokens", "input + output + cache tokens the agent consumed; the breakdown is in each cell's tooltip."],
+    ["Wilson 95% CI", "a binomial confidence interval on resolved%, computed in your browser. Wide intervals on small N mean the ranking is not yet meaningful."],
+    ["verdicts", "R resolved · P partial · E empty patch · U unresolved · T timeout (legacy)."],
+  ]));
+}
+
+function datasets() {
+  return card("Datasets", null, node("div", {}, [
+    node("p", {}, [
+      node("strong", { text: "sb40" }),
+      " — the current set: 40 instances, a deterministic subset of SWE-bench Lite (princeton-nlp/SWE-bench_Lite). The id list lives in ",
+      node("code", { text: "data/instances/sb40_new.json" }),
+      ", and every run pins the exact set by its content hash in ",
+      node("code", { text: "dimensions.instance_set" }),
+      ".",
+    ]),
+    node("p", {}, [
+      node("strong", { text: "sb10" }),
+      " — a legacy first-10 subset used by the 2026-11 pilot runs. Those runs are archived under ",
+      node("code", { text: "archive/runs-2026-11/" }),
+      " and are never comparable to v2 rows.",
+    ]),
+    node("p", {}, [
+      "Comparisons across different instance sets are marked not comparable — the dataset and instance set are dimensions, not decoration.",
+    ]),
+  ]));
+}
+
+function comparabilityRules() {
+  return card("Comparability rules", null, node("div", {}, [
+    node("p", {}, [
+      "A number only means something next to a number that differs from it in one way. Every run declares its full experimental position: lane, harness, model, config fingerprint, dataset, instance set, and rig. Two runs may be compared only when every dimension but the varied one is identical — the compare panel on ",
+      node("a", { href: "#/results" }, ["#/results"]),
+      " prints a one-sentence verdict per pair, from exactly these dimensions.",
+    ]),
+    node("p", {}, [
+      "Runs on different rig generations are not comparable. Pre-standard (legacy) runs are historical: listed, badged ⚠️, and never joined to a comparison.",
+    ]),
+  ]));
+}
+
+function rigSection(site) {
+  const gens = site && site.generations ? site.generations : [];
+  if (!gens.length)
+    return card("Rig", null, node("p", { className: "muted", text: "No rig recorded yet — data/hardware.json feeds this section." }));
+  const block = (g) =>
+    node("div", {}, [
+      node("p", {}, [
+        node("strong", { text: `${g.id} — generation ${g.generation}` }),
+        g.effective_from ? ` · since ${g.effective_from}` : "",
+      ]),
+      kv([
+        ["GPU", g.gpu ? `${g.gpu.model} (${g.gpu.vram_gib} GiB)` : null],
+        ["CPU", g.cpu ? `${g.cpu.model} (${g.cpu.cores} cores)` : null],
+        ["Memory", g.memory ? `${g.memory.size_gib} GiB` : null],
+        ["Board", g.board],
+        ["OS", g.os],
+        ["Served by", g.served_by],
+        ["Notes", g.description || g.notes],
+      ]),
+    ]);
+  return card("Rig", "every published number was produced on this hardware", node("div", {}, gens.map(block)));
+}
+
+function addARun() {
+  return card("Add a run", "the exact commands, so a human can populate the site", node("div", {}, [
+    node("pre", { text: ["hb prep", "hb run --harness <leg>", "hb eval --harness <leg>", "hb build"].join("\n") }),
+    node("p", {}, [
+      "Or declare a whole experiment and run every leg in one session: ",
+      node("code", { text: "hb profile run sb40-6way-harness" }),
+      ", then ",
+      node("code", { text: "hb validate && hb build" }),
+      ". ",
+      docLink("METHODOLOGY.md"),
+      " carries the rules; ",
+      docLink("DATA_FORMAT.md"),
+      " every published file.",
+    ]),
+  ]));
+}
+
+export function renderMethod(mount, { site }) {
   mount.append(
     node("header", { className: "view-head" }, [
       node("h1", { text: "Method" }),
@@ -18,21 +138,23 @@ export function renderMethod(mount) {
     ]),
   );
   mount.append(
-    card(
-      "What we measure",
-      null,
-      node("div", {}, [
-        node("p", {
-          text: "Seven sections: what we measure, how a run works (prep → run → eval → build), metric definitions, the datasets, the comparability rules, the rig we measure on, and how to add a run.",
-        }),
-        node("p", {}, [
-          "Deeper reading: ",
-          node("a", { href: `${GH}docs/METHODOLOGY.md` }, ["docs/METHODOLOGY.md"]),
-          " and ",
-          node("a", { href: `${GH}docs/DATA_FORMAT.md` }, ["docs/DATA_FORMAT.md"]),
-          ".",
-        ]),
-      ]),
-    ),
+    whatWeMeasure(),
+    howARunWorks(),
+    metricDefinitions(),
+    datasets(),
+    comparabilityRules(),
+    rigSection(site),
+  );
+  const add = addARun();
+  add.id = "add-a-run";
+  mount.append(add);
+  mount.append(
+    node("p", { className: "muted" }, [
+      "Deeper reading: ",
+      docLink("METHODOLOGY.md"),
+      " and ",
+      docLink("DATA_FORMAT.md"),
+      ".",
+    ]),
   );
 }

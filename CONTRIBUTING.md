@@ -28,7 +28,7 @@ Thanks for making the harness arena bigger 🙌
 
 Copied from the `HARNESSES` registry in `bench/registry.py` — argv verbatim, plus
 where each harness's endpoint comes from. Published runs cover a subset of these;
-the site's coverage matrix says who was measured on which run.
+the site's leaderboard says who was measured on which run.
 
 | harness | version | headless invocation | endpoint from |
 |---|---|---|---|
@@ -121,7 +121,7 @@ Model lane (no `versions.json` — the manifest carries the pins instead):
 ## Style & gates
 
 - Runner code: stdlib only; `ruff` clean (check + format, enforced pre-commit/CI).
-- Site: no framework, no CDN (vendored assets); every chart must render at 390px
+- Site: no framework, no CDN, no vendored libraries; every chart must render at 390px
   (`make smoke` fails otherwise).
 - No personal absolute paths (`/home/x`, `/Users/x`) in tracked files — a
   pre-commit hook enforces this; use the `HB_*` env vars.

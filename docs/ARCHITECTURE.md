@@ -60,14 +60,15 @@ one of them in CI.
 
 ## 3. The site — `site/`
 
-No build step, no framework: static HTML, vanilla ES modules, one vendored Chart.js UMD.
+No build step, no framework: static HTML, vanilla ES modules, charts hand-drawn on canvas.
 
 - `site/build.py` aggregates `runs/**` into `public/data/site.json` (runs, model runs, rig
   generations, cohorts, coverage). One file, fetched once.
 - `public/index.html` is the app shell: nav + mount points, no content.
-- `public/app/` — one module per view, plus `state.js` (the URL hash *is* the view state) and
+- `public/app/` — one module per view (`results.js`, `runsview.js`, `method.js`), plus `ui.js`
+  (shared markup and number vocabulary), `state.js` (the URL hash *is* the view state) and
   `charts.js` (the house chart style).
-- `public/style/` — `tokens.css` (design tokens), `base.css`, `components.css`.
+- `public/style/` — `tokens.css`: design tokens and every component rule.
 
 The site renders only what the data layer says is comparable, and says why the rest is excluded.
 

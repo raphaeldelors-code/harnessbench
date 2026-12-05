@@ -6,8 +6,11 @@ each rule (verdict vocabulary, the noise floor, what neither lane may claim) liv
 Every schema below is a file in `schemas/`, and `tools/validate_data.py` holds every published
 file to it in CI.
 
-`runs/` holds **two lanes**. A `<date>-…` dir is a *harness* run (harnesses compared on a fixed
-model); an `m-<date>-…` dir is a *model* run (engine/quantization tuning round). The manifest's
+`runs/` holds **two lanes** — and currently holds nothing: the site ships empty by design, and the
+2026-11 pilot runs are quarantined in `archive/runs-2026-11/` (schema-tolerant, never comparable
+to v2 rows, not published by `site/build.py`). A `<date>-…` dir is a *harness* run (harnesses
+compared on a fixed model); an `m-<date>-…` dir is a *model* run (engine/quantization tuning
+round). The manifest's
 `kind` decides; when it is absent the `m-` id prefix is the fallback and anything else is
 `harness`. They share the directory shape but not the data files.
 
@@ -54,8 +57,7 @@ Pre-standard runs, migrated by `tools/migrate_legacy.py` — never deleted, neve
 become `"legacy"` / `"unknown"`), `varied`/`baseline` where inferable, else null. The legacy
 schema is deliberately tolerant; its `"legacy"`/`"unknown"` dimension values are treated as
 unequal to anything, so a legacy run is **never comparable** to a v2 run and never joins a
-cohort. The site lists them in a muted, read-only section with the warning that they predate
-the standard.
+cohort. The site badges them ⚠️ and never joins them to a comparison.
 
 ## Model run (`runs/m-<id>/`)
 
