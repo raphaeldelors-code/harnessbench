@@ -13,6 +13,7 @@ import {
   fmtTokens,
   fmtNum,
   VERDICTS,
+  verdictEmoji,
   systemLabel,
   tokenTotal,
 } from "./ui.js";
@@ -40,13 +41,7 @@ function stripCell(r, inst) {
   let label = `${inst} — ${v.label}`;
   if (cap != null && wall != null && wall >= cap) label += `, hit the ${cap} s cap`;
   if (wall != null) label += `, ${fmtInt(wall)} s`;
-  return node("span", {
-    className: `strip__cell ${v.cls}`.trim(),
-    role: "img",
-    "aria-label": label,
-    title: label,
-    text: v.emoji || "?",
-  });
+  return verdictEmoji(code, label);
 }
 
 /** Collapsible per-task wall times, flat bars scaled to max(cap, slowest); honest null when

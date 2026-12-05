@@ -1,9 +1,10 @@
 // charts.js — minimal canvas helpers: a horizontal bar chart with direct labels and a
-// trend sparkline. No dependencies, no chartjunk (no gridlines, gradients, 3D, legends):
+// grouped wall-time chart (one row per task, one bar per system) with an optional
+// timeout-cap marker. No dependencies, no chartjunk (no gridlines, gradients, 3D):
 // bars, direct labels, the status vocabulary colors. Every canvas gets an aria-label
 // starting with its registered prefix — tools/smoke.py gates on those prefixes.
 
-import { node } from "./ui.js";
+import { node, fmtInt } from "./ui.js";
 
 const cssVar = (name, fallback) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
@@ -67,41 +68,82 @@ export function barChart(host, { ariaLabel, rows, format = (v) => String(Math.ro
 }
 
 /**
- * Sparkline: resolved% (0..1 values) over time for one system, oldest first.
- * Direct-labels the first and last point; the exact numbers live in the table above.
+ * Grouped wall-time bars: one row per task, one bar per system, drawn top to bottom;
+ * the seconds are printed at each bar's end (never read off a pixel). When cap is
+ * given, a dashed line marks the per-instance timeout and the scale includes it, so a
+ * bar reaching the line is visibly a cap hit. The aria-label must start with
+ * "Wall time per task" — tools/smoke.py's CANVASES registry gates on that prefix.
  */
-export function sparkline(host, { ariaLabel, values, format = (v) => `${Math.round(v * 100)}%` }) {
-  if (!values || values.length === 0) return null;
+export function wallChart(host, { ariaLabel, tasks, series, cap = null, format = (v) => `${fmtInt(v)} s` }) {
+  if (!tasks || !tasks.length || !series || !series.length) return null;
+  // Colors are assigned here, not carried on the series: 0 = accent, 1 = teal (the
+  // fallback when tokens.css has no --accent-2), further series reuse the accent.
+  const colors = series.map((_, j) => (j === 1 ? cssVar("--accent-2", "#0e7490") : cssVar("--accent", "#2456a6")));
+  // DOM legend under the canvas: a color key for the series (the aria-label already
+  // names them, so the legend is hidden from assistive tech)
+  host.append(
+    node("div", { className: "chart-legend", "aria-hidden": "true" }, [
+      ...series.map((s, j) =>
+        node("span", { className: "chart-leg" }, [
+          node("i", { className: "sw", style: `background: ${colors[j]}` }),
+          node("span", { text: s.label }),
+        ]),
+      ),
+    ]),
+  );
   const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
   host.append(canvas);
-  const cssH = 56;
+  const k = series.length;
+  const barH = 9;
+  const barGap = 3;
+  const rowGap = 12;
+  const padTop = cap != null ? 24 : 10;
+  const padBot = 6;
+  const rowH = k * barH + (k - 1) * barGap + rowGap;
+  const cssH = padTop + (tasks.length - 1) * rowH + k * barH + (k - 1) * barGap + padBot;
   const { ctx, cssW } = fit(canvas, host, cssH);
-  const accent = cssVar("--accent", "#2456a6");
   const ink = cssVar("--ink", "#1a1d21");
   const muted = cssVar("--muted", "#5c636e");
-  ctx.font = "11px system-ui, sans-serif";
+  const bad = cssVar("--bad", "#b42318");
+  const labelW = Math.min(200, Math.max(90, cssW * 0.36));
+  const valueW = 58;
+  const plotX = labelW + 10;
+  const plotW = Math.max(30, cssW - plotX - valueW);
+  const max = Math.max(cap || 0, ...series.flatMap((s) => s.values.filter((v) => v != null)), 1e-9);
+  ctx.font = "12px system-ui, sans-serif";
   ctx.textBaseline = "middle";
-  const padX = 8;
-  const padY = 12;
-  const lo = Math.min(...values, 0);
-  const hi = Math.max(...values, 1);
-  const px = (i) => padX + (i * (cssW - padX * 2)) / Math.max(1, values.length - 1);
-  const py = (v) => cssH - padY - ((v - lo) / Math.max(1e-9, hi - lo)) * (cssH - padY * 2);
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  values.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))));
-  ctx.stroke();
-  const last = values.length - 1;
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.arc(px(last), py(values[last]), 3.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = muted;
-  ctx.textAlign = "left";
-  ctx.fillText(format(values[0]), px(0), padY / 2);
-  ctx.textAlign = "right";
-  ctx.fillStyle = ink;
-  ctx.fillText(format(values[last]), cssW - 2, padY / 2);
+  tasks.forEach((task, i) => {
+    const y0 = padTop + i * rowH;
+    const yMid = y0 + (k * barH + (k - 1) * barGap) / 2;
+    ctx.fillStyle = muted;
+    ctx.textAlign = "right";
+    ctx.fillText(ellipsize(ctx, task, labelW - 4), labelW, yMid);
+    series.forEach((s, j) => {
+      const v = s.values[i];
+      if (v == null) return;
+      const y = y0 + j * (barH + barGap);
+      const w = Math.max(2, (v / max) * plotW);
+      ctx.fillStyle = colors[j];
+      ctx.fillRect(plotX, y, w, barH);
+      ctx.fillStyle = ink;
+      ctx.textAlign = "left";
+      ctx.fillText(format(v), plotX + w + 5, y + barH / 2);
+    });
+  });
+  if (cap != null) {
+    const x = plotX + (cap / max) * plotW;
+    ctx.strokeStyle = bad;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, 2);
+    ctx.lineTo(x, cssH - 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = bad;
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`cap ${fmtInt(cap)} s`, x - 5, 10);
+  }
   return canvas;
 }

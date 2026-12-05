@@ -52,13 +52,30 @@ export const VERDICTS = {
   U: { label: "unresolved", cls: "v-u", emoji: "❌" },
   T: { label: "timeout", cls: "v-t", emoji: "⏱️" },
 };
-export const verdictChip = (code) => {
-  const v = VERDICTS[code] || { label: code || "no verdict", cls: "" };
-  return node("span", { className: `chip ${v.cls}`.trim(), text: code || "?", title: v.label });
-};
+/** A verdict emoji cell (scorecard strips, heatmap, run-detail tables): the emoji carries
+ *  the stable status class; title/aria-label carry the full meaning — task, verdict, cap
+ *  hit, wall seconds. An emoji never stands alone for a status (DESIGN_RULES). */
+export function verdictEmoji(code, label) {
+  const v = VERDICTS[code] || { label: code || "no verdict", cls: "", emoji: "?" };
+  const full = label || v.label;
+  return node("span", {
+    className: `strip__cell ${v.cls}`.trim(),
+    role: "img",
+    "aria-label": full,
+    title: full,
+    text: v.emoji || "?",
+  });
+}
 
 // — badges (recognizable symbols only: 🆕 ✅ ⚠️ 🥇🥈🥉) —
 export const badge = (emoji, title) => node("span", { className: "badge", title, text: emoji });
+/** A text chip (hero facts, caveat row): decorative emoji + words; title carries the rest. */
+export function chip(emoji, text, title) {
+  return node("span", { className: "hchip", title: title || null }, [
+    node("span", { text: emoji, "aria-hidden": "true" }),
+    text,
+  ]);
+}
 
 // — shared run vocabulary (the results and runs views label runs identically) —
 const DAY = 86400000;

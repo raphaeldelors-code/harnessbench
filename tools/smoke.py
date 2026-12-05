@@ -9,7 +9,7 @@ The site ships empty by design, so every data-dependent check is conditional: wi
 runs the empty states and the static method page are the contract; with runs, the script
 reads site.json from disk to pick a run to drill into. The canvas registry below is the
 single source of truth for chart aria-labels and must stay in sync with the labels the
-views pass to charts.js (results.js sparkline, runsview.js wall-time bars).
+views pass to charts.js (results.js wall-time chart, runsview.js wall-time bars).
 
 Exits non-zero on failure; screenshots land in smoke/ for CI to upload.
 """
@@ -35,11 +35,11 @@ VIEWS = ["results", "runs", "method"]
 
 # Canvases are built dynamically (no ids), so each view registers the canvases it can render
 # by the aria-label prefix they must carry. Keep in sync with charts.js callers:
-# results.js → "Resolved percent over time…" sparkline; runsview.js → "Wall time per
-# instance for <leg>…" bars. The walk asserts every visible canvas matches one of these
-# prefixes, carries an aria-label, and contains pixels.
+# results.js → "Wall time per task…" grouped wall-time bars; runsview.js → "Wall time
+# per instance for <leg>…" bars. The walk asserts every visible canvas matches one of
+# these prefixes, carries an aria-label, and contains pixels.
 CANVASES = {
-    "results": ["Resolved percent over time"],
+    "results": ["Wall time per task"],
     "runs": ["Wall time per instance"],
     "method": [],
 }

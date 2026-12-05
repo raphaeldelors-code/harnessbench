@@ -1,0 +1,157 @@
+/* views.css — chart furniture (wall-chart legend, cap note), the task heatmap, the
+   caveat chip row, the run-detail stat band, the collapsed seven questions and the
+   in-table wall bars. Kept apart from redesign.css so no stylesheet grows past the
+   400-line ceiling. Vocabulary is reused, never redefined: .v-* verdict colors, .wbar/
+   .wsec bars, .hchip chips, .strip__cell emoji cells, .fineprint provenance lines. */
+
+/* — wall-chart legend + cap note (DOM around the canvas; the legend is a color key,
+     the canvas aria-label already names the series, so it is hidden from assistive tech) — */
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.chart-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chart-leg .sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+.capnote {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-small);
+  color: var(--warn);
+}
+
+/* — task heatmap: systems × tasks; every cell is the verdict emoji + wall seconds.
+     Not .tbl: phones keep the matrix and scroll it inside .table-wrap instead of
+     stacking it (a stacked matrix loses the column comparison it exists for). — */
+.heat {
+  border-collapse: collapse;
+  width: 100%;
+}
+.heat th {
+  text-align: left;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.heat td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  white-space: nowrap;
+}
+.heat__em {
+  font-size: 0.95rem;
+  margin-right: 4px;
+}
+.heat__s {
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* — caveat chips: the standing limits of the page, computed from the data — */
+.cavrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* — run-detail stat band: emoji + big number + label per headline metric — */
+.rband {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.rstat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-3) var(--sp-4);
+  min-width: 0;
+}
+.rstat__em {
+  font-size: 1.15rem;
+}
+.rstat__num {
+  font-size: var(--fs-big);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rstat__lab {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+/* — the seven questions, collapsed: the summary keeps the phrase (and a caveat count
+     teaser, so limits are visible without opening anything) — */
+.qseven {
+  padding: 0;
+}
+.qseven summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-3) var(--sp-4);
+  font-weight: 700;
+}
+.qseven .qdate {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--fs-small);
+}
+.qseven .qcount {
+  color: var(--warn);
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+.qseven[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+.qseven .kv {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+/* — wall bars inside the per-instance table: same flat bar + seconds as the scorecard
+     wall list; cap-hit bars keep the timeout purple (DESIGN_RULES #20) — */
+.wcell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 150px;
+}
+.wcell .wbar {
+  flex: 1;
+  min-width: 40px;
+}
+.wcell .wsec {
+  flex: none;
+  width: 58px;
+}
+.wcell.cap .wbar i {
+  background: var(--timeout);
+}

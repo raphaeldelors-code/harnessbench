@@ -1,8 +1,9 @@
 // results.js — #/results, the landing: the hero verdict banner, one scorecard per
-// system, the numbers table (one row per run × leg system, competition-ranked on
-// resolved %) and a compare panel that says per pair whether two systems are
-// comparable. No coverage matrix, no cohort pickers, no controlled-diff panels —
-// deliberate omissions (SPEC step 2).
+// system, the wall-time-per-task chart, the task heatmap, the caveat chips, the
+// numbers table (one row per run × leg system, competition-ranked on resolved %)
+// and a compare panel that says per pair whether two systems are comparable.
+// No coverage matrix, no cohort pickers, no controlled-diff panels — deliberate
+// omissions (SPEC step 2).
 
 import {
   node,
@@ -15,13 +16,15 @@ import {
   competitionRanks,
   table,
   card,
+  chip,
+  VERDICTS,
   noRuns,
   flags,
   systemLabel,
   datasetLabel,
 } from "./ui.js";
 import { list, setParam, toggleParam } from "./state.js";
-import { sparkline } from "./charts.js";
+import { wallChart } from "./charts.js";
 import { heroBanner } from "./hero.js";
 import { scorecards } from "./scorecards.js";
 
@@ -122,6 +125,195 @@ function comparePanel(rows, rankOf, selected) {
   );
 }
 
+/** Wall time of one instance of one row's leg, from the run's windows; null when absent. */
+const wallOf = (r, inst) => {
+  for (const w of (r.run.windows || {})[r.leg] || []) if (w.inst === inst) return w.wall_s;
+  return null;
+};
+
+// — wall-time chart: one bar per task × system, the cap marked, capnote beneath —
+function wallChartCard(rows) {
+  const timed = rows.filter((r) => ((r.run.windows || {})[r.leg] || []).length);
+  if (!timed.length)
+    return card(
+      "Wall time per task",
+      "no per-task wall times recorded",
+      node("p", {
+        className: "muted",
+        text: "These systems carry no per-task window data, so there is nothing honest to chart.",
+      }),
+    );
+  // tasks: the union of recorded per-instance windows (never the "ALL" aggregate),
+  // first-seen order; a system missing a task gets a gap, not a fabricated bar
+  const tasks = [];
+  for (const r of timed)
+    for (const w of (r.run.windows || {})[r.leg] || [])
+      if (w.inst !== "ALL" && w.wall_s != null && !tasks.includes(w.inst)) tasks.push(w.inst);
+  const caps = [...new Set(timed.map((r) => r.run.versions?.per_instance_timeout_s).filter((c) => c != null))];
+  const cap = caps.length === 1 ? caps[0] : null;
+  const series = timed.map((r) => ({
+    label: systemLabel(r.run, r.leg),
+    values: tasks.map((t) => wallOf(r, t) ?? null),
+  }));
+  let hits = 0;
+  let bars = 0;
+  if (cap != null)
+    for (const s of series)
+      for (const v of s.values)
+        if (v != null) {
+          bars++;
+          if (v >= cap) hits++;
+        }
+  const ariaLabel = `Wall time per task — ${series.map((s) => s.label).join(" and ")}, wall seconds per task${
+    cap != null ? `, dashed line marks the ${fmtInt(cap)} s per-instance cap` : ""
+  }`;
+  const host = node("div", {});
+  const el = card(
+    "Wall time per task",
+    `${tasks.length} tasks × ${timed.length} systems, one bar per task`,
+    host,
+  );
+  wallChart(host, { ariaLabel, tasks, series, cap });
+  // a timeout is not a proven failure: say so whenever any bar reached the cap
+  if (cap != null && hits > 0)
+    host.append(
+      node("p", { className: "capnote" }, [
+        node("span", { text: "⚠️", "aria-hidden": "true" }),
+        ` ${hits} of ${bars} task bars hit the ${fmtInt(cap)} s cap — a timeout is not a proven failure.`,
+      ]),
+    );
+  return el;
+}
+
+// — task heatmap: systems × tasks; every cell is the verdict emoji + wall seconds —
+function heatCell(r, inst) {
+  const code = (r.stats.per_instance || {})[inst];
+  const v = VERDICTS[code];
+  const wall = wallOf(r, inst);
+  const cap = r.run.versions?.per_instance_timeout_s;
+  if (!v && wall == null)
+    return node("td", { title: `${inst} — nothing recorded` }, [
+      node("span", { className: "heat__s", text: "–" }),
+    ]);
+  const isCap = v && cap != null && wall != null && wall >= cap;
+  let aria = `${inst} — ${v ? v.label : "no verdict"}`;
+  if (isCap) aria += ", hit the cap";
+  let title = aria;
+  if (isCap) title += `, hit the ${fmtInt(cap)} s cap`;
+  if (wall != null) title += `, ${fmtInt(wall)} s`;
+  return node("td", { className: v ? v.cls : null, title }, [
+    node("span", {
+      className: "heat__em",
+      role: "img",
+      "aria-label": v ? v.label : "no verdict",
+      text: v ? v.emoji || "?" : "?",
+    }),
+    node("span", { className: "heat__s", text: wall != null ? `${fmtInt(wall)} s` : "–" }),
+  ]);
+}
+
+function heatCard(rows) {
+  // tasks: the union of every row's declared instances (or verdict keys), first-seen order
+  const tasks = [];
+  for (const r of rows)
+    for (const t of r.run.instances || Object.keys(r.stats.per_instance || {}))
+      if (!tasks.includes(t)) tasks.push(t);
+  if (!rows.length || !tasks.length) return null;
+  // .heat, not .tbl: phones keep the matrix and scroll it inside .table-wrap instead of
+  // stacking it (a stacked matrix loses the column comparison it exists for)
+  return card("Task heatmap", "verdict emoji and wall seconds for every task", node("div", { className: "table-wrap" }, [
+    node("table", { className: "heat" }, [
+      node("thead", {}, [
+        node("tr", {}, [
+          node("th", { text: "System", scope: "col" }),
+          ...tasks.map((t) => node("th", { text: t.split("__").pop(), title: t, translate: "no", scope: "col" })),
+        ]),
+      ]),
+      node("tbody", {}, rows.map((r) =>
+        node("tr", {}, [
+          node("th", { scope: "row", translate: "no", title: r.run.id, text: systemLabel(r.run, r.leg) }),
+          ...tasks.map((t) => heatCell(r, t)),
+        ]),
+      )),
+    ]),
+  ]));
+}
+
+// — caveat chips: the standing limits of the page, computed from the data —
+function caveatChips(site, rows) {
+  const chips = [];
+  const ns = [...new Set(rows.map((r) => r.n).filter((v) => v > 0))];
+  if (ns.length === 1 && ns[0] <= 40)
+    chips.push(
+      chip(
+        "📏",
+        `n=${ns[0]}`,
+        `small sample — a ${ns[0]}-task run is indicative, not leaderboard-grade; the Wilson 95% CI in the run detail shows the spread`,
+      ),
+    );
+  const caps = [...new Set(rows.map((r) => r.run.versions?.per_instance_timeout_s).filter((c) => c != null))];
+  if (caps.length === 1) {
+    let hits = 0;
+    let bars = 0;
+    for (const r of rows)
+      for (const w of (r.run.windows || {})[r.leg] || [])
+        if (w.inst !== "ALL" && w.wall_s != null) {
+          bars++;
+          if (w.wall_s >= caps[0]) hits++;
+        }
+    if (hits > 0)
+      chips.push(
+        chip(
+          "⏱️",
+          `${hits} of ${bars} hit the ${fmtInt(caps[0])} s cap`,
+          "a timeout is not a proven failure — the task may have been solved with more time",
+        ),
+      );
+  }
+  const rigs = [...new Set((site.runs || []).map((r) => r.dimensions?.rig || r.rig_id || r.hardware).filter(Boolean))];
+  if (rigs.length === 1)
+    chips.push(
+      chip("🖥️", `single rig — ${rigs[0]}`, "every published run used one rig; hardware differences are not measured here"),
+    );
+  if ((site.runs || []).length === 1)
+    chips.push(
+      chip("🔁", "1 run, no repetition", "run-to-run variance is not measured; a second run of the same system would bound it"),
+    );
+  if (!chips.length) return null;
+  return node("section", { className: "caveats", "aria-label": "Read with care" }, [
+    node("div", { className: "sect-head" }, [
+      node("h2", { text: "Read with care" }),
+      node("span", { className: "sect-note", text: "what these numbers cannot tell you yet" }),
+    ]),
+    node("div", { className: "cavrow" }, chips),
+  ]);
+}
+
+/** Fine print: one provenance line per run (id, recording time, engine, cap, harness
+ *  versions) under everything on the page — the manifest facts, in muted text. */
+function finePrint(rows) {
+  const byRun = new Map();
+  for (const r of rows) {
+    if (!byRun.has(r.run)) byRun.set(r.run, []);
+    byRun.get(r.run).push(r.leg);
+  }
+  const lines = [];
+  for (const [run, legs] of byRun) {
+    const v = run.versions || {};
+    const hv = v.harness_versions || {};
+    const cap = v.per_instance_timeout_s;
+    const parts = [
+      run.id,
+      v.recorded_utc ? `recorded ${v.recorded_utc}` : null,
+      v.engine ? `engine ${v.engine}` : null,
+      cap != null ? `${fmtInt(cap)} s cap` : null,
+      ...legs.filter(Boolean).flatMap((l) => (hv[l] ? [`harness ${l} ${hv[l]}`] : [])),
+    ].filter(Boolean);
+    lines.push(node("p", { className: "muted fineprint", text: parts.join(" · ") }));
+  }
+  return lines;
+}
+
 export function renderResults(mount, { site, params }) {
   mount.append(
     node("header", { className: "view-head" }, [
@@ -153,8 +345,14 @@ export function renderResults(mount, { site, params }) {
   const ranks = competitionRanks(rows, (r) => r.pct);
   const rankOf = new Map(rows.map((r, i) => [r.key, ranks[i]]));
   band.append(heroBanner(rows, ranks));
-  // DOM order on a populated site: statband (hero) → scorecards → leaderboard
-  mount.append(scorecards(rows, ranks), lb);
+  // DOM order on a populated site: statband (hero) → scorecards → wall chart → heatmap
+  // → caveat chips → leaderboard → compare panel → fine print
+  mount.append(scorecards(rows, ranks), wallChartCard(rows));
+  const heat = heatCard(rows);
+  if (heat) mount.append(heat);
+  const caveats = caveatChips(site, rows);
+  if (caveats) mount.append(caveats);
+  mount.append(lb);
   const selected = list(params, "cmp");
   const head = ["", "System", "Dataset", "Resolved", "resolved/GPU-h", "Tokens", "Date", "Flags"];
   const body = rows.map((r) => {
@@ -194,17 +392,5 @@ export function renderResults(mount, { site, params }) {
   const panel = comparePanel(rows, rankOf, selected);
   if (panel) mount.append(panel);
 
-  // trend sparkline (optional per spec): resolved % over time, one point per system
-  if (rows.length >= 2) {
-    const chrono = [...rows].sort((a, b) => String(a.run.date || "").localeCompare(String(b.run.date || "")));
-    const host = node("div", {});
-    mount.append(
-      card("Resolved % over time", `${chrono.length} systems, oldest first`, host),
-    );
-    sparkline(host, {
-      ariaLabel: "Resolved percent over time, one point per published system",
-      values: chrono.map((r) => r.pct),
-      format: (v) => `${Math.round(v * 100)}%`,
-    });
-  }
+  for (const line of finePrint(rows)) mount.append(line);
 }

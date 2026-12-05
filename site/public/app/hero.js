@@ -4,7 +4,17 @@
 // site.json fields only, exactly as the old takeaway line did (DESIGN_RULES:
 // denominators on every ratio, comparability printed, not implied).
 
-import { node, fmtInt, fmtWall, fmtTokens, fmtNum, systemLabel, datasetLabel, tokenTotal } from "./ui.js";
+import {
+  node,
+  chip,
+  fmtInt,
+  fmtWall,
+  fmtTokens,
+  fmtNum,
+  systemLabel,
+  datasetLabel,
+  tokenTotal,
+} from "./ui.js";
 
 // Dimensions that make two systems comparable. A dimension counts as shared only when
 // every row actually holds it — never "same unknown".
@@ -28,14 +38,6 @@ function heldDims(rows) {
 function phrase(items) {
   if (items.length <= 1) return items[0] || "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
-
-/** A hero chip: decorative emoji (aria-hidden) + text; the raw breakdown lives in the title. */
-function chip(emoji, text, title) {
-  return node("span", { className: "hchip", title: title || null }, [
-    node("span", { text: emoji, "aria-hidden": "true" }),
-    text,
-  ]);
 }
 
 export function heroBanner(rows, ranks) {

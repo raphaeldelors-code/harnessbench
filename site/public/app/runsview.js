@@ -1,7 +1,8 @@
 // runsview.js — #/runs (run cards, newest first) and #/runs/<id> (the full story):
-// a seven-question card, the per-instance verdict table (slowest wall first), and a
-// wall-time bar chart beside the resolved% Wilson 95% CI. Evidence links point at
-// the run's files on main (decision 8); what site.json cannot know, we do not link.
+// a headline stat band, the seven questions collapsed into one disclosure, emoji
+// verdicts with inline wall bars (slowest wall first), and the wall-time bar chart.
+// Evidence links point at the run's files on main (decision 8); what site.json
+// cannot know, we do not link.
 
 import {
   node,
@@ -14,7 +15,10 @@ import {
   fmtNum,
   fmtPct,
   wilson,
-  verdictChip,
+  fmtInt,
+  VERDICTS,
+  verdictEmoji,
+  tokenTotal,
   noRuns,
   flags,
   systemLabel,
@@ -29,7 +33,6 @@ const wallMap = (run, leg) => {
   for (const w of (run.windows || {})[leg] || []) m.set(w.inst, w.wall_s);
   return m;
 };
-const tokenTotal = (s) => (s.input_tokens || 0) + (s.output_tokens || 0) + (s.cache_tokens || 0);
 const baseName = (u) => u.slice(u.lastIndexOf("/") + 1);
 
 // — #/runs list: one card per run, newest first —
@@ -66,6 +69,40 @@ function notFound(mount, id) {
         node("p", {}, [node("a", { href: "#/runs", text: "Back to all runs" })]),
       ]),
     ),
+  );
+}
+
+// — headline numbers: emoji + big number + label, the run's four story metrics —
+function statBand(run, leg) {
+  const stats = (run.harnesses || {})[leg] || {};
+  const x = stats.resolved || 0;
+  const n = run.n_instances || 0;
+  const wall = stats.wall_s;
+  const item = (emoji, num, lab, title) =>
+    node("div", { className: "rstat", title }, [
+      node("span", { className: "rstat__em", text: emoji, "aria-hidden": "true" }),
+      node("span", { className: "rstat__num", text: num }),
+      node("span", { className: "rstat__lab", text: lab }),
+    ]);
+  return node(
+    "section",
+    { className: "rband", "aria-label": leg ? `Headline numbers — ${leg}` : "Headline numbers" },
+    [
+      item("✅", `${x}/${n}`, n ? `resolved — ${fmtPct(x / n)}` : "resolved", `resolved — ${fmtResolved(x, n)}`),
+      item("⏱️", fmtWall(wall), "wall", `wall time — ${fmtInt(wall)} s`),
+      item(
+        "⚡",
+        fmtNum(stats.resolved_per_gpu_h),
+        "resolved/GPU-h",
+        `${x} resolved ÷ ${((wall || 0) / 3600).toFixed(2)} GPU-h`,
+      ),
+      item(
+        "🧮",
+        fmtTokens(tokenTotal(stats)),
+        "tokens",
+        `tokens — input ${fmtInt(stats.input_tokens)}, output ${fmtInt(stats.output_tokens)}, cache ${fmtInt(stats.cache_tokens)}`,
+      ),
+    ],
   );
 }
 
@@ -106,42 +143,52 @@ function questionsCard(run, leg, legs) {
     .filter(Boolean)
     .join(" · ");
   const hv = v.harness_versions || {};
-  return card("This run, in seven questions", run.date || null, kv([
-    [
-      "What ran?",
-      `${systemLabel(run, leg)} on ${datasetLabel(run)} (instance set ${dims.instance_set || "?"}), rig ${
-        dims.rig || run.rig_id || run.hardware || "?"
-      }.`,
-    ],
-    [
-      "Why does it matter?",
-      run.notes ||
-        (run.varied && run.varied.length
-          ? `Varied dimension: ${run.varied.join(", ")}${run.baseline ? `; baseline ${run.baseline}` : ""}.`
-          : "No provenance notes recorded for this run."),
-    ],
-    [
-      "What is the metric?",
-      `resolved = the official grader passed every test for the instance; here ${fmtResolved(x, n)} for leg "${leg}". wall_s is harness wall time (${fmtWall(stats.wall_s)}); resolved/GPU-h is ${fmtNum(stats.resolved_per_gpu_h)}.`,
-    ],
-    [
-      "What setup?",
-      (setup || "No version manifest recorded for this run.") + (hv[leg] ? ` · harness ${leg} ${hv[leg]}` : ""),
-    ],
-    ["Caveats?", caveats.length ? caveats.join(" ") : "None recorded — v2 manifest, no caveats."],
-    [
-      "Which version?",
-      `standard ${run.standard || "?"} · dataset ${datasetLabel(run)} · instance set ${dims.instance_set || "?"} · legs ${legs.join(", ")}.`,
-    ],
-    [
-      "Evidence?",
-      node(
-        "ul",
-        {},
-        ev.map((u) => node("li", {}, [node("a", { href: u }, [baseName(u)])])),
-      ),
-    ],
-  ]));
+  // collapsed by default: the summary keeps the phrase (and a caveat-count teaser, so
+  // the limits stay visible without opening anything — DESIGN_RULES)
+  return node("details", { className: "card qseven" }, [
+    node("summary", {}, [
+      node("span", { text: "📋", "aria-hidden": "true" }),
+      node("span", { text: "This run, in seven questions" }),
+      run.date ? node("span", { className: "qdate", text: run.date }) : null,
+      caveats.length ? node("span", { className: "qcount", text: `${caveats.length} caveats inside` }) : null,
+    ]),
+    kv([
+      [
+        "What ran?",
+        `${systemLabel(run, leg)} on ${datasetLabel(run)} (instance set ${dims.instance_set || "?"}), rig ${
+          dims.rig || run.rig_id || run.hardware || "?"
+        }.`,
+      ],
+      [
+        "Why does it matter?",
+        run.notes ||
+          (run.varied && run.varied.length
+            ? `Varied dimension: ${run.varied.join(", ")}${run.baseline ? `; baseline ${run.baseline}` : ""}.`
+            : "No provenance notes recorded for this run."),
+      ],
+      [
+        "What is the metric?",
+        `resolved = the official grader passed every test for the instance; here ${fmtResolved(x, n)} for leg "${leg}". wall_s is harness wall time (${fmtWall(stats.wall_s)}); resolved/GPU-h is ${fmtNum(stats.resolved_per_gpu_h)}.`,
+      ],
+      [
+        "What setup?",
+        (setup || "No version manifest recorded for this run.") + (hv[leg] ? ` · harness ${leg} ${hv[leg]}` : ""),
+      ],
+      ["Caveats?", caveats.length ? caveats.join(" ") : "None recorded — v2 manifest, no caveats."],
+      [
+        "Which version?",
+        `standard ${run.standard || "?"} · dataset ${datasetLabel(run)} · instance set ${dims.instance_set || "?"} · legs ${legs.join(", ")}.`,
+      ],
+      [
+        "Evidence?",
+        node(
+          "ul",
+          {},
+          ev.map((u) => node("li", {}, [node("a", { href: u }, [baseName(u)])])),
+        ),
+      ],
+    ]),
+  ]);
 }
 
 /** Per-instance verdicts + wall times, slowest first; honest about missing windows. */
@@ -153,7 +200,35 @@ function instancesCard(run, leg) {
   const n = run.n_instances || 0;
   const ci = wilson(x, n);
   const ids = run.instances && run.instances.length ? run.instances : Object.keys(per);
-  const rows = ids.map((inst) => [inst, verdictChip(per[inst]), walls.has(inst) ? fmtWall(walls.get(inst)) : "–"]);
+  const cap = run.versions?.per_instance_timeout_s;
+  const scale = Math.max(cap || 0, ...[...walls.values()].filter((w) => w != null), 1);
+  // verdict cell: emoji + the same full label the scorecard strip builds (task, verdict,
+  // cap hit, wall seconds) — an emoji never stands alone for a status (DESIGN_RULES)
+  const verdictCell = (inst) => {
+    const code = per[inst];
+    const v = VERDICTS[code] || { label: code || "no verdict", cls: "", emoji: "?" };
+    const wall = walls.has(inst) ? walls.get(inst) : null;
+    let label = `${inst} — ${v.label}`;
+    if (cap != null && wall != null && wall >= cap) label += `, hit the ${cap} s cap`;
+    if (wall != null) label += `, ${fmtInt(wall)} s`;
+    return verdictEmoji(code, label);
+  };
+  // wall cell: flat bar scaled to max(cap, slowest), seconds printed beside it (never
+  // read off a pixel); cap-hit bars keep the timeout purple (DESIGN_RULES #20)
+  const wallCell = (inst) => {
+    const wall = walls.has(inst) ? walls.get(inst) : null;
+    if (wall == null) return "–";
+    const isCap = cap != null && wall >= cap;
+    let title = `${inst} — ${fmtInt(wall)} s`;
+    if (isCap) title += `, hit the ${cap} s cap`;
+    return node("span", { className: isCap ? "wcell cap" : "wcell", title }, [
+      node("span", { className: "wbar", "aria-hidden": "true" }, [
+        node("i", { style: `width: ${Math.max(2, Math.round((wall / scale) * 100))}%` }),
+      ]),
+      node("span", { className: "wsec", text: `${fmtInt(wall)} s` }),
+    ]);
+  };
+  const rows = ids.map((inst) => [inst, verdictCell(inst), wallCell(inst)]);
   rows.sort((a, b) => {
     const wa = walls.get(a[0]);
     const wb = walls.get(b[0]);
@@ -229,7 +304,7 @@ function detail(mount, site, id, params) {
         ),
       ),
     );
-  mount.append(questionsCard(run, leg, legs), instancesCard(run, leg));
+  mount.append(statBand(run, leg), questionsCard(run, leg, legs), instancesCard(run, leg));
   const chart = chartCard(run, leg);
   if (chart) mount.append(chart);
   // fine-print: what the versions manifest already knows, in one muted line
