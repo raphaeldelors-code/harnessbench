@@ -246,6 +246,14 @@ footer#foot {
   overflow-wrap: anywhere;
 }
 
+/* — takeaway: the one-sentence verdict between stat band and leaderboard — */
+.takeaway {
+  font-size: 1.06rem;
+  line-height: 1.5;
+  margin: 14px 2px 18px;
+  max-width: 90ch;
+}
+
 /* — honest empty state: emoji, one sentence, a way forward — */
 .empty {
   border: 1px dashed var(--line);
@@ -341,6 +349,12 @@ nav.legs a {
 }
 nav.legs a:hover { color: var(--ink); background: #eceef1; text-decoration: none; }
 nav.legs a[aria-current="page"] { color: var(--accent-ink); background: var(--accent-bg); border-color: var(--accent); }
+
+/* — run detail fine-print: muted provenance line under the last card — */
+.fineprint {
+  font-size: 0.8rem;
+  margin: 18px 2px 8px;
+}
 
 /* — phones: single column, tables stack into cards, no horizontal scroll — */
 @media (max-width: 599px) {

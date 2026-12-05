@@ -85,6 +85,18 @@ function questionsCard(run, leg, legs) {
       "Legacy run: the manifest predates the v2 standard, so its rewards are historical and are not comparable to v2 rows.",
     );
   for (const c of run.caveats || []) caveats.push(String(c));
+  // computed for this leg from the per-instance verdicts (R/P/U/E) + sample size
+  const per = stats.per_instance || {};
+  const ids = run.instances && run.instances.length ? run.instances : Object.keys(per);
+  const u = ids.filter((i) => per[i] === "U");
+  if (u.length)
+    caveats.push(`${u.length} unresolved (${u.join(", ")}) — official tests failed on the produced patch.`);
+  const e = ids.filter((i) => per[i] === "E");
+  if (e.length) caveats.push(`${e.length} produced no patch (${e.join(", ")}).`);
+  const p = ids.filter((i) => per[i] === "P");
+  if (p.length) caveats.push(`${p.length} partial (${p.join(", ")}).`);
+  if (n <= 40)
+    caveats.push(`n=${n} is a small sample — indicative, not leaderboard-grade; the instance card shows the 95% CI.`);
   const setup = [
     v.engine ? `engine ${v.engine}` : null,
     v.gpu ? `GPU ${v.gpu}` : null,
@@ -220,6 +232,20 @@ function detail(mount, site, id, params) {
   mount.append(questionsCard(run, leg, legs), instancesCard(run, leg));
   const chart = chartCard(run, leg);
   if (chart) mount.append(chart);
+  // fine-print: what the versions manifest already knows, in one muted line
+  const v = run.versions || {};
+  const hv = v.harness_versions || {};
+  const parts = [
+    v.recorded_utc,
+    v.model_args ? `serving ${v.model_args}` : null,
+    v.engine ? `engine ${v.engine}` : null,
+    v.hardware?.os,
+    v.hardware?.cpu,
+    v.runner_workers != null ? `${v.runner_workers} workers` : null,
+    v.per_instance_timeout_s != null ? `${v.per_instance_timeout_s}s per-instance cap` : null,
+    hv[leg] ? `harness ${leg} ${hv[leg]}` : null,
+  ].filter(Boolean);
+  if (parts.length) mount.append(node("p", { className: "muted fineprint", text: parts.join(" · ") }));
 }
 
 export function renderRuns(mount, { site, id, params }) {

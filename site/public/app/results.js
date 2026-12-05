@@ -82,6 +82,20 @@ function statBand(site, rows) {
   ];
 }
 
+// — takeaway: one plain sentence between the stat band and the leaderboard —
+function takeaway(rows, ranks) {
+  const best = rows[0]; // rows are sorted by resolved % desc; ranks[0] is 1
+  const bestEff = best.stats.resolved_per_gpu_h || 0;
+  let text = `Best so far: ${systemLabel(best.run, best.leg)} solved ${fmtResolved(best.x, best.n)} in ${fmtWall(best.stats.wall_s)} — ${fmtNum(best.stats.resolved_per_gpu_h)} resolved/GPU-h.`;
+  const i = ranks.findIndex((rk) => rk > ranks[0]); // the #2 system, skipping ties
+  if (i > -1) {
+    const secondEff = rows[i].stats.resolved_per_gpu_h || 0;
+    if (bestEff > 0 && secondEff > 0)
+      text += ` That is ${(bestEff / secondEff).toFixed(1)}× the resolved/GPU-h of #${ranks[i]} (${systemLabel(rows[i].run, rows[i].leg)}).`;
+  }
+  return node("p", { className: "takeaway", text });
+}
+
 // — comparability: one-sentence verdict per pair, from the dimensions block —
 const CMP_DIMS = [
   ["instance set", (r) => r.run.dimensions?.instance_set],
@@ -106,10 +120,16 @@ function comparePanel(rows, rankOf, selected) {
   const sel = selected.map((k) => rows.find((r) => r.key === k)).filter(Boolean);
   if (!sel.length) return null;
   const metric = (label, get) => [label, ...sel.map(get)];
+  // ×-vs-best anchor: each system's efficiency against the best one on the site
+  const bestEff = Math.max(0, ...rows.map((r) => r.stats.resolved_per_gpu_h || 0));
   const metrics = [
     metric("Rank", (r) => String(rankOf.get(r.key))),
     metric("Resolved", (r) => fmtResolved(r.x, r.n)),
     metric("resolved/GPU-h", (r) => fmtNum(r.stats.resolved_per_gpu_h)),
+    metric("× vs best (resolved/GPU-h)", (r) =>
+      bestEff > 0 && (r.stats.resolved_per_gpu_h || 0) > 0
+        ? `${((r.stats.resolved_per_gpu_h || 0) / bestEff).toFixed(1)}×`
+        : "–"),
     metric("Wall time", (r) => fmtWall(r.stats.wall_s)),
     metric("Tokens (in+out+cache)", (r) => fmtTokens(tokenTotal(r))),
     metric("Standard", (r) => r.run.standard || "?"),
@@ -152,7 +172,7 @@ export function renderResults(mount, { site, params }) {
   );
   const band = node("div", { id: "statband", className: "statband" });
   const lb = node("div", { id: "leaderboard", className: "leaderboard" });
-  mount.append(band, lb);
+  mount.append(band);
   const runs = site.runs || [];
   const rows = rowsOf(site);
   if (!runs.length || !rows.length) {
@@ -162,6 +182,7 @@ export function renderResults(mount, { site, params }) {
         "No runs yet — the leaderboard (rank, system, dataset, resolved x/N = p%, efficiency, tokens, date) appears after the first bench.",
       ),
     );
+    mount.append(lb);
     return;
   }
   band.append(...statBand(site, rows));
@@ -169,6 +190,8 @@ export function renderResults(mount, { site, params }) {
   // leaderboard: one row per system, competition ranks (1,2,3,3,5) on resolved %
   const ranks = competitionRanks(rows, (r) => r.pct);
   const rankOf = new Map(rows.map((r, i) => [r.key, ranks[i]]));
+  // DOM order on a populated site: statband → takeaway → leaderboard
+  mount.append(takeaway(rows, ranks), lb);
   const selected = list(params, "cmp");
   const head = ["", "System", "Dataset", "Resolved", "resolved/GPU-h", "Tokens", "Date", "Flags"];
   const body = rows.map((r) => {
