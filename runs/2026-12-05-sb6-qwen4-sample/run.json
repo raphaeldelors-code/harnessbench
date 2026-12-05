@@ -1,0 +1,34 @@
+{
+  "standard": "v2",
+  "kind": "harness",
+  "id": "2026-12-05-sb6-qwen4-sample",
+  "date": "2026-12-05",
+  "hardware": "bench-rig-01",
+  "schema_version": "hb-run-v2",
+  "model": "qwen4-35b-a3b-iq4xs",
+  "harnesses": [
+    "claude-code",
+    "qwen-code"
+  ],
+  "dataset": {
+    "name": "sb6-sample",
+    "instances": 6,
+    "source": "data/instances/sb6_sample.json"
+  },
+  "profile": "sb6-qwen4-sample",
+  "workers": 2,
+  "notes": "First sample run for the v3 site: one served model (qwen4-35b-a3b-iq4xs), two harnesses (claude-code, qwen-code), 6 sb40 instances spanning six repos (flask, requests, pytest, django, matplotlib, sympy), one rig session. Purpose: populate the site with genuine comparable v2 data - not a leaderboard claim.",
+  "dimensions": {
+    "kind": "harness",
+    "harness": null,
+    "model": "qwen4-35b-a3b-iq4xs",
+    "config_fingerprint": "bc6497690922",
+    "dataset": "sb6-sample",
+    "instance_set": "af353699cced",
+    "rig": "bench-rig-01"
+  },
+  "varied": [
+    "harness"
+  ],
+  "baseline": null
+}

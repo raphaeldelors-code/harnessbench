@@ -1,0 +1,6 @@
+{"harness": "claude-code", "instance_id": "pallets__flask-5014", "t0": 1796433438, "t1": 1796433743}
+{"harness": "claude-code", "instance_id": "psf__requests-1142", "t0": 1796433438, "t1": 1796433830}
+{"harness": "claude-code", "instance_id": "django__django-14155", "t0": 1796433830, "t1": 1796433921}
+{"harness": "claude-code", "instance_id": "pytest-dev__pytest-10051", "t0": 1796433743, "t1": 1796434146}
+{"harness": "claude-code", "instance_id": "matplotlib__matplotlib-23299", "t0": 1796433921, "t1": 1796434270}
+{"harness": "claude-code", "instance_id": "sympy__sympy-22914", "t0": 1796434146, "t1": 1796434352}

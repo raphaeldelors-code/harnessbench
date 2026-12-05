@@ -1,0 +1,35 @@
+{
+  "model": "qwen4-35b-a3b-iq4xs",
+  "model_args": "llama.cpp UD-IQ4_XS ctx133120 np1 fa KV-q8_0 MTP-draft2 thinking temp1.0 top_p0.95 top_k20",
+  "backend_url": "http://127.0.0.1:8080",
+  "strata_terminal": "?",
+  "engine": "0.1.59-linux-x86_64-cuda-cuda13",
+  "llama_swap": "?",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "hardware": {
+    "cpu": "AMD Ryzen 5 5600G with Radeon Graphics",
+    "cores": "12",
+    "ram_gib": "61",
+    "gpu": "NVIDIA GeForce RTX 3090, 24576 MiB",
+    "pcie_link": "?",
+    "board": "ASRock B550 Phantom Gaming-ITX/ax",
+    "os": "Ubuntu 26.04 LTS"
+  },
+  "dataset": "sb6_sample.json",
+  "runner_workers": 2,
+  "per_instance_timeout_s": 1500,
+  "harness": "claude-code",
+  "harness_versions": {
+    "claude-code": "2.1.326",
+    "pi": "1.5.2",
+    "deepseek-harness": "0.2.2-rc.3",
+    "opencode": "2.3.0",
+    "codex": "0.170.0",
+    "qwen-code": "0.28.0",
+    "kimi-code": "2.6.3",
+    "grok": "1.0.89",
+    "openclaw": "2026.6.35",
+    "hermes-agent": "0.23.1"
+  },
+  "recorded_utc": "2026-12-05T01:17:18Z"
+}

@@ -1,0 +1,57 @@
+{
+  "run_id": "2026-12-05-sb6-qwen4-sample",
+  "legs": {
+    "claude-code": {
+      "resolved": 6,
+      "unresolved": 0,
+      "empty": 0,
+      "wall_s": 1746.0,
+      "calls": 280,
+      "input_tokens": 8838258,
+      "output_tokens": 185302,
+      "cache_tokens": 8260596,
+      "resolved_per_gpu_h": 12.37,
+      "per_instance": {
+        "django__django-14155": "R",
+        "matplotlib__matplotlib-23299": "R",
+        "pallets__flask-5014": "R",
+        "psf__requests-1142": "R",
+        "pytest-dev__pytest-10051": "R",
+        "sympy__sympy-22914": "R"
+      }
+    },
+    "qwen-code": {
+      "resolved": 4,
+      "unresolved": 1,
+      "empty": 1,
+      "wall_s": 6588.0,
+      "calls": 365,
+      "input_tokens": 12166104,
+      "output_tokens": 173930,
+      "cache_tokens": 11547062,
+      "resolved_per_gpu_h": 2.19,
+      "per_instance": {
+        "django__django-14155": "U",
+        "matplotlib__matplotlib-23299": "E",
+        "pallets__flask-5014": "R",
+        "psf__requests-1142": "R",
+        "pytest-dev__pytest-10051": "R",
+        "sympy__sympy-22914": "R"
+      }
+    }
+  },
+  "instances": [
+    "django__django-14155",
+    "matplotlib__matplotlib-23299",
+    "pallets__flask-5014",
+    "psf__requests-1142",
+    "pytest-dev__pytest-10051",
+    "sympy__sympy-22914"
+  ],
+  "mcnemar": {
+    "claude-code|qwen-code": {
+      "a_only": 2,
+      "b_only": 0
+    }
+  }
+}
