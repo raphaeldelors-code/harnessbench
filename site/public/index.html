@@ -1,105 +1,28 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>harnessbench — one rig, one variable at a time</title>
-    <meta
-      name="description"
-      content="Agent-harness and model benchmarks measured on one workstation rig, published as comparable cohorts."
-    />
-    <link rel="stylesheet" href="style/tokens.css" />
-    <link rel="stylesheet" href="style/base.css" />
-    <link rel="stylesheet" href="style/components.css" />
-    <link rel="stylesheet" href="style/data.css" />
-    <script src="vendor/chart.umd.min.js" defer></script>
-  </head>
-  <body>
-    <a class="skip" href="#view">Skip to content</a>
-
-    <header class="head">
-      <div class="wrap head__bar">
-        <a class="brand" href="#/overview">harness<span>bench</span></a>
-        <p class="rig" id="rigBadge">loading rig…</p>
-        <nav class="nav" id="mainNav" aria-label="Views">
-          <a href="#/overview" data-view="overview">Overview</a>
-          <a href="#/compare" data-view="compare">Compare</a>
-          <a href="#/runs" data-view="runs">Runs</a>
-          <a href="#/rig" data-view="rig">Rig</a>
-          <a href="#/methodology" data-view="methodology">Methodology</a>
-        </nav>
-        <!-- the lane filter is shell chrome, not a per-view control: a harness-lane number and a
-             model-lane number answer different questions and are never shown in one comparison -->
-        <div class="seg" id="laneFilter" role="group" aria-label="Bench lane">
-          <button type="button" data-kind="all" aria-label="Show both bench lanes" aria-pressed="true">All</button>
-          <button type="button" data-kind="harness" aria-label="Show the harness lane" aria-pressed="false">
-            Harness
-          </button>
-          <button type="button" data-kind="model" aria-label="Show the model lane" aria-pressed="false">Model</button>
-        </div>
-      </div>
-      <!-- a view puts its own controls here (axis picker, filter chips) and they stay on screen -->
-      <div class="wrap head__sub" id="submenu" hidden></div>
-    </header>
-
-    <main id="view" class="wrap">
-      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb" hidden></nav>
-
-      <section class="view" id="view-overview" aria-labelledby="h-overview" hidden>
-        <h1 id="h-overview">Overview</h1>
-        <p class="lede">
-          What this rig has measured: which harnesses ran against which models, over how many tasks, and how
-          recently. A cell is only a fact if the run behind it says what it held constant.
-        </p>
-        <div class="mount" id="overviewMount"></div>
-      </section>
-
-      <section class="view" id="view-compare" aria-labelledby="h-compare" hidden>
-        <h1 id="h-compare">Compare</h1>
-        <p class="lede">
-          Two runs are comparable when every dimension but one is identical and both were written to the current
-          standard. Anything that fails that test is listed with the dimension that says so, and never charted.
-        </p>
-        <div class="empty" id="compareEmpty">
-          <p class="empty__title">No comparable pairs yet</p>
-          <p>
-            Every run published so far predates the standard, so there is nothing here that can be compared. Run
-            <code>hb profile run sb40-6way-harness</code> on the rig and its cohort appears on this screen.
-          </p>
-        </div>
-        <div class="mount" id="compareMount"></div>
-      </section>
-
-      <section class="view" id="view-runs" aria-labelledby="h-runs" hidden>
-        <h1 id="h-runs">Runs</h1>
-        <p class="lede">
-          Every run on the rig, filterable by harness, model, dataset, rig, standard and date range. Open one to
-          reach its legs and then the individual tasks.
-        </p>
-        <div class="mount" id="runsMount"></div>
-      </section>
-
-      <section class="view" id="view-rig" aria-labelledby="h-rig" hidden>
-        <h1 id="h-rig">Rig</h1>
-        <p class="lede">
-          The machine every number came from, by generation. A component change starts a new generation, and runs
-          across generations are not comparable.
-        </p>
-        <div class="mount" id="rigMount"></div>
-      </section>
-
-      <section class="view" id="view-methodology" aria-labelledby="h-methodology" hidden>
-        <h1 id="h-methodology">Methodology</h1>
-        <p class="lede">
-          How a run is produced, graded and made comparable — and what the site is therefore allowed to claim.
-        </p>
-        <div class="mount" id="methodologyMount"></div>
-      </section>
-    </main>
-
-    <footer class="foot wrap" id="foot"></footer>
-    <div class="tip" id="tip" role="status" aria-live="polite"></div>
-
-    <script type="module" src="app/main.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>harnessbench — coding-agent arena</title>
+  <meta name="description" content="Ranked results of coding-agent systems (harness × model × dataset) on our rig.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style/tokens.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/results">harnessbench</a>
+    <nav aria-label="Main">
+      <a href="#/results" data-view="results">Results</a>
+      <a href="#/runs" data-view="runs">Runs</a>
+      <a href="#/method" data-view="method">Method</a>
+    </nav>
+  </header>
+  <main id="view">
+    <noscript><p>This site needs JavaScript: every view is rendered from one fetch of
+      <code>data/site.json</code>. The data and the method are readable without it under
+      <code>runs/</code> and <code>docs/</code>.</p></noscript>
+  </main>
+  <footer id="foot"></footer>
+  <script type="module" src="app/main.js"></script>
+</body>
 </html>

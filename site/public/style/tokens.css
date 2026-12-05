@@ -1,90 +1,430 @@
-/* tokens.css — every colour, space, radius, shadow and type step in one place.
-   One accent hue on neutral grays, light by default; the dark block only re-tunes values,
-   so a component never asks which theme it is in. */
+/* tokens.css — the whole site's styling: tokens, layout, components, status colors,
+   phone-first stacking. No framework, no build step; every rule here is used by
+   app/*.js or index.html. Status colors are a stable vocabulary (DESIGN_RULES):
+   resolved=green, partial/empty=amber, unresolved=red, timeout=purple. */
 
 :root {
-  color-scheme: light;
+  /* surfaces + ink */
+  --bg: #f7f7f5;
+  --card: #ffffff;
+  --ink: #1a1d21;
+  --muted: #5c636e;
+  --line: #d9dce1;
+  --accent: #2456a6;
+  --accent-ink: #1d4785;
+  --accent-bg: #e8eef8;
 
-  /* the accent: teal, used for "this is the thing you interact with" and nothing else */
-  --accent: #0f6b66;
-  --accent-ink: #0a4b47;
-  --accent-soft: #e3efee;
-  --accent-line: #b6d3d1;
-  --on-accent: #ffffff;
+  /* status vocabulary */
+  --ok: #1e7d32;
+  --ok-bg: #e7f4e9;
+  --warn: #9a6700;
+  --warn-bg: #fdf3d7;
+  --bad: #b42318;
+  --bad-bg: #fdecea;
+  --timeout: #6b4fae;
+  --timeout-bg: #efeafa;
 
-  /* neutrals: page, surface, raised surface, then three ink steps */
-  --bg: #f6f7f8;
-  --surface: #ffffff;
-  --surface-2: #eef1f3;
-  --line: #dbe0e5;
-  --line-strong: #c1c8d0;
-  --ink: #14181d;
-  --ink-2: #4c555f;
-  --ink-3: #7a848f;
+  /* type scale */
+  --fs-h1: 1.6rem;
+  --fs-h2: 1.15rem;
+  --fs-body: 0.95rem;
+  --fs-small: 0.82rem;
+  --fs-big: 2rem;
 
-  /* outcome hues: a verdict has to read the same in a chip, a table cell and a heat map */
-  --ok: #1f7a4d;
-  --ok-soft: #e5f1ea;
-  --warn: #8f5b00;
-  --warn-soft: #f5ecdd;
-  --bad: #b3261e;
-  --bad-soft: #f7e6e4;
-
-  /* 4px spacing scale — the only spacing values a component may use */
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 24px;
-  --s6: 32px;
-  --s7: 48px;
-
-  --radius: 8px;
-  --radius-sm: 4px;
-  --radius-pill: 999px;
-
-  --shadow-1: 0 1px 2px rgb(20 24 29 / 0.07), 0 1px 1px rgb(20 24 29 / 0.05);
-  --shadow-2: 0 10px 30px rgb(20 24 29 / 0.13), 0 2px 6px rgb(20 24 29 / 0.07);
-
-  /* clamp-based type scale: readable at 390px, still calm at 1280px */
-  --t-xs: clamp(0.7rem, 0.66rem + 0.18vw, 0.78rem);
-  --t-sm: clamp(0.8rem, 0.76rem + 0.2vw, 0.88rem);
-  --t-base: clamp(0.9rem, 0.85rem + 0.24vw, 1rem);
-  --t-lg: clamp(1.05rem, 0.97rem + 0.35vw, 1.25rem);
-  --t-xl: clamp(1.25rem, 1.06rem + 0.7vw, 1.7rem);
-  --t-2xl: clamp(1.55rem, 1.2rem + 1.4vw, 2.25rem);
-
-  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
+  /* spacing, shape, ergonomics */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --radius: 10px;
+  --tap: 40px; /* minimum touch target */
+  --maxw: 980px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
+/* — base — */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+h1 {
+  font-size: var(--fs-h1);
+  line-height: 1.2;
+  margin: 0 0 var(--sp-2);
+}
+h2 {
+  font-size: var(--fs-h2);
+  margin: 0;
+}
+p {
+  margin: 0 0 var(--sp-3);
+}
+a {
+  color: var(--accent-ink);
+}
+a:hover {
+  text-decoration: underline;
+}
+canvas {
+  max-width: 100%;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+}
+pre {
+  overflow-x: auto;
+  font-size: var(--fs-small);
+}
 
-    --accent: #56b3ab;
-    --accent-ink: #a9dcd7;
-    --accent-soft: #14312f;
-    --accent-line: #2c5653;
-    --on-accent: #06201e;
+/* — header: brand + three nav links — */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-4);
+}
+a.brand {
+  font-weight: 700;
+  font-size: var(--fs-h2);
+  color: var(--ink);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+header.top nav {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+header.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+header.top nav a:hover {
+  color: var(--ink);
+  background: #eceef1;
+}
+header.top nav a[aria-current="page"] {
+  color: var(--accent-ink);
+  background: var(--accent-bg);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
 
-    --bg: #0e1114;
-    --surface: #161a1f;
-    --surface-2: #1d2329;
-    --line: #2a3138;
-    --line-strong: #3a434c;
-    --ink: #e8ecef;
-    --ink-2: #a9b3bd;
-    --ink-3: #7f8a95;
+/* — main column + footer — */
+main#view {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 var(--sp-4) var(--sp-6);
+}
+.view-head {
+  margin: var(--sp-3) 0 var(--sp-5);
+}
+.view-sub {
+  color: var(--muted);
+  max-width: 60ch;
+  margin: 0;
+}
+footer#foot {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--sp-4);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
 
-    --ok: #57b98a;
-    --ok-soft: #16291f;
-    --warn: #d3a24e;
-    --warn-soft: #2b2317;
-    --bad: #e5766c;
-    --bad-soft: #2d1a19;
+/* — cards — */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.card__note {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.card h2 + div p:last-child,
+.card h2 + p:last-child {
+  margin-bottom: 0;
+}
 
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-2: 0 12px 32px rgb(0 0 0 / 0.5);
+/* — key/value blocks — */
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+}
+.kv dt {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* — tables (desktop: plain; phones: stacked cards, see media query) — */
+.table-wrap {
+  overflow-x: auto;
+}
+.tbl {
+  border-collapse: collapse;
+  width: 100%;
+}
+.tbl th {
+  text-align: left;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: var(--sp-2) var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tbl td {
+  padding: var(--sp-2) var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.tbl tbody tr:hover td {
+  background: #f2f4f7;
+}
+.tbl td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* — stat band (results landing) — */
+.statband {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+.stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-3) var(--sp-4);
+}
+.stat__num {
+  font-size: var(--fs-big);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat__label {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  margin-top: var(--sp-1);
+}
+.stat__ctx {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  margin-top: var(--sp-1);
+  overflow-wrap: anywhere;
+}
+
+/* — honest empty state: emoji, one sentence, a way forward — */
+.empty {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  margin-bottom: var(--sp-4);
+  background: var(--card);
+}
+.empty__emoji {
+  font-size: 2.4rem;
+  line-height: 1;
+  margin-bottom: var(--sp-3);
+}
+.empty__text {
+  color: var(--muted);
+  max-width: 46ch;
+  margin: 0 auto var(--sp-4);
+}
+.empty .btn {
+  margin: 0 auto;
+}
+
+/* — buttons, badges, verdict chips — */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--accent-ink);
+  text-decoration: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--sp-1);
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: var(--fs-small);
+  background: #eceef1;
+  color: var(--ink);
+}
+.v-r {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.v-p,
+.v-e {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.v-u {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.v-t {
+  background: var(--timeout-bg);
+  color: var(--timeout);
+}
+
+/* — compare checkboxes: one line each, ≥40px tap — */
+.chk {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+}
+.chk input {
+  width: 18px;
+  height: 18px;
+}
+
+/* — runs list (shell commit); full cards land in the runs-view commit — */
+.runlinks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.runlinks li {
+  margin-bottom: var(--sp-1);
+}
+.runlinks a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+.runlinks a:hover {
+  background: #eceef1;
+  text-decoration: none;
+}
+
+/* — phones: single column, tables stack into cards, no horizontal scroll — */
+@media (max-width: 599px) {
+  header.top {
+    padding: var(--sp-2) var(--sp-3);
+  }
+  header.top nav {
+    margin-left: 0;
+  }
+  main#view {
+    padding: 0 var(--sp-3) var(--sp-5);
+  }
+  .tbl thead {
+    display: none;
+  }
+  .tbl,
+  .tbl tbody,
+  .tbl tr,
+  .tbl td {
+    display: block;
+    width: 100%;
+  }
+  .tbl tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin-bottom: var(--sp-3);
+    background: var(--card);
+  }
+  .tbl td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    border-bottom: 0;
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .tbl td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    flex: 0 0 auto;
+  }
+  .tbl td.num {
+    text-align: right;
+  }
+  .kv {
+    grid-template-columns: 1fr;
+  }
+  .kv dd {
+    margin-bottom: var(--sp-2);
   }
 }

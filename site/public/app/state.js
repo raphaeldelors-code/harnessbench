@@ -1,75 +1,72 @@
-// state.js — the URL hash is the whole view state: which view, which record, which filters.
-//
-// Grammar: #/<view>[/<segment>…][?key=value&key=value]. Lists are comma-joined
-// (harness=pi,opencode), so a link is short, shareable and survives a reload or a
-// back-button press. Nothing else in the app keeps view state of its own.
+// state.js — the URL hash is the only UI state: every view is deep-linkable and shareable.
+// Grammar: #/<view>[/<id>][?key=value&key=value…]; param values are comma-separated lists.
 
-const VIEWS = ["overview", "compare", "runs", "rig", "methodology"];
+export const VIEWS = ["results", "runs", "method"];
 
-function encodeHash(view, segments, params) {
-  const seg = (segments || []).filter((s) => s !== null && s !== undefined && s !== "").map(encodeURIComponent);
-  const qs = [];
-  for (const [k, v] of Object.entries(params || {})) {
-    if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
-    qs.push(`${encodeURIComponent(k)}=${encodeURIComponent(Array.isArray(v) ? v.join(",") : v)}`);
-  }
-  return `#/${view}${seg.length ? "/" + seg.join("/") : ""}${qs.length ? "?" + qs.join("&") : ""}`;
-}
-
-/** Read the current hash into {view, segments, params} — never throws on junk input. */
-export function parseHash(hash) {
-  const raw = (hash || "").replace(/^#\/?/, "");
-  const qAt = raw.indexOf("?");
-  const path = qAt === -1 ? raw : raw.slice(0, qAt);
-  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
-  const view = VIEWS.includes(parts[0]) ? parts[0] : "overview";
+/** Parse a hash string into {view, id, params}. Unknown views fall back to results. */
+export function parseHash(hash = location.hash) {
+  const raw = String(hash || "").replace(/^#\/?/, "");
+  const q = raw.indexOf("?");
+  const path = q === -1 ? raw : raw.slice(0, q);
+  const query = q === -1 ? "" : raw.slice(q + 1);
+  const segs = path.split("/").filter(Boolean);
+  const view = VIEWS.includes(segs[0]) ? segs[0] : "results";
+  const id = segs.length > 1 ? decodeURIComponent(segs.slice(1).join("/")) : null;
   const params = {};
-  const qs = new URLSearchParams(qAt === -1 ? "" : raw.slice(qAt + 1));
-  for (const [k, v] of qs.entries()) params[k] = v;
-  return { view, segments: parts.slice(1), params };
+  for (const [k, v] of new URLSearchParams(query)) params[k] = v;
+  return { view, id, params };
 }
 
+/** Current route, parsed from location.hash. */
 export function current() {
   return parseHash(location.hash);
 }
 
-/** Replace the hash (adds a history entry, which is what the back button wants). */
-export function navigate(view, segments, params) {
-  const next = encodeHash(view, segments, params);
-  if (next !== location.hash) location.hash = next;
+/** Comma-separated param as a list (["a","b"]); [] when absent. */
+export function list(params, key) {
+  return String(params[key] || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
-/** Merge params into the current view without moving anywhere; "" clears a key. */
-export function setState(patch) {
-  const cur = current();
-  const params = { ...cur.params, ...patch };
-  for (const [k, v] of Object.entries(patch)) if (v === "" || v === null) delete params[k];
-  navigate(cur.view, cur.segments, params);
+/** Rebuild the hash for a route, keeping the params object's insertion order. */
+export function buildHash({ view, id, params }) {
+  const qs = Object.entries(params || {})
+    .filter(([, v]) => v !== "" && v != null)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join("&");
+  let h = `#/${view}`;
+  if (id) h += `/${encodeURIComponent(id)}`;
+  if (qs) h += `?${qs}`;
+  return h;
 }
 
-/** Multi-value filter chips: a value is on when it is in the comma list. */
-export function listParam(key) {
-  const v = current().params[key];
-  return v ? String(v).split(",").filter(Boolean) : [];
+/** Navigate by hash; no-op when the hash already matches (no hashchange would fire). */
+export function navigate(hash) {
+  if (location.hash === hash) return false;
+  location.hash = hash;
+  return true;
 }
 
+/** Set (or, with an empty value, remove) one param on the current hash and navigate. */
+export function setParam(key, value) {
+  const { view, id, params } = current();
+  if (value === "" || value == null) delete params[key];
+  else params[key] = value;
+  return navigate(buildHash({ view, id, params }));
+}
+
+/** Toggle one id inside a comma-list param and navigate. */
 export function toggleParam(key, value) {
-  const on = listParam(key);
-  const next = on.includes(value) ? on.filter((x) => x !== value) : [...on, value];
-  setState({ [key]: next.join(",") });
+  const items = list(current().params, key);
+  const i = items.indexOf(value);
+  if (i === -1) items.push(value);
+  else items.splice(i, 1);
+  return setParam(key, items.join(","));
 }
 
-export function hasParam(key, value) {
-  const on = listParam(key);
-  return !on.length || on.includes(value);
-}
-
-/** Run `fn(state)` now and on every hashchange; returns an unsubscribe function. */
+/** Run fn on every hash change. */
 export function subscribe(fn) {
-  const run = () => fn(current());
-  window.addEventListener("hashchange", run);
-  run();
-  return () => window.removeEventListener("hashchange", run);
+  window.addEventListener("hashchange", fn);
 }
-
-export const views = VIEWS;

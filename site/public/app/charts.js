@@ -1,110 +1,107 @@
-// charts.js — the house visual language (§5.5) in one place, over the vendored Chart.js UMD:
-// colours read from the CSS theme (so light and dark both work), p10–p90 drawn as candlesticks.
-// A candlestick is a transparent floating-bar dataset — Chart.js owns the axis and the tooltip —
-// with the body and the median tick painted by a plugin, so the tick is always wider than the
-// body and can never hide inside it. Views import from here; nothing else touches Chart directly.
+// charts.js — minimal canvas helpers: a horizontal bar chart with direct labels and a
+// trend sparkline. No dependencies, no chartjunk (no gridlines, gradients, 3D, legends):
+// bars, direct labels, the status vocabulary colors. Every canvas gets an aria-label
+// starting with its registered prefix — tools/smoke.py gates on those prefixes.
 
-/** canvas element -> its live Chart instance, so a re-render destroys the prior chart. */
-const live = new WeakMap();
+import { node } from "./ui.js";
 
-const cssColor = (name, fallback) =>
+const cssVar = (name, fallback) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
-/** Linear-interpolation quantile of an ascending-sorted array; null when it is empty. */
-export function quantile(sorted, p) {
-  if (!sorted.length) return null;
-  const at = (sorted.length - 1) * p;
-  const lo = Math.floor(at);
-  const hi = Math.min(lo + 1, sorted.length - 1);
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo);
+/** Size a canvas to its host width at devicePixelRatio; returns the scaled 2d context. */
+function fit(canvas, host, cssH) {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = Math.max(200, host.clientWidth || 320);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, cssW };
+}
+
+function ellipsize(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = String(text);
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t}…`;
 }
 
 /**
- * p10–p90 candlesticks on `el`, a canvas already in the DOM with a laid-out parent box.
- * `rows`: [{label, lo, med, hi}], sorted descending by median (house style). `unit` names the
- * axis ("minutes per instance"). Returns the chart, or null when Chart.js is unavailable or
- * there is nothing to draw.
+ * Horizontal bar chart with direct labels.
+ * rows: [{label, value, color?, title?}] — drawn top to bottom; the value is printed
+ * at the end of its bar (the number is never read off a pixel, DESIGN_RULES #9).
  */
-export function candles(el, rows, unit) {
-  if (typeof Chart === "undefined" || !rows.length) return null;
-  if (live.has(el)) live.get(el).destroy();
-  const accent = cssColor("--accent", "#0f6b66");
-  const tick = cssColor("--on-accent", "#ffffff");
-  const ink3 = cssColor("--ink-3", "#7a848f");
-  const line = cssColor("--line", "#dbe0e5");
-  const candle = {
-    id: "candles",
-    afterDatasetsDraw(chart) {
-      const g = chart.ctx;
-      const xs = chart.scales.x;
-      const ys = chart.scales.y;
-      rows.forEach((row, i) => {
-        const xc = xs.getPixelForValue(i);
-        const y1 = ys.getPixelForValue(row.lo);
-        const y2 = ys.getPixelForValue(row.hi);
-        const ym = ys.getPixelForValue(row.med);
-        g.save();
-        g.fillStyle = accent;
-        g.beginPath();
-        g.roundRect(xc - 7, Math.min(y1, y2), 14, Math.max(2, Math.abs(y2 - y1)), 4);
-        g.fill();
-        g.strokeStyle = tick;
-        g.lineWidth = 2.5;
-        g.lineCap = "round";
-        g.beginPath();
-        g.moveTo(xc - 11, ym);
-        g.lineTo(xc + 11, ym);
-        g.stroke();
-        g.restore();
-      });
-    },
-  };
-  const chart = new Chart(el, {
-    data: {
-      labels: rows.map((row) => row.label),
-      datasets: [
-        {
-          type: "bar",
-          label: "p10–p90",
-          data: rows.map((row) => [row.lo, row.hi]),
-          backgroundColor: "rgba(0,0,0,0)",
-          borderWidth: 0,
-          maxBarThickness: 26,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      interaction: { mode: "index", intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          displayColors: false,
-          callbacks: {
-            label: (c) => {
-              const row = rows[c.dataIndex];
-              return `p10 ${row.lo.toFixed(1)} · median ${row.med.toFixed(1)} · p90 ${row.hi.toFixed(1)} ${unit || ""}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          ticks: { color: ink3, autoSkip: false, maxRotation: 40, minRotation: 0 },
-          grid: { display: false },
-        },
-        y: {
-          beginAtZero: true,
-          ticks: { color: ink3 },
-          grid: { color: line },
-          title: { display: Boolean(unit), text: unit || "", color: ink3 },
-        },
-      },
-    },
-    plugins: [candle],
+export function barChart(host, { ariaLabel, rows, format = (v) => String(Math.round(v * 100) / 100) }) {
+  if (!rows || !rows.length) return null;
+  const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
+  host.append(canvas);
+  const rowH = 26;
+  const padY = 10;
+  const cssH = padY * 2 + rows.length * rowH;
+  const { ctx, cssW } = fit(canvas, host, cssH);
+  const ink = cssVar("--ink", "#1a1d21");
+  const muted = cssVar("--muted", "#5c636e");
+  const accent = cssVar("--accent", "#2456a6");
+  const labelW = Math.min(170, Math.max(80, cssW * 0.34));
+  const valueW = 64;
+  const plotX = labelW + 10;
+  const plotW = Math.max(30, cssW - plotX - valueW);
+  const max = Math.max(...rows.map((r) => r.value || 0), 1e-9);
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  rows.forEach((r, i) => {
+    const y = padY + i * rowH + rowH / 2;
+    ctx.fillStyle = muted;
+    ctx.textAlign = "right";
+    ctx.fillText(ellipsize(ctx, r.label, labelW - 4), labelW, y);
+    const w = Math.max(2, ((r.value || 0) / max) * plotW);
+    ctx.fillStyle = r.color || accent;
+    ctx.fillRect(plotX, y - 8, w, 16);
+    ctx.fillStyle = ink;
+    ctx.textAlign = "left";
+    ctx.fillText(format(r.value || 0), plotX + w + 6, y);
   });
-  live.set(el, chart);
-  return chart;
+  return canvas;
+}
+
+/**
+ * Sparkline: resolved% (0..1 values) over time for one system, oldest first.
+ * Direct-labels the first and last point; the exact numbers live in the table above.
+ */
+export function sparkline(host, { ariaLabel, values, format = (v) => `${Math.round(v * 100)}%` }) {
+  if (!values || values.length === 0) return null;
+  const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
+  host.append(canvas);
+  const cssH = 56;
+  const { ctx, cssW } = fit(canvas, host, cssH);
+  const accent = cssVar("--accent", "#2456a6");
+  const ink = cssVar("--ink", "#1a1d21");
+  const muted = cssVar("--muted", "#5c636e");
+  ctx.font = "11px system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  const padX = 8;
+  const padY = 12;
+  const lo = Math.min(...values, 0);
+  const hi = Math.max(...values, 1);
+  const px = (i) => padX + (i * (cssW - padX * 2)) / Math.max(1, values.length - 1);
+  const py = (v) => cssH - padY - ((v - lo) / Math.max(1e-9, hi - lo)) * (cssH - padY * 2);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  values.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))));
+  ctx.stroke();
+  const last = values.length - 1;
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(px(last), py(values[last]), 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = muted;
+  ctx.textAlign = "left";
+  ctx.fillText(format(values[0]), px(0), padY / 2);
+  ctx.textAlign = "right";
+  ctx.fillStyle = ink;
+  ctx.fillText(format(values[last]), cssW - 2, padY / 2);
+  return canvas;
 }
