@@ -41,14 +41,16 @@ export function fmtTokens(v) {
   return String(Math.round(v));
 }
 export const fmtNum = (v, dp = 2) => (v == null ? "–" : Number(v).toFixed(dp).replace(/\.?0+$/, ""));
+/** Total token usage of one stats block: input + output + cache. */
+export const tokenTotal = (s) => (s.input_tokens || 0) + (s.output_tokens || 0) + (s.cache_tokens || 0);
 
-// — verdict vocabulary (v2 R/P/U/E + legacy T=timeout) —
+// — verdict vocabulary (v2 R/P/U/E + legacy T=timeout); emoji feed the visual strips —
 export const VERDICTS = {
-  R: { label: "resolved", cls: "v-r" },
-  P: { label: "partial", cls: "v-p" },
-  E: { label: "empty patch", cls: "v-e" },
-  U: { label: "unresolved", cls: "v-u" },
-  T: { label: "timeout", cls: "v-t" },
+  R: { label: "resolved", cls: "v-r", emoji: "✅" },
+  P: { label: "partial", cls: "v-p", emoji: "⚠️" },
+  E: { label: "empty patch", cls: "v-e", emoji: "⚠️" },
+  U: { label: "unresolved", cls: "v-u", emoji: "❌" },
+  T: { label: "timeout", cls: "v-t", emoji: "⏱️" },
 };
 export const verdictChip = (code) => {
   const v = VERDICTS[code] || { label: code || "no verdict", cls: "" };

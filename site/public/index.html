@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>harnessbench — coding-agent arena</title>
   <meta name="description" content="Ranked results of coding-agent systems (harness × model × dataset) on our rig.">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style/tokens.css">
+  <link rel="stylesheet" href="style/redesign.css">
 </head>
 <body>
+  <a class="skip" href="#view">Skip to content</a>
   <header class="top">
     <a class="brand" href="#/results">harnessbench</a>
     <nav aria-label="Main">
@@ -17,7 +21,7 @@
       <a href="#/method" data-view="method">Method</a>
     </nav>
   </header>
-  <main id="view">
+  <main id="view" aria-live="polite">
     <noscript><p>This site needs JavaScript: every view is rendered from one fetch of
       <code>data/site.json</code>. The data and the method are readable without it under
       <code>runs/</code> and <code>docs/</code>.</p></noscript>

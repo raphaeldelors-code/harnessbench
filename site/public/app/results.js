@@ -1,7 +1,8 @@
-// results.js — #/results, the landing: a stat band, the leaderboard (one row per
-// run × leg system, competition-ranked on resolved %), and a compare panel that
-// says per pair whether two systems are comparable. No coverage matrix, no cohort
-// pickers, no controlled-diff panels — deliberate omissions (SPEC step 2).
+// results.js — #/results, the landing: the hero verdict banner, one scorecard per
+// system, the numbers table (one row per run × leg system, competition-ranked on
+// resolved %) and a compare panel that says per pair whether two systems are
+// comparable. No coverage matrix, no cohort pickers, no controlled-diff panels —
+// deliberate omissions (SPEC step 2).
 
 import {
   node,
@@ -10,6 +11,7 @@ import {
   fmtWall,
   fmtTokens,
   fmtNum,
+  tokenTotal,
   competitionRanks,
   table,
   card,
@@ -20,6 +22,8 @@ import {
 } from "./ui.js";
 import { list, setParam, toggleParam } from "./state.js";
 import { sparkline } from "./charts.js";
+import { heroBanner } from "./hero.js";
+import { scorecards } from "./scorecards.js";
 
 // — row model —
 // One row per (run × leg): a row must be a complete system (DESIGN_RULES #5), and a
@@ -51,50 +55,8 @@ function rowsOf(site) {
   return rows;
 }
 
-const pctLabel = (r) => `${Math.round(r.pct * 100)}%`;
-const tokenTotal = (r) => {
-  const s = r.stats;
-  return (s.input_tokens || 0) + (s.output_tokens || 0) + (s.cache_tokens || 0);
-};
 const runHref = (r) =>
   `#/runs/${encodeURIComponent(r.run.id)}${r.multi && r.leg ? `?leg=${encodeURIComponent(r.leg)}` : ""}`;
-
-// — stat band: five chunks, each a number, a label, one context line —
-const runsCount = (site) => (site.runs || []).length;
-function statBand(site, rows) {
-  const chunk = (num, label, ctx, small) =>
-    node("div", { className: "stat" }, [
-      node("div", { className: `stat__num${small ? " sm" : ""}`, text: num }),
-      node("div", { className: "stat__label", text: label }),
-      node("div", { className: "stat__ctx", text: ctx }),
-    ]);
-  const best = rows[0]; // rows are sorted by resolved % desc
-  const latest = rows.reduce((a, b) => (String(b.run.date || "") > String(a.run.date || "") ? b : a));
-  const solved = rows.reduce((s, r) => s + r.x, 0);
-  const gens = site.generations || [];
-  const rig = gens.length ? gens.reduce((a, b) => ((b.generation || 0) > (a.generation || 0) ? b : a)) : null;
-  return [
-    chunk(fmtInt(runsCount(site)), "runs published", "harness runs in site.json"),
-    chunk(`${best.x}/${best.n}`, "best resolved", `${pctLabel(best)} · ${systemLabel(best.run, best.leg)}`),
-    chunk(fmtInt(solved), "tasks solved", `resolved across ${rows.length} system${rows.length === 1 ? "" : "s"}`),
-    chunk(latest.run.date || "?", "latest run", systemLabel(latest.run, latest.leg), true),
-    chunk(rig ? rig.id : "–", "rig", rig ? `gen ${rig.generation} · ${rig.gpu?.model || "?"}` : "no rig recorded", true),
-  ];
-}
-
-// — takeaway: one plain sentence between the stat band and the leaderboard —
-function takeaway(rows, ranks) {
-  const best = rows[0]; // rows are sorted by resolved % desc; ranks[0] is 1
-  const bestEff = best.stats.resolved_per_gpu_h || 0;
-  let text = `Best so far: ${systemLabel(best.run, best.leg)} solved ${fmtResolved(best.x, best.n)} in ${fmtWall(best.stats.wall_s)} — ${fmtNum(best.stats.resolved_per_gpu_h)} resolved/GPU-h.`;
-  const i = ranks.findIndex((rk) => rk > ranks[0]); // the #2 system, skipping ties
-  if (i > -1) {
-    const secondEff = rows[i].stats.resolved_per_gpu_h || 0;
-    if (bestEff > 0 && secondEff > 0)
-      text += ` That is ${(bestEff / secondEff).toFixed(1)}× the resolved/GPU-h of #${ranks[i]} (${systemLabel(rows[i].run, rows[i].leg)}).`;
-  }
-  return node("p", { className: "takeaway", text });
-}
 
 // — comparability: one-sentence verdict per pair, from the dimensions block —
 const CMP_DIMS = [
@@ -131,7 +93,7 @@ function comparePanel(rows, rankOf, selected) {
         ? `${((r.stats.resolved_per_gpu_h || 0) / bestEff).toFixed(1)}×`
         : "–"),
     metric("Wall time", (r) => fmtWall(r.stats.wall_s)),
-    metric("Tokens (in+out+cache)", (r) => fmtTokens(tokenTotal(r))),
+    metric("Tokens (in+out+cache)", (r) => fmtTokens(tokenTotal(r.stats))),
     metric("Standard", (r) => r.run.standard || "?"),
     metric("Dataset", (r) => datasetLabel(r.run)),
     metric("Instance set", (r) => String(r.run.dimensions?.instance_set || "?").slice(0, 12)),
@@ -170,7 +132,9 @@ export function renderResults(mount, { site, params }) {
       }),
     ]),
   );
-  const band = node("div", { id: "statband", className: "statband" });
+  // #statband now hosts the hero banner; the class is dropped because .statband is an
+  // auto-fit 150px grid that would squeeze it (smoke only checks the id)
+  const band = node("div", { id: "statband" });
   const lb = node("div", { id: "leaderboard", className: "leaderboard" });
   mount.append(band);
   const runs = site.runs || [];
@@ -185,13 +149,12 @@ export function renderResults(mount, { site, params }) {
     mount.append(lb);
     return;
   }
-  band.append(...statBand(site, rows));
-
   // leaderboard: one row per system, competition ranks (1,2,3,3,5) on resolved %
   const ranks = competitionRanks(rows, (r) => r.pct);
   const rankOf = new Map(rows.map((r, i) => [r.key, ranks[i]]));
-  // DOM order on a populated site: statband → takeaway → leaderboard
-  mount.append(takeaway(rows, ranks), lb);
+  band.append(heroBanner(rows, ranks));
+  // DOM order on a populated site: statband (hero) → scorecards → leaderboard
+  mount.append(scorecards(rows, ranks), lb);
   const selected = list(params, "cmp");
   const head = ["", "System", "Dataset", "Resolved", "resolved/GPU-h", "Tokens", "Date", "Flags"];
   const body = rows.map((r) => {
@@ -206,14 +169,20 @@ export function renderResults(mount, { site, params }) {
       fmtResolved(r.x, r.n),
       fmtNum(r.stats.resolved_per_gpu_h),
       node("span", {
-        text: fmtTokens(tokenTotal(r)),
+        text: fmtTokens(tokenTotal(r.stats)),
         title: `input ${fmtInt(r.stats.input_tokens)} · output ${fmtInt(r.stats.output_tokens)} · cache ${fmtInt(r.stats.cache_tokens)}`,
       }),
       r.run.date || "–",
       fl.length ? node("span", { className: "badge-row" }, fl) : "–",
     ];
   });
-  lb.append(table(head, body));
+  lb.append(
+    node("div", { className: "sect-head" }, [
+      node("h2", { text: "The numbers" }),
+      node("span", { className: "sect-note", text: "one row per system, ranked by resolved %" }),
+    ]),
+    table(head, body),
+  );
   if (!selected.length)
     lb.append(
       node("p", {

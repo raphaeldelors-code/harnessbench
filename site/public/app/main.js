@@ -41,17 +41,20 @@ function markNav(view) {
 }
 
 function route() {
-  const { view, id, params } = current();
-  markNav(view);
   const mount = document.getElementById("view");
-  const key = `${view}/${id || ""}`;
+  let key;
   try {
+    // current() can throw (a malformed %-encoding in the hash) — that is a render
+    // failure too, so it must land inside the try or the page dies with a console error
+    const { view, id, params } = current();
+    key = `${view}/${id || ""}`;
+    markNav(view);
     mount.replaceChildren();
     (VIEWS[view] || renderResults)(mount, { site, id, params });
   } catch (err) {
     mount.replaceChildren(errorCard("This view failed to render", String((err && err.message) || err)));
   }
-  if (key !== lastKey) {
+  if (key !== undefined && key !== lastKey) {
     lastKey = key;
     window.scrollTo(0, 0);
   }
@@ -59,6 +62,15 @@ function route() {
 
 async function boot() {
   const view = document.getElementById("view");
+  // The skip link intercepts its own click: a bare href="#view" would feed "#view" to
+  // the hash router, which cannot parse it and would silently re-route to results.
+  const skip = document.querySelector("a.skip");
+  if (skip)
+    skip.addEventListener("click", (e) => {
+      e.preventDefault();
+      view.tabIndex = -1;
+      view.focus();
+    });
   try {
     const res = await fetch("data/site.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
