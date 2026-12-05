@@ -1,0 +1,21 @@
+{
+  "id": "sb6-qwen4-sample",
+  "kind": "harness",
+  "dataset": "sb6-sample",
+  "instance_set_ref": "data/instances/sb6_sample.json",
+  "vary": [
+    "harness"
+  ],
+  "fix": {
+    "model": "qwen4-35b-a3b-iq4xs",
+    "rig": "bench-rig-01",
+    "config_ref": "env:HB_MODEL_ARGS"
+  },
+  "legs": [
+    "claude-code",
+    "qwen-code"
+  ],
+  "reps": 1,
+  "workers": 2,
+  "notes": "First sample run for the v3 site: one served model (qwen4-35b-a3b-iq4xs), two harnesses (claude-code, qwen-code), 6 sb40 instances spanning six repos (flask, requests, pytest, django, matplotlib, sympy), one rig session. Purpose: populate the site with genuine comparable v2 data - not a leaderboard claim."
+}
