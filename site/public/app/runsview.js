@@ -1,8 +1,8 @@
-// runsview.js — #/runs (run cards, newest first) and #/runs/<id> (the full story):
-// a headline stat band, the seven questions collapsed into one disclosure, emoji
-// verdicts with inline wall bars (slowest wall first), and the wall-time bar chart.
-// Evidence links point at the run's files on main (decision 8); what site.json
-// cannot know, we do not link.
+// runsview.js — #/runs (run cards: status emoji, the resolved headline, dataset/rig
+// chips — newest first) and #/runs/<id> (the full story): a headline stat band, the
+// seven questions collapsed into one disclosure, emoji verdicts with inline wall bars
+// (slowest wall first), and the wall-time bar chart. Evidence links point at the run's
+// files on main (decision 8); what site.json cannot know, we do not link.
 
 import {
   node,
@@ -16,6 +16,7 @@ import {
   fmtPct,
   wilson,
   fmtInt,
+  chip,
   VERDICTS,
   verdictEmoji,
   tokenTotal,
@@ -41,18 +42,33 @@ function runCard(run, generated) {
   const single = legs.length === 1;
   const stats = single ? (run.harnesses || {})[legs[0]] || {} : null;
   const fl = flags(run, generated);
-  return card(run.id, run.date || null, node("div", {}, [
-    kv([
-      ["System", systemLabel(run, single ? legs[0] : null)],
-      ["Dataset", datasetLabel(run)],
-      single
-        ? ["Resolved", fmtResolved(stats.resolved || 0, run.n_instances)]
-        : ["Legs", `${legs.length} — open the run for per-leg results`],
-      ["Rig", run.dimensions?.rig || run.rig_id || run.hardware],
-      ["Standard", run.standard],
+  const x = (stats && stats.resolved) || 0;
+  const n = run.n_instances || 0;
+  // status emoji, never alone for a status: the headline number beside it and the
+  // title/aria-label carry the full meaning (DESIGN_RULES)
+  const emoji = !single ? "🔁" : n === 0 ? "📭" : x === n ? "🏆" : x > 0 ? "✅" : "❌";
+  const status = !single
+    ? `${legs.length} legs — per-leg results live in the run detail`
+    : n === 0
+      ? "no instances recorded"
+      : `resolved — ${fmtResolved(x, n)}`;
+  const rig = run.dimensions?.rig || run.rig_id || run.hardware;
+  return card(run.id, run.date || null, node("div", { className: "rcard" }, [
+    node("p", { className: "rcard__head" }, [
+      node("span", { className: "rcard__em", text: emoji, role: "img", "aria-label": status, title: status }),
+      node("span", { className: "rcard__num", text: single ? fmtResolved(x, n) : String(legs.length) }),
+      node("span", { className: "rcard__lab", text: single ? "resolved" : "legs" }),
+    ]),
+    node("p", { className: "rcard__sys", text: systemLabel(run, single ? legs[0] : null) }),
+    node("div", { className: "rcard__chips" }, [
+      chip("📋", datasetLabel(run), "dataset — the instance source this run used"),
+      rig ? chip("🖥", rig, "rig — the hardware every number on this card came from") : null,
+      run.standard
+        ? chip("📏", `standard ${run.standard}`, "manifest standard — v2 rows are comparable; pre-standard rows are historical")
+        : null,
     ]),
     fl.length ? node("p", { className: "badge-row" }, fl) : null,
-    node("a", { className: "btn", href: `#/runs/${encodeURIComponent(run.id)}` }, ["Open run detail →"]),
+    node("a", { className: "btn", href: `#/runs/${encodeURIComponent(run.id)}` }, ["Open run detail"]),
   ]));
 }
 
@@ -64,7 +80,7 @@ function notFound(mount, id) {
       null,
       node("div", {}, [
         node("p", {
-          text: `There is no run with id "${id}" in site.json. It may have been renamed, or the link is stale.`,
+          text: `There is no run with id “${id}” in site.json. It may have been renamed, or the link is stale.`,
         }),
         node("p", {}, [node("a", { href: "#/runs", text: "Back to all runs" })]),
       ]),
@@ -281,7 +297,7 @@ function detail(mount, site, id, params) {
   const legs = legsOf(run);
   const leg = legs.includes(params.leg) ? params.leg : legs[0];
   mount.append(
-    node("p", {}, [node("a", { href: "#/runs", text: "← All runs" })]),
+    node("p", {}, [node("a", { href: "#/runs", text: "All runs" })]),
     node("header", { className: "view-head" }, [
       node("h1", { text: run.id }),
       node("p", {

@@ -155,3 +155,78 @@
 .wcell.cap .wbar i {
   background: var(--timeout);
 }
+
+/* — method accordions: section.card wrapping one disclosure; the summary carries the
+     icon, the title and the gist (a closed <details> exposes only its <summary> to
+     inner_text(), so the gate-relevant phrases live there) — */
+.acc {
+  padding: 0;
+}
+.acc summary {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-3) var(--sp-4);
+  font-weight: 700;
+}
+.acc summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: var(--muted);
+}
+.acc:not([open]) summary::after {
+  content: "▸";
+}
+.acc__em {
+  font-size: 1.05rem;
+}
+.acc__note {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--fs-small);
+}
+.acc[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+.acc__body {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+.acc__body > :last-child {
+  margin-bottom: 0;
+}
+
+/* — run-list cards: status emoji + big resolved headline, the system line, fact chips — */
+.rcard__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+}
+.rcard__em {
+  font-size: 1.3rem;
+}
+.rcard__num {
+  font-size: var(--fs-big);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.rcard__lab {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.rcard__sys {
+  margin: 0 0 var(--sp-3);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rcard__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}

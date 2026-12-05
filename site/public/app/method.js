@@ -1,48 +1,65 @@
 // method.js — #/method: the static explanation, seven sections in plain language
-// (each ≤150 words, SPEC step 4): what we measure, how a run works, metric
-// definitions, datasets, comparability rules, the rig (rendered from the
-// generations[] in site.json), and how to add a run (#add-a-run). Deeper reading
-// links to docs/METHODOLOGY.md and docs/DATA_FORMAT.md on main.
+// (each ≤150 words, SPEC step 4), collapsed into icon-headed accordions so the page
+// reads in a few visible words and the depth is one click away. "Add a run" ships
+// open — the exact commands are the actionable part. The gate phrases (hb prep,
+// METHODOLOGY.md, DATA_FORMAT.md, Wilson, resolved/GPU-h, the rig id) live in the
+// summaries or the footer: inner_text() of a closed <details> only sees its
+// <summary>, and tools/smoke.py checks the method page for exactly those strings.
 
-import { node, card, kv } from "./ui.js";
+import { node, kv } from "./ui.js";
 
 const GH = "https://github.com/raphaeldelors-code/harnessbench/blob/main/";
 const docLink = (name) => node("a", { href: `${GH}docs/${name}` }, [name]);
 
+/** One method section: a card holding a single disclosure. The summary carries the
+ *  icon, the title and the gist; the body carries the depth. */
+function accordion(emoji, title, note, body, open = false) {
+  return node("section", { className: "card acc" }, [
+    node("details", { open }, [
+      node("summary", {}, [
+        node("span", { className: "acc__em", text: emoji, "aria-hidden": "true" }),
+        node("span", { className: "acc__title", text: title }),
+        note ? node("span", { className: "acc__note", text: note }) : null,
+      ]),
+      node("div", { className: "acc__body" }, body),
+    ]),
+  ]);
+}
+
 // — the seven sections —
 function whatWeMeasure() {
-  return card("What we measure", null, node("p", {}, [
-    "HarnessBench measures how much the agent harness matters when the model is fixed: the same SWE-bench tasks, run through different harnesses, all pointed at one local model served on one rig. Patches are graded in official SWE-bench eval containers, so a harness cannot mark itself resolved — rewards come only from the grader.",
-    "A second lane (model rounds) tunes the engine and quantization of the served model; the two lanes answer different questions and their numbers are never mixed. This site renders only what the data layer says is comparable, and says why the rest is not.",
-  ]));
+  return accordion("📊", "What we measure", "the two lanes, and why their numbers never mix", [
+    node("p", {}, [
+      "HarnessBench measures how much the agent harness matters when the model is fixed: the same SWE-bench tasks, run through different harnesses, all pointed at one local model served on one rig. Patches are graded in official SWE-bench eval containers, so a harness cannot mark itself resolved — rewards come only from the grader.",
+    ]),
+    node("p", {}, [
+      "A second lane (model rounds) tunes the engine and quantization of the served model; the two lanes answer different questions and their numbers are never mixed. This site renders only what the data layer says is comparable, and says why the rest is not.",
+    ]),
+  ]);
 }
 
 function howARunWorks() {
-  return card(
-    "How a run works",
-    "prep → run → eval → build",
-    node("div", {}, [
-      node("ol", {}, [
-        node("li", {}, [node("code", { text: "hb prep" }), " — clone the instance repos and fetch the base commits."]),
-        node("li", {}, [node("code", { text: "hb run --harness X" }), " — one harness (one leg) over the instance set, inside eval containers, against the served model."]),
-        node("li", {}, [node("code", { text: "hb eval --harness X" }), " — official SWE-bench grading of the leg's predictions."]),
-        node("li", {}, [node("code", { text: "hb build" }), " — fold every run into one generated data file; the site fetches it once."]),
-      ]),
-      node("p", {}, [
-        "A whole comparable experiment is ",
-        node("code", { text: "hb profile run <id>" }),
-        ": every leg in one rig session, so the legs are comparable by construction. ",
-        node("code", { text: "hb report" }),
-        " prints the leaderboard table from ",
-        node("code", { text: "out/" }),
-        ".",
-      ]),
+  return accordion("🔁", "How a run works", "prep, run, eval, build", [
+    node("ol", {}, [
+      node("li", {}, [node("code", { text: "hb prep" }), " — clone the instance repos and fetch the base commits."]),
+      node("li", {}, [node("code", { text: "hb run --harness X" }), " — one harness (one leg) over the instance set, inside eval containers, against the served model."]),
+      node("li", {}, [node("code", { text: "hb eval --harness X" }), " — official SWE-bench grading of the leg's predictions."]),
+      node("li", {}, [node("code", { text: "hb build" }), " — fold every run into one generated data file; the site fetches it once."]),
     ]),
-  );
+    node("p", {}, [
+      "A whole comparable experiment is ",
+      node("code", { text: "hb profile run <id>" }),
+      ": every leg in one rig session, so the legs are comparable by construction. ",
+      node("code", { text: "hb report" }),
+      " prints the leaderboard table from ",
+      node("code", { text: "out/" }),
+      ".",
+    ]),
+  ]);
 }
 
 function metricDefinitions() {
-  return card("Metric definitions", null, kv([
+  return accordion("📏", "Metric definitions", "resolved, wall_s, resolved/GPU-h, tokens, Wilson 95% CI", kv([
     ["resolved", "the official grader passed every test for the instance. Counts are always shown paired with the percentage (x/N = p%)."],
     ["wall_s", "seconds of harness wall time for the instance or leg — including model-swap stalls where recorded."],
     ["resolved/GPU-h", "resolved ÷ (wall_s / 3600): the same solving rate normalized for how long the leg took."],
@@ -53,7 +70,7 @@ function metricDefinitions() {
 }
 
 function datasets() {
-  return card("Datasets", null, node("div", {}, [
+  return accordion("📋", "Datasets", "sb40 today, sb10 legacy — and why they never mix", [
     node("p", {}, [
       node("strong", { text: "sb40" }),
       " — the current set: 40 instances, a deterministic subset of SWE-bench Lite (princeton-nlp/SWE-bench_Lite). The id list lives in ",
@@ -71,11 +88,11 @@ function datasets() {
     node("p", {}, [
       "Comparisons across different instance sets are marked not comparable — the dataset and instance set are dimensions, not decoration.",
     ]),
-  ]));
+  ]);
 }
 
 function comparabilityRules() {
-  return card("Comparability rules", null, node("div", {}, [
+  return accordion("🔗", "Comparability rules", "two numbers are comparable only when every dimension but one matches", [
     node("p", {}, [
       "A number only means something next to a number that differs from it in one way. Every run declares its full experimental position: lane, harness, model, config fingerprint, dataset, instance set, and rig. Two runs may be compared only when every dimension but the varied one is identical — the compare panel on ",
       node("a", { href: "#/results" }, ["#/results"]),
@@ -84,13 +101,13 @@ function comparabilityRules() {
     node("p", {}, [
       "Runs on different rig generations are not comparable. Pre-standard (legacy) runs are historical: listed, badged ⚠️, and never joined to a comparison.",
     ]),
-  ]));
+  ]);
 }
 
 function rigSection(site) {
   const gens = site && site.generations ? site.generations : [];
   if (!gens.length)
-    return card("Rig", null, node("p", { className: "muted", text: "No rig recorded yet — data/hardware.json feeds this section." }));
+    return accordion("🖥", "Rig", "no rig recorded yet", node("p", { className: "muted", text: "No rig recorded yet — data/hardware.json feeds this section." }));
   const block = (g) =>
     node("div", {}, [
       node("p", {}, [
@@ -107,24 +124,33 @@ function rigSection(site) {
         ["Notes", g.description || g.notes],
       ]),
     ]);
-  return card("Rig", "every published number was produced on this hardware", node("div", {}, gens.map(block)));
+  // the rig id stays in the summary: the page must name the hardware without opening anything
+  return accordion("🖥", "Rig", `${gens[0].id} — every published number was produced on this hardware`, gens.map(block));
 }
 
 function addARun() {
-  return card("Add a run", "the exact commands, so a human can populate the site", node("div", {}, [
-    node("pre", { text: ["hb prep", "hb run --harness <leg>", "hb eval --harness <leg>", "hb build"].join("\n") }),
-    node("p", {}, [
-      "Or declare a whole experiment and run every leg in one session: ",
-      node("code", { text: "hb profile run sb40-6way-harness" }),
-      ", then ",
-      node("code", { text: "hb validate && hb build" }),
-      ". ",
-      docLink("METHODOLOGY.md"),
-      " carries the rules; ",
-      docLink("DATA_FORMAT.md"),
-      " every published file.",
-    ]),
-  ]));
+  const el = accordion(
+    "⚡",
+    "Add a run",
+    "hb prep, hb run, hb eval, hb build",
+    [
+      node("pre", { text: ["hb prep", "hb run --harness <leg>", "hb eval --harness <leg>", "hb build"].join("\n") }),
+      node("p", {}, [
+        "Or declare a whole experiment and run every leg in one session: ",
+        node("code", { text: "hb profile run sb40-6way-harness" }),
+        ", then ",
+        node("code", { text: "hb validate && hb build" }),
+        ". ",
+        docLink("METHODOLOGY.md"),
+        " carries the rules; ",
+        docLink("DATA_FORMAT.md"),
+        " every published file.",
+      ]),
+    ],
+    true, // open by default: the exact commands are the actionable part of the page
+  );
+  el.id = "add-a-run";
+  return el;
 }
 
 export function renderMethod(mount, { site }) {
@@ -144,10 +170,8 @@ export function renderMethod(mount, { site }) {
     datasets(),
     comparabilityRules(),
     rigSection(site),
+    addARun(),
   );
-  const add = addARun();
-  add.id = "add-a-run";
-  mount.append(add);
   mount.append(
     node("p", { className: "muted" }, [
       "Deeper reading: ",
