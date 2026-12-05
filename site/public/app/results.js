@@ -107,7 +107,7 @@ function comparePanel(rows, rankOf, selected) {
   if (!sel.length) return null;
   const metric = (label, get) => [label, ...sel.map(get)];
   const metrics = [
-    metric("Rank", (r) => String(rankOf(r.key))),
+    metric("Rank", (r) => String(rankOf.get(r.key))),
     metric("Resolved", (r) => fmtResolved(r.x, r.n)),
     metric("resolved/GPU-h", (r) => fmtNum(r.stats.resolved_per_gpu_h)),
     metric("Wall time", (r) => fmtWall(r.stats.wall_s)),
