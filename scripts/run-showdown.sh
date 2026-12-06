@@ -25,6 +25,7 @@ echo "=== SHOWDOWN_START $(date -u +%FT%TZ) pid=$$ ===" >> "$LOG"
 notify "started (4 arms x sb40, claude-code, effort=high)"
 
 HB_EVAL_PYTHON=/home/rapha/agentswe/.venv/bin/python \
+HB_RUNTIME_DIR=/home/rapha/hb \
 HB_TIMEOUT=2700 \
 HB_MODEL_ARGS="llama-swap managed load/unload; per-leg serving flags in /opt/llama-swap-config/config.yaml; effort pinned high (strata_qwen4: --effort high; 27b-high: template kwargs high; qwen4 llama: template default high; iq3s: native xhigh)" \
   python3 -m bench profile run model-round >> "$LOG" 2>&1
