@@ -1,0 +1,280 @@
+{
+  "standard": "v2",
+  "kind": "model",
+  "id": "m-2026-12-06-model-round-qwen3.8-27b-high",
+  "date": "2026-12-06",
+  "hardware": "bench-rig-01",
+  "schema_version": "hb-modelrun-v2",
+  "title": "Agentic showdown round - sb40 qwen3.8-27b-high x claude-code",
+  "model": {
+    "slug": "qwen3.8-27b-high",
+    "quant": "UD-Q5_K_S dyn31 (llama.cpp, MTP2 drafting, template reasoning_effort=high)",
+    "family": "local"
+  },
+  "engine": "0.1.73-linux-x86_64-cuda-cuda13",
+  "verdict": "INFO",
+  "agentic": {
+    "n_instances": 40,
+    "resolved": 0,
+    "unresolved": 0,
+    "empty": 40,
+    "gpu_hours": 2.0,
+    "resolved_per_gpu_h": 0.0,
+    "per_instance": [
+      {
+        "instance": "astropy__astropy-13453",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "astropy__astropy-14096",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "astropy__astropy-14539",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "django__django-13401",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "django__django-14155",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "django__django-15561",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "matplotlib__matplotlib-14623",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "matplotlib__matplotlib-20859",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "matplotlib__matplotlib-23299",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "mwaskom__seaborn-3069",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pallets__flask-5014",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1142",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1724",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1766",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1921",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-2317",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-5414",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-6028",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pydata__xarray-4094",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pydata__xarray-4356",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pydata__xarray-4629",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-4551",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-4604",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-4661",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-6386",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-8898",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-10051",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-10081",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-5262",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-7521",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-7982",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-11310",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-13328",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-9288",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sphinx-doc__sphinx-10673",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sphinx-doc__sphinx-8551",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sphinx-doc__sphinx-9258",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sympy__sympy-19040",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sympy__sympy-19783",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sympy__sympy-22914",
+        "result": "empty",
+        "credit": null,
+        "patch": false
+      }
+    ]
+  },
+  "profile": "model-round",
+  "workers": 1,
+  "notes": "The model question in the harness lane: same agent, same tasks, reasoning effort pinned high on every arm (iq3s runs its native xhigh), one model swapped per leg. Each leg is written as its own run record and the four records join one cohort on the model axis. Legs run in order; _warmup hard-resets the GPU and cold-starts each model before its first instance. LEG CONTAMINATED - infrastructure failure, not a capability verdict: all 40 instances exited ec=1 after ~180 s of claude-code retries with 0-byte patches. Root cause (llama-swap activity capture): 21,410 of 21,410 /v1/messages requests returned instant HTTP 500 (dur 2-3 ms, 0 tokens) with a Jinja chat-template exception - the Qwen3-style template embedded in this GGUF raises 'System message must be at the beginning' (line 110) against claude-code's agentic message structure; the model never received a single agentic request. The 55 single-turn /v1/chat/completions canaries passed (compliant structure), which is why the warmup gate and smoke D were green; the gap was a missing multi-turn claude-code smoke for this arm. Not VRAM/engine/quality: zero-input 500s at 2-3 ms are template-layer rejections before inference; two 'upstream process exited unexpectedly' events were logged and no kernel OOM-kill recorded, neither explains the mode. Re-run path: patched tolerant --chat-template + multi-turn claude-code smoke validation, then re-run the leg. Winner rests on the three clean legs (0 self-inflicted /v1/messages 500s each); see docs/ROUND-2026-12-06-model-round.md.",
+  "dimensions": {
+    "kind": "model",
+    "harness": "claude-code",
+    "model": "qwen3.8-27b-high",
+    "config_fingerprint": "ebe36cdc6fc5",
+    "dataset": "sb40",
+    "instance_set": "55334c7f9a6f",
+    "rig": "bench-rig-01"
+  },
+  "varied": [],
+  "baseline": null
+}

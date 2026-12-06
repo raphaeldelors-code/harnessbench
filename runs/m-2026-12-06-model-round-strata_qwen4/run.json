@@ -1,0 +1,280 @@
+{
+  "standard": "v2",
+  "kind": "model",
+  "id": "m-2026-12-06-model-round-strata_qwen4",
+  "date": "2026-12-06",
+  "hardware": "bench-rig-01",
+  "schema_version": "hb-modelrun-v2",
+  "title": "Agentic showdown round - sb40 strata_qwen4 x claude-code",
+  "model": {
+    "slug": "strata_qwen4",
+    "quant": "UD-IQ4_XS (Strata native build, MTP on, --effort high pinned)",
+    "family": "local"
+  },
+  "engine": "0.1.73-linux-x86_64-cuda-cuda13",
+  "verdict": "INFO",
+  "agentic": {
+    "n_instances": 40,
+    "resolved": 36,
+    "unresolved": 4,
+    "empty": 0,
+    "gpu_hours": 2.93,
+    "resolved_per_gpu_h": 12.29,
+    "per_instance": [
+      {
+        "instance": "astropy__astropy-13453",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "astropy__astropy-14096",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "astropy__astropy-14539",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "django__django-13401",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "django__django-14155",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "django__django-15561",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "matplotlib__matplotlib-14623",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "matplotlib__matplotlib-20859",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "matplotlib__matplotlib-23299",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "mwaskom__seaborn-3069",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pallets__flask-5014",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1142",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1724",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1766",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-1921",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-2317",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-5414",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "psf__requests-6028",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pydata__xarray-4094",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pydata__xarray-4356",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pydata__xarray-4629",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-4551",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-4604",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-4661",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-6386",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pylint-dev__pylint-8898",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-10051",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-10081",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-5262",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-7521",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "pytest-dev__pytest-7982",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-11310",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-13328",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "scikit-learn__scikit-learn-9288",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "sphinx-doc__sphinx-10673",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "sphinx-doc__sphinx-8551",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "sphinx-doc__sphinx-9258",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "sympy__sympy-19040",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "sympy__sympy-19783",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "sympy__sympy-22914",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      }
+    ]
+  },
+  "profile": "model-round",
+  "workers": 1,
+  "notes": "The model question in the harness lane: same agent, same tasks, reasoning effort pinned high on every arm (iq3s runs its native xhigh), one model swapped per leg. Each leg is written as its own run record and the four records join one cohort on the model axis. Legs run in order; _warmup hard-resets the GPU and cold-starts each model before its first instance. Speed telemetry: claude-code streaming rows carry pps/tps=-1 sentinels, so no measured encode/decode rates are claimed; the claim of this round is quality (resolved, resolved/GPU-h).",
+  "dimensions": {
+    "kind": "model",
+    "harness": "claude-code",
+    "model": "strata_qwen4",
+    "config_fingerprint": "ebe36cdc6fc5",
+    "dataset": "sb40",
+    "instance_set": "55334c7f9a6f",
+    "rig": "bench-rig-01"
+  },
+  "varied": [],
+  "baseline": null
+}

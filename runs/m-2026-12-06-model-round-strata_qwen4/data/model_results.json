@@ -1,0 +1,14 @@
+{
+  "rows": [
+    {
+      "leg": "agent_phase",
+      "tag": "strata_qwen4",
+      "in_tok": 31198285,
+      "out_tok": 347391,
+      "pp": null,
+      "tps": null,
+      "draft": null,
+      "draft_acc": null
+    }
+  ]
+}

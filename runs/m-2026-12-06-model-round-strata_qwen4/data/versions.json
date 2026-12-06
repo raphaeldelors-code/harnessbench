@@ -1,0 +1,35 @@
+{
+  "model": "strata_qwen4",
+  "model_args": "llama-swap managed load/unload; per-leg serving flags in /opt/llama-swap-config/config.yaml; effort pinned high (strata_qwen4: --effort high; 27b-high: template kwargs high; qwen4 llama: template default high; iq3s: native xhigh)",
+  "backend_url": "http://127.0.0.1:8080",
+  "strata_terminal": "?",
+  "engine": "0.1.73-linux-x86_64-cuda-cuda13",
+  "llama_swap": "?",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "hardware": {
+    "cpu": "AMD Ryzen 5 5600G with Radeon Graphics",
+    "cores": "12",
+    "ram_gib": "61",
+    "gpu": "NVIDIA GeForce RTX 3090, 24576 MiB",
+    "pcie_link": "?",
+    "board": "ASRock B550 Phantom Gaming-ITX/ax",
+    "os": "Ubuntu 26.04 LTS"
+  },
+  "dataset": "sb40_new.json",
+  "runner_workers": 1,
+  "per_instance_timeout_s": 2700,
+  "harness": "claude-code",
+  "harness_versions": {
+    "claude-code": "2.1.326",
+    "pi": "1.5.2",
+    "deepseek-harness": "0.2.2-rc.3",
+    "opencode": "2.3.0",
+    "codex": "0.170.0",
+    "qwen-code": "0.28.0",
+    "kimi-code": "2.6.3",
+    "grok": "1.0.89",
+    "openclaw": "2026.6.35",
+    "hermes-agent": "0.23.1"
+  },
+  "recorded_utc": "2026-12-06T08:37:57Z"
+}
