@@ -141,6 +141,37 @@ def _backend_models() -> list[str]:
         return []
 
 
+def _warmup(model: str) -> None:
+    """Hard-reset the GPU, then cold-start `model` through the router.
+
+    A strata cold load (engine spin-up, first-time fetches) can outlast a whole
+    instance timeout, so a leg's budget must start warm. The kill patterns live
+    in a script file, so no pkill can match this caller's own command line. Two
+    attempts; a backend that will not serve refuses the leg outright.
+    """
+    subprocess.run(["sudo", "-n", "bash", "/opt/scripts/bench-transition.sh"],
+                   capture_output=True, text=True)
+    body = json.dumps({
+        "model": model,
+        "messages": [{"role": "user", "content": "ping"}],
+        "max_tokens": 16,
+        "temperature": 0,
+    })
+    for attempt in (1, 2):
+        r = subprocess.run(
+            ["curl", "-s", "-m", "2400", "-H", "content-type: application/json",
+             "-d", body, C.BACKEND_URL + "/v1/chat/completions"],
+            capture_output=True, text=True,
+        )
+        if r.returncode == 0 and '"choices"' in r.stdout:
+            print(f"warmup {model}: served (attempt {attempt})", flush=True)
+            return
+        print(f"warmup {model} attempt {attempt}: rc={r.returncode} "
+              f"{r.stdout[:160]}", flush=True)
+    raise RuntimeError(f"warmup failed for {model!r} — refusing to run a leg "
+                       "on a broken backend")
+
+
 def _run_leg(harness: str, tag: str, label: str, instances: list[str], workers: int) -> list:
     """One leg end to end: containers, official grading, then graded instance records.
 
@@ -257,6 +288,7 @@ def _run_models(profile: dict, instances: list[str], rig: str, workers: int, ove
         model = leg["model"]
         serve(model)
         _check_served(model)
+        _warmup(model)
         print(f"\n=== leg {model} ===", flush=True)
         tag = f"{harness}-{model}"
         attempts = _run_leg(harness, tag, model, instances, workers)

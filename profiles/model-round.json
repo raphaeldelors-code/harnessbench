@@ -11,14 +11,22 @@
   "legs": [
     {
       "model": "strata_iq3s",
-      "quant": "IQ3_S (Strata native build, MTP on)"
+      "quant": "IQ3_S (Strata native build, MTP on, native effort xhigh)"
+    },
+    {
+      "model": "strata_qwen4",
+      "quant": "UD-IQ4_XS (Strata native build, MTP on, --effort high pinned)"
+    },
+    {
+      "model": "qwen3.8-27b-high",
+      "quant": "UD-Q5_K_S dyn31 (llama.cpp, MTP2 drafting, template reasoning_effort=high)"
     },
     {
       "model": "qwen4-35b-a3b-iq4xs",
-      "quant": "UD-IQ4_XS (Unsloth dynamic, MTP2 drafting on)"
+      "quant": "UD-IQ4_XS (llama.cpp, MTP2 drafting, template default effort high)"
     }
   ],
   "reps": 1,
   "workers": 1,
-  "notes": "The model question in the harness lane: same agent, same tasks, same serving flags, one model swapped per leg. Each leg is written as its own run record (a model round's manifest names one model), and the two records join one cohort on the model axis. Swap the legs for the pair you are asking about; the held dimensions stay held."
+  "notes": "The model question in the harness lane: same agent, same tasks, reasoning effort pinned high on every arm (iq3s runs its native xhigh), one model swapped per leg. Each leg is written as its own run record and the four records join one cohort on the model axis. Legs run in order; _warmup hard-resets the GPU and cold-starts each model before its first instance."
 }
