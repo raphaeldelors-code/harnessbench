@@ -149,27 +149,36 @@ def _warmup(model: str) -> None:
     in a script file, so no pkill can match this caller's own command line. Two
     attempts; a backend that will not serve refuses the leg outright.
     """
-    subprocess.run(["sudo", "-n", "bash", "/opt/scripts/bench-transition.sh"],
-                   capture_output=True, text=True)
-    body = json.dumps({
-        "model": model,
-        "messages": [{"role": "user", "content": "ping"}],
-        "max_tokens": 16,
-        "temperature": 0,
-    })
+    subprocess.run(["sudo", "-n", "bash", "/opt/scripts/bench-transition.sh"], capture_output=True, text=True)
+    body = json.dumps(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": "ping"}],
+            "max_tokens": 16,
+            "temperature": 0,
+        }
+    )
     for attempt in (1, 2):
         r = subprocess.run(
-            ["curl", "-s", "-m", "2400", "-H", "content-type: application/json",
-             "-d", body, C.BACKEND_URL + "/v1/chat/completions"],
-            capture_output=True, text=True,
+            [
+                "curl",
+                "-s",
+                "-m",
+                "2400",
+                "-H",
+                "content-type: application/json",
+                "-d",
+                body,
+                C.BACKEND_URL + "/v1/chat/completions",
+            ],
+            capture_output=True,
+            text=True,
         )
         if r.returncode == 0 and '"choices"' in r.stdout:
             print(f"warmup {model}: served (attempt {attempt})", flush=True)
             return
-        print(f"warmup {model} attempt {attempt}: rc={r.returncode} "
-              f"{r.stdout[:160]}", flush=True)
-    raise RuntimeError(f"warmup failed for {model!r} — refusing to run a leg "
-                       "on a broken backend")
+        print(f"warmup {model} attempt {attempt}: rc={r.returncode} {r.stdout[:160]}", flush=True)
+    raise RuntimeError(f"warmup failed for {model!r} — refusing to run a leg on a broken backend")
 
 
 def _run_leg(harness: str, tag: str, label: str, instances: list[str], workers: int) -> list:
