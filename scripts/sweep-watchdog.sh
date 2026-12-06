@@ -6,6 +6,10 @@
 cd /home/rapha/harnessbench/logs 2>/dev/null || exit 0
 MARK=showdown.state
 [ -f "$MARK".reported ] && exit 0
+# Not launched yet (no orchestrator log at all) -> stay silent.
+if [ ! -f "$MARK".done ] && [ ! -f "$MARK".fail ] && ! ls showdown-*.log >/dev/null 2>&1; then
+  exit 0
+fi
 tok=$(cat /home/rapha/monitoring/.kuma_tg_token 2>/dev/null) || exit 0
 
 notify() {

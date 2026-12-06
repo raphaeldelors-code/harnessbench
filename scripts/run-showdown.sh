@@ -30,12 +30,15 @@ HB_MODEL_ARGS="llama-swap managed load/unload; per-leg serving flags in /opt/lla
   python3 -m bench profile run model-round >> "$LOG" 2>&1
 rc=$?
 
-rm -f logs/showdown.pid
 if [ "$rc" -eq 0 ]; then
   touch "$MARK".done
-  notify "DONE rc=0 — records in runs/, publish next"
 else
   touch "$MARK".fail
+fi
+rm -f logs/showdown.pid
+if [ "$rc" -eq 0 ]; then
+  notify "DONE rc=0 — records in runs/, publish next"
+else
   notify "FAIL rc=$rc — see $LOG"
 fi
 echo "=== SHOWDOWN_END rc=$rc $(date -u +%FT%TZ) ===" >> "$LOG"
