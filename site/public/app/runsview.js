@@ -36,6 +36,110 @@ const wallMap = (run, leg) => {
 };
 const baseName = (u) => u.slice(u.lastIndexOf("/") + 1);
 
+// — model-lane rounds (site.model_runs, kind="model"): own card + detail.
+// Merged into the #/runs list so the newest round is visible regardless of lane.
+function modelRoundCard(mr) {
+  const ag = mr.agentic || {};
+  const x = ag.resolved || 0;
+  const n = ag.n_instances || 0;
+  const emoji = !n ? "📭" : x === n ? "🏆" : x > 0 ? "✅" : "❌";
+  const status = !n ? "no instances recorded" : `resolved — ${fmtResolved(x, n)}`;
+  const dims = mr.dimensions || {};
+  const rig = dims.rig || mr.hardware;
+  const perf = ag.perf || {};
+  const facts = [
+    ag.gpu_hours != null ? `⏱ ${fmtNum(ag.gpu_hours, 2)} GPU-h` : null,
+    ag.resolved_per_gpu_h != null ? `⚡ ${fmtNum(ag.resolved_per_gpu_h, 2)} resolved/GPU-h` : null,
+    perf.cache_pct != null ? `🎯 ${fmtNum(perf.cache_pct, 1)}% cache` : null,
+  ].filter(Boolean);
+  return card(mr.title || mr.id, mr.date || null, node("div", { className: "rcard" }, [
+    node("p", { className: "rcard__head" }, [
+      node("span", { className: "rcard__em", text: emoji, role: "img", "aria-label": status, title: status }),
+      node("span", { className: "rcard__num", text: fmtResolved(x, n) }),
+      node("span", { className: "rcard__lab", text: "resolved" }),
+    ]),
+    node("p", { className: "rcard__sys", text: mr.model?.slug || mr.id }),
+    node("div", { className: "rcard__chips" }, [
+      chip("🧪", "model lane", "model-lane round — one model x one harness, not a head-to-head cohort"),
+      dims.dataset ? chip("📋", dims.dataset, "dataset — the instance source this run used") : null,
+      rig ? chip("🖥", rig, "rig — the hardware every number on this card came from") : null,
+      dims.harness ? chip("🤖", dims.harness, "harness — the agent that ran the tasks") : null,
+    ]),
+    facts.length ? node("p", { className: "muted fineprint", text: facts.join(" · ") }) : null,
+    node("a", { className: "btn", href: `#/runs/${encodeURIComponent(mr.id)}` }, ["Open run detail"]),
+  ]));
+}
+
+function modelDetail(mount, mr) {
+  const ag = mr.agentic || {};
+  const dims = mr.dimensions || {};
+  const perf = ag.perf || {};
+  mount.append(
+    node("header", { className: "view-head" }, [
+      node("h1", { text: mr.title || mr.id }),
+      node("p", {
+        className: "view-sub",
+        text: [mr.date, mr.model?.quant, `verdict ${mr.verdict || "?"}`].filter(Boolean).join(" · "),
+      }),
+    ]),
+  );
+  const stat = (emoji, num, lab, title) =>
+    node("div", { className: "rstat", title }, [
+      node("span", { className: "rstat__em", text: emoji, "aria-hidden": "true" }),
+      node("span", { className: "rstat__num", text: num }),
+      node("span", { className: "rstat__lab", text: lab }),
+    ]);
+  mount.append(
+    node("section", { className: "rband", "aria-label": "Headline numbers" }, [
+      stat("✅", fmtResolved(ag.resolved || 0, ag.n_instances || 0), "resolved", "instances the agent solved outright"),
+      stat("⏱", ag.gpu_hours != null ? `${fmtNum(ag.gpu_hours, 2)} h` : "–", "GPU-hours", "sum of per-trial GPU time"),
+      stat("⚡", ag.resolved_per_gpu_h != null ? fmtNum(ag.resolved_per_gpu_h, 2) : "–", "resolved/GPU-h", "efficiency — resolved per GPU-hour"),
+      perf.cache_pct != null
+        ? stat("🎯", `${fmtNum(perf.cache_pct, 1)}%`, "cache hit", "share of input tokens served from KV cache")
+        : null,
+    ]),
+  );
+  mount.append(
+    card("Manifest", mr.id, kv([
+      ["model", mr.model?.slug || mr.id],
+      ["quant", mr.model?.quant || null],
+      ["harness", dims.harness || null],
+      ["dataset", dims.dataset || null],
+      ["rig", dims.rig || mr.hardware || null],
+      ["config fingerprint", dims.config_fingerprint || null],
+      ["instance set", dims.instance_set || null],
+      ["standard", mr.standard || null],
+      ["baseline", mr.baseline || null],
+    ])),
+  );
+  mount.append(
+    card("Tokens & limits", null, kv([
+      ["input tokens", perf.in_tokens != null ? fmtInt(perf.in_tokens) : null],
+      ["output tokens", perf.out_tokens != null ? fmtInt(perf.out_tokens) : null],
+      ["errored trials", perf.errors != null ? fmtInt(perf.errors) : null],
+      ["phase wall", perf.phase_wall_s != null ? fmtWall(perf.phase_wall_s) : null],
+    ])),
+  );
+  if (mr.notes) mount.append(card("Notes", null, node("p", { text: mr.notes })));
+  const pi = ag.per_instance || [];
+  if (pi.length) {
+    mount.append(
+      card(`Per-instance (${pi.length})`, null,
+        table(["instance", "result", "credit"], pi.map((p) => [p.instance, p.result, p.credit != null ? fmtNum(p.credit, 2) : null]))),
+    );
+  }
+  mount.append(
+    node("p", { className: "muted fineprint" }, [
+      "Evidence: ",
+      node("a", {
+        href: `https://github.com/raphaeldelors-code/harnessbench/tree/main/runs/${encodeURIComponent(mr.id)}`,
+        text: `runs/${mr.id} on main`,
+      }),
+    ]),
+  );
+  mount.append(node("p", {}, [node("a", { href: "#/runs", text: "← Back to all runs" })]));
+}
+
 // — #/runs list: one card per run, newest first —
 function runCard(run, generated) {
   const legs = legsOf(run);
@@ -340,7 +444,11 @@ function detail(mount, site, id, params) {
 }
 
 export function renderRuns(mount, { site, id, params }) {
-  if (id) return detail(mount, site, id, params);
+  if (id) {
+    const mr = (site.model_runs || []).find((m) => m.id === id);
+    if (mr) return modelDetail(mount, mr);
+    return detail(mount, site, id, params);
+  }
   mount.append(
     node("header", { className: "view-head" }, [
       node("h1", { text: "Runs" }),
@@ -352,11 +460,11 @@ export function renderRuns(mount, { site, id, params }) {
   );
   const list = node("div", { id: "runlist" });
   mount.append(list);
-  const runs = site.runs || [];
+  const runs = [...(site.runs || []), ...(site.model_runs || [])];
   if (!runs.length) {
     list.append(noRuns());
     return;
   }
   const sorted = [...runs].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-  for (const r of sorted) list.append(runCard(r, site.generated));
+  for (const r of sorted) list.append(r.kind === "model" ? modelRoundCard(r) : runCard(r, site.generated));
 }
