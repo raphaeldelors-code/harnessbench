@@ -1,0 +1,174 @@
+{
+ "standard": "v2",
+ "kind": "model",
+ "id": "m-2026-12-07-harbor-tb21-qwen4-35b-a3b-iq4xs",
+ "date": "2026-12-07",
+ "hardware": "bench-rig-01",
+ "schema_version": "hb-modelrun-v2",
+ "title": "Harbor terminal-bench round - tb21-code-debug qwen4-35b-a3b-iq4xs x claude-code",
+ "model": {
+  "slug": "qwen4-35b-a3b-iq4xs",
+  "quant": "UD-IQ4_XS (llama.cpp, MTP2 drafting, template default effort high)",
+  "family": "local"
+ },
+ "engine": "0.1.73-linux-x86_64-cuda-cuda13",
+ "verdict": "INFO",
+ "agentic": {
+  "n_instances": 20,
+  "resolved": 11,
+  "unresolved": 9,
+  "empty": 0,
+  "gpu_hours": 8.7,
+  "resolved_per_gpu_h": 1.26,
+  "perf": {
+   "requests": null,
+   "in_tokens": 40881944,
+   "out_tokens": 1745977,
+   "encode_avg": null,
+   "encode_med": null,
+   "decode_avg": null,
+   "decode_med": null,
+   "cache_pct": 96.21,
+   "mtp_acc_pct": null,
+   "max_out": null,
+   "errors": 12,
+   "phase_wall_s": 31317.7
+  },
+  "per_instance": [
+   {
+    "instance": "build-cython-ext__pBKoe97",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "build-pov-ray__vGMANCy",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "cancel-async-tasks__TrYbusU",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "circuit-fibsqrt__2LEe5CR",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "cobol-modernization__3KwsTsd",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "fix-ocaml-gc__Rv2bVri",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "gpt2-codegolf__TChYMUc",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "kv-store-grpc__HJGuVLX",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "make-doom-for-mips__ZnF9yyZ",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "make-mips-interpreter__drqrq3u",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "merge-diff-arc-agi-task__ymE5Kkt",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "overfull-hbox__ML8aWU6",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "path-tracing__tUVtc3R",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "pypi-server__pUEZoD7",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "regex-chess__USmpZTw",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "schemelike-metacircular-eval__qDinVGu",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "sqlite-db-truncate__mxTbeyu",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "torch-pipeline-parallelism__fy33SGF",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "torch-tensor-parallelism__9aM6e7m",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "write-compressor__dEDW7bb",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   }
+  ]
+ },
+ "profile": "harbor-round",
+ "workers": 1,
+ "dimensions": {
+  "kind": "model",
+  "harness": "claude-code",
+  "model": "qwen4-35b-a3b-iq4xs",
+  "config_fingerprint": "ebe36cdc6fc5",
+  "dataset": "tb21-code-debug",
+  "instance_set": "701b7e3f5cb9",
+  "rig": "bench-rig-01"
+ },
+ "varied": [],
+ "baseline": null,
+ "notes": "Harbor 0.28.0 round, run out-of-band in harbor's own venv and ingested as a manual capture (the no-harbor-dependency rule in docs/HARBOR_EVAL.md is unaffected). claude-code agent adapter on the 20 sampled tasks of NovitaAI/tb21-code-debug (Terminal-Bench 2.1 code-debug subset), dockerized per-task environments, reasoning effort high, CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000, --timeout-multiplier 2, workers=1, served by llama-swap v279 on bench-rig-01 (production entry qwen4-35b-a3b-iq4xs; same serving fingerprint ebe36cdc6fc5 as the 2026-12-06 model-round leg of the same model). Two-segment run: started 2026-12-06 19:45 rig-local, paused by an infrastructure stand-down, resumed 2026-12-07 08:33-11:11 rig-local via harbor job resume; gpu_hours = sum of the 20 per-trial durations (31317.7 s), stand-down gaps excluded. 12 trials hit operating limits (6 OutputTokenExceededError, 6 AgentTimeoutError) but 4 of those still resolved (schemelike-metacircular-eval via OTE; pypi-server, torch-pipeline-parallelism, kv-store-grpc via timeout), so the failure ledger is 8 limit-driven + 1 clean (build-pov-ray). The pypi trial's name is truncated by harbor itself ('pypi-s...ZoD7'); canonical task terminal-bench/pypi-server, reward 1.0. encode/decode tok/s and request counts were not captured for this round (llama-swap buffers client SSE; no activity-dump attribution) - the perf block carries token totals, cache share, error count and phase wall only; nulls are honest. instance_set = sha256-12 of the 20 sorted trial names. Mid-range reward spread (0.55) makes this dataset a usable, unsaturated bench at this operating point (contrast: sb40 ~87% saturated in the 2026-12-06 round). Task family is Terminal-Bench, NOT SWE-bench - scores are not comparable to sb40 rows."
+}

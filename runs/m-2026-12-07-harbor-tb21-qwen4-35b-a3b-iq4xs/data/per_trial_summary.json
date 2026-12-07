@@ -1,0 +1,186 @@
+{
+ "source": "harbor job 2026-12-06__19-45-25 on bench-rig-01 (per-trial result.json + job-level result.json reward/exception stats)",
+ "total_phase_wall_s": 31317.7,
+ "rows": [
+  {
+   "trial_name": "build-cython-ext__pBKoe97",
+   "task_name": "terminal-bench/build-cython-ext",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 785.3,
+   "started_at": "2026-12-07T08:33:01.617884Z",
+   "finished_at": "2026-12-07T08:46:06.952348Z"
+  },
+  {
+   "trial_name": "build-pov-ray__vGMANCy",
+   "task_name": "terminal-bench/build-pov-ray",
+   "reward": 0.0,
+   "exception": null,
+   "duration_s": 504.4,
+   "started_at": "2026-12-07T00:25:19.074174Z",
+   "finished_at": "2026-12-07T00:33:43.522735Z"
+  },
+  {
+   "trial_name": "cancel-async-tasks__TrYbusU",
+   "task_name": "terminal-bench/cancel-async-tasks",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 232.4,
+   "started_at": "2026-12-07T10:07:29.069056Z",
+   "finished_at": "2026-12-07T10:11:21.436925Z"
+  },
+  {
+   "trial_name": "circuit-fibsqrt__2LEe5CR",
+   "task_name": "terminal-bench/circuit-fibsqrt",
+   "reward": 0.0,
+   "exception": "OutputTokenExceededError",
+   "duration_s": 1645.7,
+   "started_at": "2026-12-06T23:53:08.184187Z",
+   "finished_at": "2026-12-07T00:20:33.854005Z"
+  },
+  {
+   "trial_name": "cobol-modernization__3KwsTsd",
+   "task_name": "terminal-bench/cobol-modernization",
+   "reward": 0.0,
+   "exception": "AgentTimeoutError",
+   "duration_s": 1877.4,
+   "started_at": "2026-12-07T00:33:43.606163Z",
+   "finished_at": "2026-12-07T01:05:00.967180Z"
+  },
+  {
+   "trial_name": "fix-ocaml-gc__Rv2bVri",
+   "task_name": "terminal-bench/fix-ocaml-gc",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 2231.5,
+   "started_at": "2026-12-07T08:46:06.980039Z",
+   "finished_at": "2026-12-07T09:23:18.520121Z"
+  },
+  {
+   "trial_name": "gpt2-codegolf__TChYMUc",
+   "task_name": "terminal-bench/gpt2-codegolf",
+   "reward": 0.0,
+   "exception": "OutputTokenExceededError",
+   "duration_s": 1747.8,
+   "started_at": "2026-12-07T07:48:52.341894Z",
+   "finished_at": "2026-12-07T08:18:00.154161Z"
+  },
+  {
+   "trial_name": "kv-store-grpc__HJGuVLX",
+   "task_name": "terminal-bench/kv-store-grpc",
+   "reward": 1.0,
+   "exception": "AgentTimeoutError",
+   "duration_s": 1881.0,
+   "started_at": "2026-12-06T20:25:03.778480Z",
+   "finished_at": "2026-12-06T20:56:24.732954Z"
+  },
+  {
+   "trial_name": "make-doom-for-mips__ZnF9yyZ",
+   "task_name": "terminal-bench/make-doom-for-mips",
+   "reward": 0.0,
+   "exception": "OutputTokenExceededError",
+   "duration_s": 901.2,
+   "started_at": "2026-12-07T08:18:00.370500Z",
+   "finished_at": "2026-12-07T08:33:01.557569Z"
+  },
+  {
+   "trial_name": "make-mips-interpreter__drqrq3u",
+   "task_name": "terminal-bench/make-mips-interpreter",
+   "reward": 0.0,
+   "exception": "OutputTokenExceededError",
+   "duration_s": 1079.6,
+   "started_at": "2026-12-07T09:43:38.068458Z",
+   "finished_at": "2026-12-07T10:01:37.702570Z"
+  },
+  {
+   "trial_name": "merge-diff-arc-agi-task__ymE5Kkt",
+   "task_name": "terminal-bench/merge-diff-arc-agi-task",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 285.1,
+   "started_at": "2026-12-07T00:20:33.986093Z",
+   "finished_at": "2026-12-07T00:25:19.051673Z"
+  },
+  {
+   "trial_name": "overfull-hbox__ML8aWU6",
+   "task_name": "terminal-bench/overfull-hbox",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 1219.4,
+   "started_at": "2026-12-07T09:23:18.638119Z",
+   "finished_at": "2026-12-07T09:43:38.044252Z"
+  },
+  {
+   "trial_name": "path-tracing__tUVtc3R",
+   "task_name": "terminal-bench/path-tracing",
+   "reward": 0.0,
+   "exception": "AgentTimeoutError",
+   "duration_s": 3685.8,
+   "started_at": "2026-12-06T22:51:42.289554Z",
+   "finished_at": "2026-12-06T23:53:08.102593Z"
+  },
+  {
+   "trial_name": "pypi-server__pUEZoD7",
+   "task_name": "terminal-bench/pypi-server",
+   "reward": 1.0,
+   "exception": "AgentTimeoutError",
+   "duration_s": 1889.0,
+   "started_at": "2026-12-06T20:56:24.743000Z",
+   "finished_at": "2026-12-06T21:27:53.742343Z"
+  },
+  {
+   "trial_name": "regex-chess__USmpZTw",
+   "task_name": "terminal-bench/regex-chess",
+   "reward": 0.0,
+   "exception": "OutputTokenExceededError",
+   "duration_s": 3078.6,
+   "started_at": "2026-12-06T22:00:23.488613Z",
+   "finished_at": "2026-12-06T22:51:42.063040Z"
+  },
+  {
+   "trial_name": "schemelike-metacircular-eval__qDinVGu",
+   "task_name": "terminal-bench/schemelike-metacircular-eval",
+   "reward": 1.0,
+   "exception": "OutputTokenExceededError",
+   "duration_s": 3114.4,
+   "started_at": "2026-12-06T19:33:09.077639Z",
+   "finished_at": "2026-12-06T20:25:03.516465Z"
+  },
+  {
+   "trial_name": "sqlite-db-truncate__mxTbeyu",
+   "task_name": "terminal-bench/sqlite-db-truncate",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 351.3,
+   "started_at": "2026-12-07T10:01:37.781006Z",
+   "finished_at": "2026-12-07T10:07:29.046616Z"
+  },
+  {
+   "trial_name": "torch-pipeline-parallelism__fy33SGF",
+   "task_name": "terminal-bench/torch-pipeline-parallelism",
+   "reward": 1.0,
+   "exception": "AgentTimeoutError",
+   "duration_s": 1949.7,
+   "started_at": "2026-12-06T21:27:53.753047Z",
+   "finished_at": "2026-12-06T22:00:23.464699Z"
+  },
+  {
+   "trial_name": "torch-tensor-parallelism__9aM6e7m",
+   "task_name": "terminal-bench/torch-tensor-parallelism",
+   "reward": 1.0,
+   "exception": null,
+   "duration_s": 975.7,
+   "started_at": "2026-12-06T19:16:53.320105Z",
+   "finished_at": "2026-12-06T19:33:09.029681Z"
+  },
+  {
+   "trial_name": "write-compressor__dEDW7bb",
+   "task_name": "terminal-bench/write-compressor",
+   "reward": 0.0,
+   "exception": "AgentTimeoutError",
+   "duration_s": 1882.4,
+   "started_at": "2026-12-06T18:45:30.814203Z",
+   "finished_at": "2026-12-06T19:16:53.181646Z"
+  }
+ ]
+}

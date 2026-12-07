@@ -1,0 +1,78 @@
+{
+ "schema_version": 1,
+ "id": "5905c133-dae7-4c9c-b8da-0c3152dd4c5e",
+ "started_at": "2026-12-06T19:45:30.781430",
+ "updated_at": "2026-12-07T11:11:21.446901",
+ "finished_at": "2026-12-07T11:11:21.446901",
+ "n_total_trials": 20,
+ "stats": {
+  "n_completed_trials": 20,
+  "n_errored_trials": 12,
+  "n_running_trials": 0,
+  "n_pending_trials": 0,
+  "n_cancelled_trials": 0,
+  "n_retries": 0,
+  "evals": {
+   "claude-code__qwen4-35b-a3b-iq4xs__NovitaAI/tb21-code-debug": {
+    "n_trials": 20,
+    "n_errors": 12,
+    "metrics": [
+     {
+      "mean": 0.55
+     }
+    ],
+    "pass_at_k": {},
+    "reward_stats": {
+     "reward": {
+      "0.0": [
+       "regex-chess__USmpZTw",
+       "circuit-fibsqrt__2LEe5CR",
+       "cobol-modernization__3KwsTsd",
+       "write-compressor__dEDW7bb",
+       "build-pov-ray__vGMANCy",
+       "path-tracing__tUVtc3R",
+       "gpt2-codegolf__TChYMUc",
+       "make-doom-for-mips__ZnF9yyZ",
+       "make-mips-interpreter__drqrq3u"
+      ],
+      "1.0": [
+       "torch-tensor-parallelism__9aM6e7m",
+       "pypi-server__pUEZoD7",
+       "torch-pipeline-parallelism__fy33SGF",
+       "merge-diff-arc-agi-task__ymE5Kkt",
+       "schemelike-metacircular-eval__qDinVGu",
+       "kv-store-grpc__HJGuVLX",
+       "build-cython-ext__pBKoe97",
+       "fix-ocaml-gc__Rv2bVri",
+       "overfull-hbox__ML8aWU6",
+       "sqlite-db-truncate__mxTbeyu",
+       "cancel-async-tasks__TrYbusU"
+      ]
+     }
+    },
+    "exception_stats": {
+     "OutputTokenExceededError": [
+      "regex-chess__USmpZTw",
+      "circuit-fibsqrt__2LEe5CR",
+      "schemelike-metacircular-eval__qDinVGu",
+      "gpt2-codegolf__TChYMUc",
+      "make-doom-for-mips__ZnF9yyZ",
+      "make-mips-interpreter__drqrq3u"
+     ],
+     "AgentTimeoutError": [
+      "cobol-modernization__3KwsTsd",
+      "pypi-server__pUEZoD7",
+      "write-compressor__dEDW7bb",
+      "torch-pipeline-parallelism__fy33SGF",
+      "path-tracing__tUVtc3R",
+      "kv-store-grpc__HJGuVLX"
+     ]
+    }
+   }
+  },
+  "n_input_tokens": 40881944,
+  "n_cache_tokens": 39332727,
+  "n_output_tokens": 1745977,
+  "cost_usd": null
+ }
+}

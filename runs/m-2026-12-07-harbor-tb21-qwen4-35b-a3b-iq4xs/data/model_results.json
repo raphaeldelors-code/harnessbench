@@ -1,0 +1,14 @@
+{
+ "rows": [
+  {
+   "leg": "agent_phase",
+   "tag": "qwen4-35b-a3b-iq4xs",
+   "in_tok": 40881944,
+   "out_tok": 1745977,
+   "pp": null,
+   "tps": null,
+   "draft": null,
+   "draft_acc": null
+  }
+ ]
+}
