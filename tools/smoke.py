@@ -124,10 +124,13 @@ def site_picks() -> dict:
             wall_run = run
             break
     multi = next((r for r in runs if len(legs_of(r)) > 1), None)
+    model_runs = site.get("model_runs") or []
     return {
         "runs": runs,
+        "model_runs": model_runs,
         "generations": site.get("generations") or [],
         "detail_run": runs[0] if runs else None,
+        "model_detail": model_runs[0] if model_runs else None,
         "wall_run": wall_run,
         "multi_leg_run": multi,
     }
@@ -200,12 +203,31 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
     go(page, "#/runs")
     if page.query_selector("#runlist") is None:
         errors.append(f"{where}: #runlist container missing")
-    if not picks["runs"]:
+    if not picks["runs"] and not picks["model_runs"]:
         check_empty(page, label, errors, "#runlist")
         return
     cards = page.query_selector_all("#runlist .card")
-    if len(cards) != len(picks["runs"]):
-        errors.append(f"{where}: expected one card per run, found {len(cards)}")
+    expected_cards = len(picks["runs"]) + len(picks["model_runs"])
+    if len(cards) != expected_cards:
+        errors.append(
+            f"{where}: expected one card per run (harness + model lanes), "
+            f"found {len(cards)} of {expected_cards}"
+        )
+    # model-lane drill-down: the first model round's detail renders its story
+    mdr = picks["model_detail"]
+    if mdr is not None:
+        go(page, f"#/runs/{mdr['id']}")
+        mtext = text_of(page, "#view")
+        mtitle = mdr.get("title") or mdr["id"]
+        if mtitle not in mtext:
+            errors.append(f"{where}/{mdr['id']}: model detail does not show the round title")
+        if page.query_selector("#view .rband") is None:
+            errors.append(f"{where}/{mdr['id']}: model detail has no headline stat band")
+        if "Manifest" not in mtext:
+            errors.append(f"{where}/{mdr['id']}: model detail has no Manifest card")
+        href_part = f"tree/main/runs/{mdr['id']}"
+        if page.query_selector(f'#view a[href*="{href_part}"]') is None:
+            errors.append(f"{where}/{mdr['id']}: model detail does not link the run's evidence")
     # drill-down: the first run's detail answers the seven questions and links its evidence
     run = picks["detail_run"]
     go(page, f"#/runs/{run['id']}")
