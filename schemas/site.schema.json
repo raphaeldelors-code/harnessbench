@@ -121,6 +121,10 @@
           "kind": {"const": "model"},
           "standard": {"enum": ["legacy", "v2"]},
           "dimensions": {"$ref": "#/definitions/dimensions"},
+          "bench_kind": {
+            "enum": ["fast-perf", "intelligence"],
+            "description": "Derived by build.py, never stored in run.json: ctx-sweep rounds are fast-perf (router-metric throughput across context depths); every other model round is an intelligence-lane measurement. Mirrors benchKind() in app/throughput.js."
+          },
           "varied": {"type": ["array", "null"], "items": {"enum": ["harness", "model", "config_fingerprint", "dataset"]}},
           "baseline": {"type": ["string", "null"]},
           "profile": {"type": "string"},

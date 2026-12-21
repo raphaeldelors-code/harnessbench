@@ -198,6 +198,7 @@ def model_run(run_dir: Path, manifest: dict) -> dict | None:
         leg = row.get("leg") or ""
         if not is_warm(leg) and leg not in legs:
             legs.append(leg)
+    dims = manifest.get("dimensions") or {}
     entry = {
         "id": run_dir.name,
         "kind": "model",
@@ -209,6 +210,7 @@ def model_run(run_dir: Path, manifest: dict) -> dict | None:
         "hardware": manifest.get("hardware", "bench-rig-01"),
         "standard": standard_of(manifest),
         "dimensions": manifest.get("dimensions"),
+        "bench_kind": "fast-perf" if dims.get("dataset") == "ctx-sweep" else "intelligence",
         "varied": manifest.get("varied"),
         "baseline": manifest.get("baseline"),
         "notes": manifest.get("notes", ""),
