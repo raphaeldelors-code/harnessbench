@@ -1,0 +1,44 @@
+{
+  "rows": [
+    {
+      "leg": "empty",
+      "tag": "empty",
+      "in_tok": 281,
+      "out_tok": 32,
+      "pp": 174.2,
+      "tps": 33.0,
+      "draft": 23,
+      "draft_acc": 21
+    },
+    {
+      "leg": "30pct",
+      "tag": "30pct",
+      "in_tok": 35009,
+      "out_tok": 32,
+      "pp": 2509.3,
+      "tps": 47.7,
+      "draft": 23,
+      "draft_acc": 19
+    },
+    {
+      "leg": "55pct",
+      "tag": "55pct",
+      "in_tok": 46627,
+      "out_tok": 32,
+      "pp": 2514.7,
+      "tps": 64.7,
+      "draft": 27,
+      "draft_acc": 19
+    },
+    {
+      "leg": "80pct",
+      "tag": "80pct",
+      "in_tok": 52444,
+      "out_tok": 32,
+      "pp": 2466.4,
+      "tps": 74.7,
+      "draft": 24,
+      "draft_acc": 19
+    }
+  ]
+}
