@@ -1,7 +1,7 @@
 // state.js — the URL hash is the only UI state: every view is deep-linkable and shareable.
 // Grammar: #/<view>[/<id>][?key=value&key=value…]; param values are comma-separated lists.
 
-export const VIEWS = ["results", "runs", "method"];
+export const VIEWS = ["results", "throughput", "runs", "method"];
 
 /** Parse a hash string into {view, id, params}. Unknown views fall back to results. */
 export function parseHash(hash = location.hash) {

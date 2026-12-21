@@ -31,7 +31,7 @@ SITE = ROOT / "site" / "public"
 DATA = SITE / "data" / "site.json"
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 
-VIEWS = ["results", "runs", "method"]
+VIEWS = ["results", "throughput", "runs", "method"]
 
 # Canvases are built dynamically (no ids), so each view registers the canvases it can render
 # by the aria-label prefix they must carry. Keep in sync with charts.js callers:
@@ -40,6 +40,7 @@ VIEWS = ["results", "runs", "method"]
 # these prefixes, carries an aria-label, and contains pixels.
 CANVASES = {
     "results": ["Wall time per task"],
+    "throughput": ["Prefill speed", "Decode speed"],
     "runs": ["Wall time per instance"],
     "method": [],
 }
@@ -270,6 +271,28 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
         errors.append(f"{where}: unknown run id does not render the honest not-found card")
 
 
+def check_throughput(page, label: str, errors: list[str], picks: dict) -> None:
+    """The fast-perf landing: prefill/decode curves with a DOM legend naming every measured
+    model, or an honest empty state. This is the view that makes the ctx-depth data visible,
+    so the assertion is that the legend actually names the models (DESIGN_RULES #9: the exact
+    numbers live in each round's detail table, never read off a pixel)."""
+    where = f"{label}/throughput"
+    model_runs = picks.get("model_runs") or []
+    speed_runs = [
+        mr for mr in model_runs if (mr.get("dimensions") or {}).get("dataset") == "ctx-sweep"
+    ]
+    if not speed_runs:
+        return  # no fast-perf data; the empty landing is handled by check_canvases
+    legend = page.query_selector(".chart-legend")
+    if legend is None:
+        errors.append(f"{where}: speed data present but no .chart-legend rendered")
+        return
+    text = legend.inner_text()
+    slug = (speed_runs[0].get("model") or {}).get("slug")
+    if slug and slug not in text:
+        errors.append(f"{where}: legend does not name the measured model {slug!r}")
+
+
 def check_method(page, label: str, errors: list[str], picks: dict) -> None:
     where = f"{label}/method"
     go(page, "#/method")
@@ -315,6 +338,7 @@ def check_page(page, label: str) -> list[str]:
     picks = site_picks()
     checks = {
         "results": lambda: check_results(page, label, errors, picks),
+        "throughput": lambda: check_throughput(page, label, errors, picks),
         "runs": lambda: check_runs(page, label, errors, picks),
         "method": lambda: check_method(page, label, errors, picks),
     }

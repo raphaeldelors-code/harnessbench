@@ -8,8 +8,9 @@ import { node, card } from "./ui.js";
 import { renderResults } from "./results.js";
 import { renderRuns } from "./runsview.js";
 import { renderMethod } from "./method.js";
+import { renderThroughput } from "./throughput.js";
 
-const VIEWS = { results: renderResults, runs: renderRuns, method: renderMethod };
+const VIEWS = { results: renderResults, throughput: renderThroughput, runs: renderRuns, method: renderMethod };
 
 let site = null;
 let lastKey = "";
