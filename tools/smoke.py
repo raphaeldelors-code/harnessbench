@@ -278,9 +278,7 @@ def check_throughput(page, label: str, errors: list[str], picks: dict) -> None:
     numbers live in each round's detail table, never read off a pixel)."""
     where = f"{label}/throughput"
     model_runs = picks.get("model_runs") or []
-    speed_runs = [
-        mr for mr in model_runs if (mr.get("dimensions") or {}).get("dataset") == "ctx-sweep"
-    ]
+    speed_runs = [mr for mr in model_runs if (mr.get("dimensions") or {}).get("dataset") == "ctx-sweep"]
     if not speed_runs:
         return  # no fast-perf data; the empty landing is handled by check_canvases
     legend = page.query_selector(".chart-legend")
