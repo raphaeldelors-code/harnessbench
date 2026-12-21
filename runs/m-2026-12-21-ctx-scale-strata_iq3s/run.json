@@ -18,8 +18,8 @@
     "kind": "model",
     "harness": "none",
     "model": "strata_iq3s",
-    "config_fingerprint": null,
-    "dataset": null,
+    "config_fingerprint": "e528294c59db",
+    "dataset": "ctx-sweep",
     "instance_set": "none",
     "rig": "bench-rig-01"
   },

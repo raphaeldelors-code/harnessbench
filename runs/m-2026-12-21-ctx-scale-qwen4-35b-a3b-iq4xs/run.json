@@ -18,8 +18,8 @@
     "kind": "model",
     "harness": "none",
     "model": "qwen4-35b-a3b-iq4xs",
-    "config_fingerprint": null,
-    "dataset": null,
+    "config_fingerprint": "ece3b06499f9",
+    "dataset": "ctx-sweep",
     "instance_set": "none",
     "rig": "bench-rig-01"
   },

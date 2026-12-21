@@ -18,8 +18,8 @@
     "kind": "model",
     "harness": "none",
     "model": "muse-glimmer-30b",
-    "config_fingerprint": null,
-    "dataset": null,
+    "config_fingerprint": "78cbeee834d7",
+    "dataset": "ctx-sweep",
     "instance_set": "none",
     "rig": "bench-rig-01"
   },
