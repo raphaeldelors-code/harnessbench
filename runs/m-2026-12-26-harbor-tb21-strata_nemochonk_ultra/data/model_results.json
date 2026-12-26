@@ -1,0 +1,14 @@
+{
+ "rows": [
+  {
+   "leg": "agent_phase",
+   "tag": "strata_nemochonk_ultra",
+   "in_tok": 30850242,
+   "out_tok": 675164,
+   "pp": null,
+   "tps": null,
+   "draft": null,
+   "draft_acc": null
+  }
+ ]
+}

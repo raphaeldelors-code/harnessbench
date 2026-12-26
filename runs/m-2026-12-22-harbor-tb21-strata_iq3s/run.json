@@ -1,0 +1,174 @@
+{
+ "standard": "v2",
+ "kind": "model",
+ "id": "m-2026-12-22-harbor-tb21-strata_iq3s",
+ "date": "2026-12-22",
+ "hardware": "bench-rig-01",
+ "schema_version": "hb-modelrun-v2",
+ "title": "Harbor terminal-bench round - tb21-code-debug strata_iq3s x claude-code",
+ "model": {
+  "slug": "strata_iq3s",
+  "quant": "IQ3_S (strata, reasoning effort high)",
+  "family": "local"
+ },
+ "engine": "0.1.73-linux-x86_64-cuda-cuda13",
+ "verdict": "INFO",
+ "agentic": {
+  "n_instances": 20,
+  "resolved": 15,
+  "unresolved": 5,
+  "empty": 0,
+  "gpu_hours": 8.56,
+  "resolved_per_gpu_h": 1.75,
+  "perf": {
+   "requests": null,
+   "in_tokens": 24374655,
+   "out_tokens": 930754,
+   "encode_avg": null,
+   "encode_med": null,
+   "decode_avg": null,
+   "decode_med": null,
+   "cache_pct": 95.98,
+   "mtp_acc_pct": null,
+   "max_out": null,
+   "errors": 5,
+   "phase_wall_s": 30813.3
+  },
+  "per_instance": [
+   {
+    "instance": "build-cython-ext__EUtwhCm",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "build-pov-ray__P3NbNGv",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "cancel-async-tasks__HW3EMuS",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "circuit-fibsqrt__EVjUUwh",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "cobol-modernization__3aQjyc2",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "fix-ocaml-gc__DhbmNFz",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "gpt2-codegolf__5SUbwGR",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "kv-store-grpc__2HS2Mp8",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "make-doom-for-mips__nWfMyNC",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "make-mips-interpreter__SkBEQgu",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "merge-diff-arc-agi-task__8qD2jKw",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "overfull-hbox__HCReaub",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "path-tracing__xGXRdYE",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "pypi-server__efRKnvd",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "regex-chess__6MUzt6b",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "schemelike-metacircular-eval__sGtmeeT",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "sqlite-db-truncate__mzdgRBX",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "torch-pipeline-parallelism__sV4Lujq",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "torch-tensor-parallelism__hAuKBUw",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "write-compressor__fkZcx7s",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   }
+  ]
+ },
+ "profile": "harbor-round",
+ "workers": 2,
+ "dimensions": {
+  "kind": "model",
+  "harness": "claude-code",
+  "config_fingerprint": "ebe36cdc6fc5",
+  "dataset": "tb21-code-debug",
+  "instance_set": "701b7e3f5cb9",
+  "rig": "bench-rig-01",
+  "model": "strata_iq3s"
+ },
+ "varied": [],
+ "baseline": null,
+ "notes": "Harbor 0.28.0 round, run out-of-band and ingested as a manual capture (the no-harbor-dependency rule in docs/HARBOR_EVAL.md is unaffected). claude-code agent adapter on the 20 sampled tasks of NovitaAI/tb21-code-debug (Terminal-Bench 2.1 code-debug subset), dockerized per-task environments, reasoning effort high, 2 concurrent workers (20 trials). Served engine: 0.1.73-linux-x86_64-cuda-cuda13. gpu_hours = sum of per-trial wall time / 3600. Harbor job id 7b8f11a8-508b-4485-976a-3e867046a943."
+}

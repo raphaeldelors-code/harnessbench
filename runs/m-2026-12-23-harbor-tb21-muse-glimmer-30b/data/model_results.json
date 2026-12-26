@@ -1,0 +1,14 @@
+{
+ "rows": [
+  {
+   "leg": "agent_phase",
+   "tag": "muse-glimmer-30b",
+   "in_tok": 24505215,
+   "out_tok": 566647,
+   "pp": null,
+   "tps": null,
+   "draft": null,
+   "draft_acc": null
+  }
+ ]
+}

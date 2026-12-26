@@ -1,0 +1,14 @@
+{
+ "rows": [
+  {
+   "leg": "agent_phase",
+   "tag": "strata_glimmer_q4",
+   "in_tok": 33366128,
+   "out_tok": 972874,
+   "pp": null,
+   "tps": null,
+   "draft": null,
+   "draft_acc": null
+  }
+ ]
+}

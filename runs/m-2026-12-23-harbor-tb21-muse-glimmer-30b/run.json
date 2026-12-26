@@ -1,0 +1,174 @@
+{
+ "standard": "v2",
+ "kind": "model",
+ "id": "m-2026-12-23-harbor-tb21-muse-glimmer-30b",
+ "date": "2026-12-23",
+ "hardware": "bench-rig-01",
+ "schema_version": "hb-modelrun-v2",
+ "title": "Harbor terminal-bench round - tb21-code-debug muse-glimmer-30b x claude-code",
+ "model": {
+  "slug": "muse-glimmer-30b",
+  "quant": "UD-Q4_K_XL (llama.cpp, Muse-Glimmer-1.5-30B, reasoning effort high)",
+  "family": "local"
+ },
+ "engine": "llama-swap router at 127.0.0.1:8080 (llama.cpp, UD-Q4_K_XL)",
+ "verdict": "INFO",
+ "agentic": {
+  "n_instances": 20,
+  "resolved": 15,
+  "unresolved": 5,
+  "empty": 0,
+  "gpu_hours": 8.24,
+  "resolved_per_gpu_h": 1.82,
+  "perf": {
+   "requests": null,
+   "in_tokens": 24505215,
+   "out_tokens": 566647,
+   "encode_avg": null,
+   "encode_med": null,
+   "decode_avg": null,
+   "decode_med": null,
+   "cache_pct": 94.78,
+   "mtp_acc_pct": null,
+   "max_out": null,
+   "errors": 5,
+   "phase_wall_s": 29675.7
+  },
+  "per_instance": [
+   {
+    "instance": "build-cython-ext__xen3VgW",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "build-pov-ray__HW59Tr2",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "cancel-async-tasks__KrpgXEb",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "circuit-fibsqrt__qKMbnXT",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "cobol-modernization__qqAeZ2y",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "fix-ocaml-gc__cKSSqe7",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "gpt2-codegolf__xNYqXgF",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "kv-store-grpc__vHuPDs9",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "make-doom-for-mips__zRiv7Yz",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "make-mips-interpreter__YWhvXJr",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "merge-diff-arc-agi-task__icpAMUZ",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "overfull-hbox__LmqvNz7",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "path-tracing__fxZv897",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "pypi-server__g543dXT",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "regex-chess__xRr78Cq",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "schemelike-metacircular-eval__CiyWHPd",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "sqlite-db-truncate__Ui4n9Ki",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "torch-pipeline-parallelism__FsVutSs",
+    "result": "unresolved",
+    "credit": null,
+    "patch": null
+   },
+   {
+    "instance": "torch-tensor-parallelism__mRUUyhj",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   },
+   {
+    "instance": "write-compressor__NWGmzug",
+    "result": "resolved",
+    "credit": 1.0,
+    "patch": null
+   }
+  ]
+ },
+ "profile": "harbor-round",
+ "workers": 1,
+ "dimensions": {
+  "kind": "model",
+  "harness": "claude-code",
+  "config_fingerprint": "ebe36cdc6fc5",
+  "dataset": "tb21-code-debug",
+  "instance_set": "701b7e3f5cb9",
+  "rig": "bench-rig-01",
+  "model": "muse-glimmer-30b"
+ },
+ "varied": [],
+ "baseline": null,
+ "notes": "Harbor 0.28.0 round, run out-of-band and ingested as a manual capture (the no-harbor-dependency rule in docs/HARBOR_EVAL.md is unaffected). claude-code agent adapter on the 20 sampled tasks of NovitaAI/tb21-code-debug (Terminal-Bench 2.1 code-debug subset), dockerized per-task environments, reasoning effort high, 1 concurrent worker (20 trials). Served engine: llama-swap router at 127.0.0.1:8080 (llama.cpp, UD-Q4_K_XL). gpu_hours = sum of per-trial wall time / 3600. Harbor job id dabab908-7ebd-4ab2-9113-8dccdfa24522."
+}
