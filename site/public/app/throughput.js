@@ -124,13 +124,21 @@ export function renderThroughput(mount, { site }) {
     "tps",
     "Decode speed vs. context depth (tok/s), one line per model",
   );
-  // honest fineprint: what is measured, the caveats, and the drill-down links
-  const links = runs.map((mr) =>
-    node("a", {
-      href: `#/runs/${encodeURIComponent(mr.id)}`,
-      text: (mr.model || {}).slug || mr.id,
-    }),
-  );
+  // honest fineprint: what is measured, the caveats, and the drill-down links.
+  // The " · " separators between the links are load-bearing: adjacent slug links have
+  // no wrap opportunity (underscores are never break points), so the whole run becomes
+  // one unbreakable inline token that overflows phone viewports (smoke.py's page-level
+  // horizontal-scroll gate). The separators hand the line break points.
+  const links = [];
+  runs.forEach((mr, i) => {
+    if (i > 0) links.push(" · ");
+    links.push(
+      node("a", {
+        href: `#/runs/${encodeURIComponent(mr.id)}`,
+        text: (mr.model || {}).slug || mr.id,
+      }),
+    );
+  });
   mount.append(
     node("p", { className: "muted fineprint" }, [
       `Models: ${models.map((m) => m.label).join(", ")}. Depths: ${xs.join(", ")}. `,
