@@ -1,0 +1,28 @@
+{
+  "schema_version": "hb-modelrun-v2",
+  "standard": "v2",
+  "id": "m-2026-12-26-ctx-scale-strata_glimmer_q4",
+  "kind": "model",
+  "date": "2026-12-26",
+  "title": "Context-depth throughput — strata_glimmer_q4 (Muse-Glimmer-1.5-30B UD-Q4_K_XL, 133120 ctx)",
+  "model": {
+    "slug": "strata_glimmer_q4",
+    "quant": "UD-Q4_K_XL",
+    "family": "local"
+  },
+  "engine": "llama-swap router at 127.0.0.1:8080 (single-model exclusive gpu group)",
+  "verdict": "INFO",
+  "hardware": "bench-rig-01",
+  "notes": "Context-depth throughput characterization (fast-perf, 2026-12-26), measured serially through the llama-swap router at 127.0.0.1:8080 (single-model exclusive gpu group); metrics from backend timings (src=backend_timings), never wall clock. Depths are fractions of the 133120-token context window: empty (~0), 30pct, 55pct, 80pct. CAVEATS: (1) the 'empty' cell is the first request after a cold load -- a cold-start artifact, pp anomalously low, NOT steady state. (2) pp at depth is INCREMENTAL prefill: the filler prompts share a prefix, so the prompt cache makes most of the prompt free; in_tok counts only newly-processed tokens and is non-monotonic with depth (80pct can process fewer new tokens than 55pct). The pp RATE is valid; wall time is not full-prompt prefill. (3) tg is a short sample (completion_n ~30 tokens) -- an estimate. (4) One rep per cell, below the >=3-rep noise floor: this round supports a table, not a cell-level comparison. (5) Characterization, not a tuning decision: verdict INFO, no engine change. Raw capture: cells_gln.jsonl (2026-12-26). RIG NOTE: data/hardware.json bench-rig-01 still describes the prior 64 GB Ryzen 5 5600G box; this sweep ran on the current i5-14600K / 128 GB / RTX 3090 rig, so the recorded rig spec is stale relative to this capture.",
+  "dimensions": {
+    "kind": "model",
+    "harness": "none",
+    "model": "strata_glimmer_q4",
+    "config_fingerprint": "e088db1eb7f2",
+    "dataset": "ctx-sweep",
+    "instance_set": "none",
+    "rig": "bench-rig-01"
+  },
+  "varied": [],
+  "baseline": null
+}
