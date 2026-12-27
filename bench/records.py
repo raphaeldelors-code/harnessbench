@@ -196,6 +196,11 @@ class RunRecord:
     def _agentic(self) -> dict:
         """The `agentic` tally of a single-model round, counted from its graded instances."""
         wall = sum(i.wall_s or 0.0 for i in self.instances)
+        # GPU occupancy, not summed worker-time: `workers` trials run concurrently on the one
+        # GPU, so the GPU is busy for the run's wall clock and each trial's wall time is charged
+        # at its 1/workers share. Summing per-trial wall time would overbook gpu_hours by the
+        # worker count (par=1 is unaffected: workers == 1).
+        occupancy_s = wall / (self.workers or 1)
         tally = {
             "n_instances": len({i.instance_id for i in self.instances}),
             "resolved": sum(1 for i in self.instances if i.verdict.resolved),
@@ -203,8 +208,8 @@ class RunRecord:
             "empty": sum(1 for i in self.instances if i.verdict.state == Verdict.EMPTY),
         }
         if wall:
-            tally["gpu_hours"] = round(wall / 3600, 2)
-            tally["resolved_per_gpu_h"] = round(tally["resolved"] / (wall / 3600), 2)
+            tally["gpu_hours"] = round(occupancy_s / 3600, 2)
+            tally["resolved_per_gpu_h"] = round(tally["resolved"] / (occupancy_s / 3600), 2)
         tally["per_instance"] = [
             {
                 "instance": i.instance_id,
@@ -271,7 +276,8 @@ def leg_summary(record: RunRecord, leg: str) -> dict:
     }
     row.update({k: v for k, v in (record.leg_cost.get(leg) or {}).items() if v is not None})
     if wall:
-        row["resolved_per_gpu_h"] = round(resolved / (wall / 3600), 2)
+        # occupancy-normalised like RunRecord._agentic: concurrent workers share the one GPU
+        row["resolved_per_gpu_h"] = round(resolved / ((wall / (record.workers or 1)) / 3600), 2)
     row["per_instance"] = codes
     return row
 

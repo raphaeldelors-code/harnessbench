@@ -15,6 +15,11 @@ the manifest onwards, and no number is ever mixed between them.
 
 File-level detail (every field, who reads it) lives in [DATA_FORMAT.md](DATA_FORMAT.md).
 
+> **GPU-hours accounting.** `agentic.gpu_hours` is GPU *occupancy*, not summed worker time: when a
+> run uses `workers > 1` concurrent trials on the one GPU, each trial's wall time is charged at its
+> `1/workers` share (the GPU is busy for the run's wall clock). `par = 1` runs are unaffected, and
+> `resolved_per_gpu_h` is derived from the same occupancy figure.
+
 ## Harness lane
 
 - **Model fixed; the harness is the only variable.** Identical task text, repo snapshot and base

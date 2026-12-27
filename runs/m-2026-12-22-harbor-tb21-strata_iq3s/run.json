@@ -18,8 +18,8 @@
   "resolved": 15,
   "unresolved": 5,
   "empty": 0,
-  "gpu_hours": 8.56,
-  "resolved_per_gpu_h": 1.75,
+  "gpu_hours": 4.28,
+  "resolved_per_gpu_h": 3.5,
   "perf": {
    "requests": null,
    "in_tokens": 24374655,
@@ -170,5 +170,5 @@
  },
  "varied": [],
  "baseline": null,
- "notes": "Harbor 0.28.0 round, run out-of-band and ingested as a manual capture (the no-harbor-dependency rule in docs/HARBOR_EVAL.md is unaffected). claude-code agent adapter on the 20 sampled tasks of NovitaAI/tb21-code-debug (Terminal-Bench 2.1 code-debug subset), dockerized per-task environments, reasoning effort high, 2 concurrent workers (20 trials). Served engine: 0.1.73-linux-x86_64-cuda-cuda13. gpu_hours = sum of per-trial wall time / 3600. Harbor job id 7b8f11a8-508b-4485-976a-3e867046a943."
+ "notes": "Harbor 0.28.0 round, run out-of-band and ingested as a manual capture (the no-harbor-dependency rule in docs/HARBOR_EVAL.md is unaffected). claude-code agent adapter on the 20 sampled tasks of NovitaAI/tb21-code-debug (Terminal-Bench 2.1 code-debug subset), dockerized per-task environments, reasoning effort high, 2 concurrent workers (20 trials). Served engine: 0.1.73-linux-x86_64-cuda-cuda13. gpu_hours = sum of per-trial wall time / workers / 3600 (GPU occupancy; 2 concurrent workers share one GPU, each trial charged at its 1/2 share). Harbor job id 7b8f11a8-508b-4485-976a-3e867046a943."
 }
