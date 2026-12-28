@@ -18,6 +18,7 @@ import {
   tokenTotal,
   systemLabel,
   datasetLabel,
+  NOT_RECORDED,
 } from "./ui.js";
 import { barChart } from "./charts.js";
 
@@ -228,11 +229,11 @@ function instancesCard(run, leg) {
 }
 
 /** Wall-time bars (top 15), longest first; direct labels, no chartjunk. */
-function chartCard(run, leg) {
+function chartCard(mount, run, leg) {
   const known = [...wallMap(run, leg).entries()]
     .filter(([inst]) => inst !== "ALL")
     .sort((a, b) => b[1] - a[1]);
-  if (!known.length) return null;
+  if (!known.length) return;
   const top = known.slice(0, 15);
   const host = node("div", {});
   const el = card(
@@ -240,12 +241,13 @@ function chartCard(run, leg) {
     top.length < known.length ? `top ${top.length} of ${known.length} instances, longest first` : "one bar per instance, longest first",
     host,
   );
+  // Attach first: fit() must measure the laid-out host, not its detached fallback.
+  mount.append(el);
   barChart(host, {
     ariaLabel: `Wall time per instance for ${leg}, longest first`,
     rows: top.map(([inst, wall_s]) => ({ label: inst, value: wall_s })),
     format: fmtWall,
   });
-  return el;
 }
 
 export function renderHarnessDetail(mount, site, id, params) {
@@ -278,8 +280,7 @@ export function renderHarnessDetail(mount, site, id, params) {
       ),
     );
   mount.append(statBand(run, leg), questionsCard(run, leg, legs), instancesCard(run, leg));
-  const chart = chartCard(run, leg);
-  if (chart) mount.append(chart);
+  chartCard(mount, run, leg);
   // fine-print: what the versions manifest already knows, in one muted line
   const v = run.versions || {};
   const hv = v.harness_versions || {};

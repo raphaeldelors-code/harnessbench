@@ -1,6 +1,24 @@
 /* views.css — chart furniture, task evidence, caveats, run-detail metrics, and
    Method disclosures. Colors and type tokens are shared with the other stylesheets. */
 
+.chart-host,
+.results-ledger {
+  min-width: 0;
+  width: 100%;
+}
+.chart-values {
+  margin-top: var(--sp-3);
+}
+.chart-empty {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.comparability-note {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  max-width: 72ch;
+}
+
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -25,34 +43,6 @@
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-small);
   color: var(--caveat);
-}
-
-.heat {
-  border-collapse: collapse;
-  width: 100%;
-}
-.heat th {
-  text-align: left;
-  color: var(--muted);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  padding: var(--sp-1) var(--sp-2);
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-.heat td {
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--line);
-  text-align: center;
-  white-space: nowrap;
-}
-.heat__em {
-  font-size: 0.95rem;
-  margin-right: 4px;
-}
-.heat__s {
-  font-size: var(--fs-small);
-  font-variant-numeric: tabular-nums;
 }
 
 .cavrow {

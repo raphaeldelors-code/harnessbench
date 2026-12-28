@@ -1,5 +1,5 @@
 // state.js — the URL hash is the only UI state: every view is deep-linkable and shareable.
-// Grammar: #/<view>[/<id>][?key=value&key=value…]; param values are comma-separated lists.
+// Grammar: #/<view>[/<id>][?key=value&key=value…]. No comparison or picker state lives here.
 
 export const VIEWS = ["results", "runs", "method"];
 
@@ -22,15 +22,7 @@ export function current() {
   return parseHash(location.hash);
 }
 
-/** Comma-separated param as a list (["a","b"]); [] when absent. */
-export function list(params, key) {
-  return String(params[key] || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-/** Rebuild the hash for a route, keeping the params object's insertion order. */
+/** Rebuild a hash for a route, retaining only explicitly supplied deep-link params. */
 export function buildHash({ view, id, params }) {
   const qs = Object.entries(params || {})
     .filter(([, v]) => v !== "" && v != null)
@@ -47,23 +39,6 @@ export function navigate(hash) {
   if (location.hash === hash) return false;
   location.hash = hash;
   return true;
-}
-
-/** Set (or, with an empty value, remove) one param on the current hash and navigate. */
-export function setParam(key, value) {
-  const { view, id, params } = current();
-  if (value === "" || value == null) delete params[key];
-  else params[key] = value;
-  return navigate(buildHash({ view, id, params }));
-}
-
-/** Toggle one id inside a comma-list param and navigate. */
-export function toggleParam(key, value) {
-  const items = list(current().params, key);
-  const i = items.indexOf(value);
-  if (i === -1) items.push(value);
-  else items.splice(i, 1);
-  return setParam(key, items.join(","));
 }
 
 /** Run fn on every hash change. */

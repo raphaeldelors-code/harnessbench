@@ -20,29 +20,39 @@ export function node(tag, attrs = {}, children = []) {
 }
 
 // — formatters —
-export const fmtInt = (v) => (v == null ? "–" : Math.round(v).toLocaleString("en-US"));
+export const NOT_RECORDED = "Not recorded";
+export const fmtInt = (v) => (v == null ? NOT_RECORDED : Math.round(v).toLocaleString("en-US"));
 /** "6/10 = 60%" — counts always paired with percentages (DESIGN_RULES #7). */
 export function fmtResolved(x, n) {
-  if (n == null || !n) return "–";
+  if (x == null || n == null || !n) return NOT_RECORDED;
   const p = (100 * x) / n;
   return `${x}/${n} = ${p.toFixed(1).replace(/\.0$/, "")}%`;
 }
-export const fmtPct = (v, dp = 1) => (v == null ? "–" : `${(100 * v).toFixed(dp)}%`);
+export const fmtPct = (v, dp = 1) => (v == null ? NOT_RECORDED : `${(100 * v).toFixed(dp)}%`);
 export function fmtWall(s) {
-  if (s == null) return "–";
+  if (s == null) return NOT_RECORDED;
   if (s >= 3600) return `${(s / 3600).toFixed(1)} h`;
   if (s >= 60) return `${(s / 60).toFixed(1)} min`;
   return `${Math.round(s)} s`;
 }
 export function fmtTokens(v) {
-  if (v == null) return "–";
+  if (v == null) return NOT_RECORDED;
   if (v >= 1e6) return `${(v / 1e6).toFixed(1)}M`;
   if (v >= 1e3) return `${(v / 1e3).toFixed(1)}k`;
   return String(Math.round(v));
 }
-export const fmtNum = (v, dp = 2) => (v == null ? "–" : Number(v).toFixed(dp).replace(/\.?0+$/, ""));
-/** Total token usage of one stats block: input + output + cache. */
-export const tokenTotal = (s) => (s.input_tokens || 0) + (s.output_tokens || 0) + (s.cache_tokens || 0);
+export const fmtNum = (v, dp = 2) => {
+  if (v == null || !Number.isFinite(Number(v))) return NOT_RECORDED;
+  const text = Number(v).toFixed(dp);
+  return text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text;
+};
+/** Total token usage only when all three source measurements are present. */
+export const tokenTotal = (s) => {
+  const values = [s.input_tokens, s.output_tokens, s.cache_tokens];
+  return values.every((v) => typeof v === "number" && Number.isFinite(v))
+    ? values.reduce((sum, v) => sum + v, 0)
+    : null;
+};
 
 // — verdict vocabulary (v2 R/P/U/E + legacy T=timeout); emoji feed the visual strips —
 export const VERDICTS = {
@@ -138,14 +148,15 @@ export function card(title, note, body) {
   ]);
 }
 
-/** A key/value grid; rows with null/undefined/"" values are dropped, not rendered empty. */
+/** A key/value grid; missing measurements stay visible instead of disappearing. */
 export function kv(rows) {
   return node(
     "dl",
     { className: "kv" },
-    rows
-      .filter(([, v]) => v !== null && v !== undefined && v !== "")
-      .flatMap(([k, v]) => [node("dt", { text: k }), node("dd", {}, [v.nodeType ? v : String(v)])]),
+    rows.flatMap(([k, v]) => [
+      node("dt", { text: k }),
+      node("dd", {}, [v && v.nodeType ? v : v == null || v === "" ? NOT_RECORDED : String(v)]),
+    ]),
   );
 }
 
@@ -153,7 +164,9 @@ export function kv(rows) {
 export function table(head, rows) {
   const td = (c, i) => {
     const attrs = { "data-label": head[i] };
-    return c && c.nodeType ? node("td", attrs, [c]) : node("td", attrs, [c == null ? "–" : String(c)]);
+    return c && c.nodeType
+      ? node("td", attrs, [c])
+      : node("td", attrs, [c == null || c === "" ? NOT_RECORDED : String(c)]);
   };
   return node("div", { className: "table-wrap" }, [
     node("table", { className: "tbl" }, [

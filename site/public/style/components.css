@@ -185,17 +185,6 @@
   color: var(--timeout);
 }
 
-.chk {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-width: var(--tap);
-  min-height: var(--tap);
-}
-.chk input {
-  width: 18px;
-  height: 18px;
-}
 .verdicts {
   margin: var(--sp-3) 0;
   padding-left: var(--sp-4);

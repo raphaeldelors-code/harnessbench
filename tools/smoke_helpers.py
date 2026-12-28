@@ -73,23 +73,27 @@ def site_picks() -> dict:
     site = json.loads(DATA.read_text())
     runs = site.get("runs") or []
     wall_run = None
+    wall_leg = None
     for run in runs:
-        windows = run.get("windows") or {}
-        if any(
-            [w for w in vals if w.get("inst") != "ALL" and w.get("wall_s") is not None]
-            for vals in windows.values()
-        ):
-            wall_run = run
+        for leg in legs_of(run):
+            windows = (run.get("windows") or {}).get(leg) or []
+            if any(w.get("inst") != "ALL" and w.get("wall_s") is not None for w in windows):
+                wall_run = run
+                wall_leg = leg
+                break
+        if wall_run is not None:
             break
     multi = next((r for r in runs if len(legs_of(r)) > 1), None)
     model_runs = site.get("model_runs") or []
     return {
+        "site": site,
         "runs": runs,
         "model_runs": model_runs,
         "generations": site.get("generations") or [],
         "detail_run": runs[0] if runs else None,
         "model_detail": model_runs[0] if model_runs else None,
         "wall_run": wall_run,
+        "wall_leg": wall_leg,
         "multi_leg_run": multi,
     }
 

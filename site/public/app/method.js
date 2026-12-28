@@ -94,9 +94,9 @@ function datasets() {
 function comparabilityRules() {
   return accordion("🔗", "Comparability rules", "two numbers are comparable only when every dimension but one matches", [
     node("p", {}, [
-      "A number only means something next to a number that differs from it in one way. Every run declares its full experimental position: lane, harness, model, config fingerprint, dataset, instance set, and rig. Two runs may be compared only when every dimension but the varied one is identical — the compare panel on ",
+      "A number only means something next to a number that differs from it in one way. Every run declares its full experimental position: lane, harness, model, config fingerprint, dataset, instance set, and rig. Two runs may be compared only when every dimension but the varied one is identical. ",
       node("a", { href: "#/results" }, ["#/results"]),
-      " prints a one-sentence verdict per pair, from exactly these dimensions.",
+      " prints a static comparability note derived from those dimensions; there is no controlled-diff panel.",
     ]),
     node("p", {}, [
       "Runs on different rig generations are not comparable. Pre-standard (legacy) runs are historical: listed, badged ⚠️, and never joined to a comparison.",

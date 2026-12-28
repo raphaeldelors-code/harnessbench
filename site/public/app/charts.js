@@ -1,18 +1,16 @@
-// charts.js — minimal canvas helpers: a horizontal bar chart with direct labels and a
-// grouped wall-time chart (one row per task, one bar per system) with an optional
-// timeout-cap marker. No dependencies, no chartjunk (no gridlines, gradients, 3D):
-// bars, direct labels, the status vocabulary colors. Every canvas gets an aria-label
-// starting with its registered prefix — tools/smoke.py gates on those prefixes.
+// charts.js — dependency-free canvas helpers with visible, exact DOM value tables.
+// Every chart is attached before fit() measures its host. Null measurements stay in
+// the table as "Not recorded"; they are never converted to zero or drawn as a bar.
 
-import { node, fmtInt } from "./ui.js";
+import { node, table, fmtInt, NOT_RECORDED } from "./ui.js";
 
 const cssVar = (name, fallback) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
-/** Size a canvas to its host width at devicePixelRatio; returns the scaled 2d context. */
+/** Size a canvas to its laid-out host width at devicePixelRatio. */
 function fit(canvas, host, cssH) {
   const dpr = window.devicePixelRatio || 1;
-  const cssW = Math.max(200, host.clientWidth || 320);
+  const cssW = Math.max(1, host.clientWidth || 320);
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
   canvas.style.width = `${cssW}px`;
@@ -29,27 +27,77 @@ function ellipsize(ctx, text, maxW) {
   return `${t}…`;
 }
 
+const present = (v) => typeof v === "number" && Number.isFinite(v);
+
 /**
- * Horizontal bar chart with direct labels.
- * rows: [{label, value, color?, title?}] — drawn top to bottom; the value is printed
- * at the end of its bar (the number is never read off a pixel, DESIGN_RULES #9).
+ * A real DOM equivalent for a canvas: one row per x value and one column per series.
+ * data-value retains the source number (or the explicit missing label), while the
+ * visible cell uses the same formatter as the drawing.
+ */
+function valueTable(xs, series, format, rowLabel) {
+  const head = [rowLabel, ...series.map((s) => s.label)];
+  const rows = xs.map((x, i) => [
+    x,
+    ...series.map((s) => (present(s.values?.[i]) ? format(s.values[i]) : null)),
+  ]);
+  const wrap = table(head, rows);
+  wrap.classList.add("chart-values");
+  wrap.setAttribute("data-chart-values", "true");
+  const body = wrap.querySelector("tbody");
+  xs.forEach((x, i) => {
+    [...body.rows[i].cells].forEach((cell, j) => {
+      const raw = j === 0 ? x : series[j - 1].values?.[i];
+      const missing = j > 0 && !present(raw);
+      cell.setAttribute("data-value", missing ? NOT_RECORDED : String(raw));
+      if (missing) cell.textContent = NOT_RECORDED;
+    });
+  });
+  return wrap;
+}
+
+function legend(series, colors) {
+  return node("div", { className: "chart-legend" }, series.map((s, j) =>
+    node("span", { className: "chart-leg" }, [
+      node("i", { className: "sw", style: `background: ${colors[j]}`, "aria-hidden": "true" }),
+      node("span", { text: s.label }),
+    ]),
+  ));
+}
+
+function missingNote(host, xs, series, format, rowLabel) {
+  host.append(node("p", { className: "chart-empty", text: NOT_RECORDED }));
+  if (xs?.length && series?.length) host.append(valueTable(xs, series, format, rowLabel));
+  return null;
+}
+
+/**
+ * Horizontal bar chart with direct labels and an exact DOM table.
+ * rows: [{label, value, color?, title?}] — drawn top to bottom.
  */
 export function barChart(host, { ariaLabel, rows, format = (v) => String(Math.round(v * 100) / 100) }) {
-  if (!rows || !rows.length) return null;
+  if (!rows?.length) return null;
+  if (!rows.some((r) => present(r.value)))
+    return missingNote(
+      host,
+      rows.map((r) => r.label),
+      [{ label: "Value", values: rows.map((r) => r.value) }],
+      format,
+      "Task",
+    );
   const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
   host.append(canvas);
   const rowH = 26;
   const padY = 10;
   const cssH = padY * 2 + rows.length * rowH;
   const { ctx, cssW } = fit(canvas, host, cssH);
-  const ink = cssVar("--ink", "#1a1d21");
+  const ink = cssVar("--ink", "#172027");
   const muted = cssVar("--muted", "#5c636e");
-  const accent = cssVar("--accent", "#2456a6");
+  const accent = cssVar("--accent", "#172027");
   const labelW = Math.min(170, Math.max(80, cssW * 0.34));
   const valueW = 64;
   const plotX = labelW + 10;
   const plotW = Math.max(30, cssW - plotX - valueW);
-  const max = Math.max(...rows.map((r) => r.value || 0), 1e-9);
+  const max = Math.max(...rows.map((r) => (present(r.value) ? r.value : 0)), 1e-9);
   ctx.font = "12px system-ui, sans-serif";
   ctx.textBaseline = "middle";
   rows.forEach((r, i) => {
@@ -57,40 +105,28 @@ export function barChart(host, { ariaLabel, rows, format = (v) => String(Math.ro
     ctx.fillStyle = muted;
     ctx.textAlign = "right";
     ctx.fillText(ellipsize(ctx, r.label, labelW - 4), labelW, y);
-    const w = Math.max(2, ((r.value || 0) / max) * plotW);
+    if (!present(r.value)) return;
+    const w = Math.max(2, (r.value / max) * plotW);
     ctx.fillStyle = r.color || accent;
     ctx.fillRect(plotX, y - 8, w, 16);
     ctx.fillStyle = ink;
     ctx.textAlign = "left";
-    ctx.fillText(format(r.value || 0), plotX + w + 6, y);
+    ctx.fillText(format(r.value), plotX + w + 6, y);
   });
+  // The table is the accessible source of truth, including missing values.
+  host.append(valueTable(rows.map((r) => r.label), [{ label: "Value", values: rows.map((r) => r.value) }], format, "Task"));
   return canvas;
 }
 
 /**
- * Grouped wall-time bars: one row per task, one bar per system, drawn top to bottom;
- * the seconds are printed at each bar's end (never read off a pixel). When cap is
- * given, a dashed line marks the per-instance timeout and the scale includes it, so a
- * bar reaching the line is visibly a cap hit. The aria-label must start with
- * "Wall time per task" — tools/smoke.py's CANVASES registry gates on that prefix.
+ * Grouped wall-time bars with exact values in a DOM table. When cap is given, a
+ * dashed line marks the per-instance timeout and the scale includes it.
  */
 export function wallChart(host, { ariaLabel, tasks, series, cap = null, format = (v) => `${fmtInt(v)} s` }) {
-  if (!tasks || !tasks.length || !series || !series.length) return null;
-  // Colors are assigned here, not carried on the series: 0 = accent, 1 = teal (the
-  // fallback when tokens.css has no --accent-2), further series reuse the accent.
-  const colors = series.map((_, j) => (j === 1 ? cssVar("--accent-2", "#0e7490") : cssVar("--accent", "#2456a6")));
-  // DOM legend under the canvas: a color key for the series (the aria-label already
-  // names them, so the legend is hidden from assistive tech)
-  host.append(
-    node("div", { className: "chart-legend", "aria-hidden": "true" }, [
-      ...series.map((s, j) =>
-        node("span", { className: "chart-leg" }, [
-          node("i", { className: "sw", style: `background: ${colors[j]}` }),
-          node("span", { text: s.label }),
-        ]),
-      ),
-    ]),
-  );
+  if (!tasks?.length || !series?.length) return null;
+  if (!series.some((s) => s.values.some(present))) return missingNote(host, tasks, series, format, "Task");
+  const colors = series.map((_, j) => (j === 1 ? cssVar("--accent-2", "#237A57") : cssVar("--accent", "#172027")));
+  host.append(legend(series, colors));
   const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
   host.append(canvas);
   const k = series.length;
@@ -102,14 +138,14 @@ export function wallChart(host, { ariaLabel, tasks, series, cap = null, format =
   const rowH = k * barH + (k - 1) * barGap + rowGap;
   const cssH = padTop + (tasks.length - 1) * rowH + k * barH + (k - 1) * barGap + padBot;
   const { ctx, cssW } = fit(canvas, host, cssH);
-  const ink = cssVar("--ink", "#1a1d21");
+  const ink = cssVar("--ink", "#172027");
   const muted = cssVar("--muted", "#5c636e");
-  const bad = cssVar("--bad", "#b42318");
+  const bad = cssVar("--unresolved", "#A13D3D");
   const labelW = Math.min(200, Math.max(90, cssW * 0.36));
   const valueW = 58;
   const plotX = labelW + 10;
   const plotW = Math.max(30, cssW - plotX - valueW);
-  const max = Math.max(cap || 0, ...series.flatMap((s) => s.values.filter((v) => v != null)), 1e-9);
+  const max = Math.max(cap || 0, ...series.flatMap((s) => s.values.filter(present)), 1e-9);
   ctx.font = "12px system-ui, sans-serif";
   ctx.textBaseline = "middle";
   tasks.forEach((task, i) => {
@@ -120,7 +156,7 @@ export function wallChart(host, { ariaLabel, tasks, series, cap = null, format =
     ctx.fillText(ellipsize(ctx, task, labelW - 4), labelW, yMid);
     series.forEach((s, j) => {
       const v = s.values[i];
-      if (v == null) return;
+      if (!present(v)) return;
       const y = y0 + j * (barH + barGap);
       const w = Math.max(2, (v / max) * plotW);
       ctx.fillStyle = colors[j];
@@ -145,6 +181,7 @@ export function wallChart(host, { ariaLabel, tasks, series, cap = null, format =
     ctx.textAlign = "right";
     ctx.fillText(`cap ${fmtInt(cap)} s`, x - 5, 10);
   }
+  host.append(valueTable(tasks, series, format, "Task"));
   return canvas;
 }
 
@@ -160,27 +197,13 @@ function niceCeil(v) {
   return nice * mag;
 }
 
-/**
- * Line chart for context-depth curves: one polyline per series (model), a categorical
- * x (depth buckets) and a numeric y (a rate). Each series' last point is printed in
- * its color — numbers are never read off a pixel (DESIGN_RULES #9) — and a DOM legend
- * under the canvas names every series, so the model slugs are real text, not canvas.
- * Null values break the line. The aria-label must start with its registered prefix;
- * tools/smoke.py's CANVASES registry gates on those.
- */
-export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(Math.round(v)) }) {
-  if (!xs || !xs.length || !series || !series.length) return null;
+/** Context-depth line chart with exact per-depth values in the DOM. */
+export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(v), rowLabel = "Depth" }) {
+  if (!xs?.length || !series?.length) return null;
+  if (!series.some((s) => (s.values || []).some(present)))
+    return missingNote(host, xs, series, format, rowLabel);
   const colors = series.map((_, j) => LINE_COLORS[j % LINE_COLORS.length]);
-  host.append(
-    node("div", { className: "chart-legend", "aria-hidden": "true" }, [
-      ...series.map((s, j) =>
-        node("span", { className: "chart-leg" }, [
-          node("i", { className: "sw", style: `background: ${colors[j]}` }),
-          node("span", { text: s.label }),
-        ]),
-      ),
-    ]),
-  );
+  host.append(legend(series, colors));
   const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
   host.append(canvas);
   const padTop = 12;
@@ -189,18 +212,17 @@ export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(
   const padR = 16;
   const cssH = 230;
   const { ctx, cssW } = fit(canvas, host, cssH);
-  const ink = cssVar("--ink", "#1a1d21");
+  const ink = cssVar("--ink", "#172027");
   const muted = cssVar("--muted", "#5c636e");
   const plotW = Math.max(30, cssW - padL - padR);
   const plotH = Math.max(30, cssH - padTop - padBot);
-  const vals = series.flatMap((s) => (s.values || []).filter((v) => v != null));
+  const vals = series.flatMap((s) => (s.values || []).filter(present));
   const niceMax = niceCeil(Math.max(...vals, 1e-9));
   const xAt = (i) => padL + (xs.length === 1 ? plotW / 2 : (i / (xs.length - 1)) * plotW);
   const yAt = (v) => padTop + plotH - (v / niceMax) * plotH;
   ctx.font = "11px system-ui, sans-serif";
-  // y gridlines + tick labels
-  const TICKS = 4;
   ctx.textBaseline = "middle";
+  const TICKS = 4;
   for (let t = 0; t <= TICKS; t++) {
     const v = (niceMax / TICKS) * t;
     const y = yAt(v);
@@ -214,14 +236,12 @@ export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(
     ctx.textAlign = "right";
     ctx.fillText(format(v), padL - 6, y);
   }
-  // x tick labels (depths)
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillStyle = muted;
   xs.forEach((x, i) => {
     ctx.fillText(ellipsize(ctx, x, plotW / xs.length - 2), xAt(i), padTop + plotH + 6);
   });
-  // polylines + points + last-point value labels
   ctx.textBaseline = "middle";
   series.forEach((s, j) => {
     const color = s.color || colors[j];
@@ -232,7 +252,7 @@ export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(
     let started = false;
     let last = null;
     values.forEach((v, i) => {
-      if (v == null) {
+      if (!present(v)) {
         started = false;
         return;
       }
@@ -248,7 +268,7 @@ export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(
     ctx.stroke();
     ctx.fillStyle = color;
     values.forEach((v, i) => {
-      if (v == null) return;
+      if (!present(v)) return;
       ctx.beginPath();
       ctx.arc(xAt(i), yAt(v), 3, 0, Math.PI * 2);
       ctx.fill();
@@ -261,5 +281,6 @@ export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(
       ctx.fillText(label, Math.min(last.x + 6, padL + plotW - w), last.y - 9);
     }
   });
+  host.append(valueTable(xs, series, format, rowLabel));
   return canvas;
 }
