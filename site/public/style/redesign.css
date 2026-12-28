@@ -261,11 +261,31 @@ summary {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.rcard__title,
+.rcard__counts,
+.rcard__num {
+  overflow-wrap: anywhere;
+}
+.rcard__title {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
 .rcard__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
   margin-bottom: var(--sp-3);
+}
+.receipt-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.receipt-links a,
+.rcard__evidence {
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 599px) {

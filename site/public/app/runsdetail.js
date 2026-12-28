@@ -40,7 +40,7 @@ function notFound(mount, id) {
         node("p", {
           text: `There is no run with id “${id}” in site.json. It may have been renamed, or the link is stale.`,
         }),
-        node("p", {}, [node("a", { href: "#/runs", text: "Back to all runs" })]),
+        node("p", {}, [node("a", { href: "#/runs", text: "Back to runs" })]),
       ]),
     ),
   );
@@ -49,8 +49,8 @@ function notFound(mount, id) {
 // — headline numbers: emoji + big number + label, the run's four story metrics —
 function statBand(run, leg) {
   const stats = (run.harnesses || {})[leg] || {};
-  const x = stats.resolved || 0;
-  const n = run.n_instances || 0;
+  const x = stats.resolved;
+  const n = run.n_instances;
   const wall = stats.wall_s;
   const item = (emoji, num, lab, title) =>
     node("div", { className: "rstat", title }, [
@@ -62,13 +62,13 @@ function statBand(run, leg) {
     "section",
     { className: "rband", "aria-label": leg ? `Headline numbers — ${leg}` : "Headline numbers" },
     [
-      item("✅", `${x}/${n}`, n ? `resolved — ${fmtPct(x / n)}` : "resolved", `resolved — ${fmtResolved(x, n)}`),
-      item("⏱️", fmtWall(wall), "wall", `wall time — ${fmtInt(wall)} s`),
+      item("✅", fmtResolved(x, n), "resolved", `resolved — ${fmtResolved(x, n)}`),
+      item("⏱️", fmtWall(wall), "wall", `wall time — ${fmtWall(wall)}`),
       item(
         "⚡",
         fmtNum(stats.resolved_per_gpu_h),
         "resolved/GPU-h",
-        `${x} resolved ÷ ${((wall || 0) / 3600).toFixed(2)} GPU-h`,
+        `resolved/GPU-h — ${fmtNum(stats.resolved_per_gpu_h)}`,
       ),
       item(
         "🧮",
@@ -85,8 +85,8 @@ function questionsCard(run, leg, legs) {
   const dims = run.dimensions || {};
   const v = run.versions || {};
   const stats = (run.harnesses || {})[leg] || {};
-  const x = stats.resolved || 0;
-  const n = run.n_instances || 0;
+  const x = stats.resolved;
+  const n = run.n_instances;
   const ev = [`${GH}${run.id}/run.json`, `${GH}${run.id}/data/results.json`];
   if (Object.keys(v).length) ev.push(`${GH}${run.id}/data/versions.json`);
   if (((run.windows || {})[leg] || []).length) ev.push(`${GH}${run.id}/data/windows_${leg}.jsonl`);
@@ -106,7 +106,7 @@ function questionsCard(run, leg, legs) {
   if (e.length) caveats.push(`${e.length} produced no patch (${e.join(", ")}).`);
   const p = ids.filter((i) => per[i] === "P");
   if (p.length) caveats.push(`${p.length} partial (${p.join(", ")}).`);
-  if (n <= 40)
+  if (n != null && n <= 40)
     caveats.push(`n=${n} is a small sample — indicative, not leaderboard-grade; the instance card shows the 95% CI.`);
   const setup = [
     v.engine ? `engine ${v.engine}` : null,
@@ -115,7 +115,7 @@ function questionsCard(run, leg, legs) {
     v.per_instance_timeout_s != null ? `${v.per_instance_timeout_s}s per-instance timeout` : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join("; ");
   const hv = v.harness_versions || {};
   // collapsed by default: the summary keeps the phrase (and a caveat-count teaser, so
   // the limits stay visible without opening anything — DESIGN_RULES #22)
@@ -129,8 +129,8 @@ function questionsCard(run, leg, legs) {
     kv([
       [
         "What ran?",
-        `${systemLabel(run, leg)} on ${datasetLabel(run)} (instance set ${dims.instance_set || "?"}), rig ${
-          dims.rig || run.rig_id || run.hardware || "?"
+        `${systemLabel(run, leg)} on ${datasetLabel(run)} (instance set ${dims.instance_set || NOT_RECORDED}), rig ${
+          dims.rig || run.rig_id || run.hardware || NOT_RECORDED
         }.`,
       ],
       [
@@ -151,7 +151,9 @@ function questionsCard(run, leg, legs) {
       ["Caveats?", caveats.length ? caveats.join(" ") : "None recorded — v2 manifest, no caveats."],
       [
         "Which version?",
-        `standard ${run.standard || "?"} · dataset ${datasetLabel(run)} · instance set ${dims.instance_set || "?"} · legs ${legs.join(", ")}.`,
+        `standard ${run.standard || NOT_RECORDED}; dataset ${datasetLabel(run)}; instance set ${
+          dims.instance_set || NOT_RECORDED
+        }; legs ${legs.length ? legs.join(", ") : NOT_RECORDED}.`,
       ],
       [
         "Evidence?",
@@ -170,9 +172,9 @@ function instancesCard(run, leg) {
   const stats = (run.harnesses || {})[leg] || {};
   const per = stats.per_instance || {};
   const walls = wallMap(run, leg);
-  const x = stats.resolved || 0;
-  const n = run.n_instances || 0;
-  const ci = wilson(x, n);
+  const x = stats.resolved;
+  const n = run.n_instances;
+  const ci = x != null && n != null && n ? wilson(x, n) : null;
   const ids = run.instances && run.instances.length ? run.instances : Object.keys(per);
   const cap = run.versions?.per_instance_timeout_s;
   const scale = Math.max(cap || 0, ...[...walls.values()].filter((w) => w != null), 1);
@@ -191,7 +193,7 @@ function instancesCard(run, leg) {
   // read off a pixel); cap-hit bars keep the timeout purple (DESIGN_RULES #20)
   const wallCell = (inst) => {
     const wall = walls.has(inst) ? walls.get(inst) : null;
-    if (wall == null) return "–";
+    if (wall == null) return NOT_RECORDED;
     const isCap = cap != null && wall >= cap;
     let title = `${inst} — ${fmtInt(wall)} s`;
     if (isCap) title += `, hit the ${cap} s cap`;
@@ -216,15 +218,15 @@ function instancesCard(run, leg) {
     node("p", {}, [
       node("strong", { text: fmtResolved(x, n) }),
       ci ? ` · 95% CI ${fmtPct(ci[0])}–${fmtPct(ci[1])}` : "",
-      ` · wall ${fmtWall(stats.wall_s)} · tokens ${fmtTokens(tokenTotal(stats))} · resolved/GPU-h ${fmtNum(stats.resolved_per_gpu_h)}`,
+      `; wall ${fmtWall(stats.wall_s)}; tokens ${fmtTokens(tokenTotal(stats))}; resolved/GPU-h ${fmtNum(stats.resolved_per_gpu_h)}`,
     ]),
     aggregated
       ? node("p", {
           className: "muted",
-          text: "Per-instance wall times were not recorded for this leg — only the leg total — so the Wall column is empty.",
+          text: "Per-instance wall times are Not recorded for this leg; only the leg total is recorded.",
         })
       : null,
-    table(["Instance", "Verdict", "Wall"], rows),
+    ids.length ? table(["Instance", "Verdict", "Wall"], rows) : node("p", { text: NOT_RECORDED }),
   ]));
 }
 
@@ -254,15 +256,14 @@ export function renderHarnessDetail(mount, site, id, params) {
   const run = (site.runs || []).find((r) => r.id === id);
   if (!run) return notFound(mount, id);
   const legs = legsOf(run);
-  const leg = legs.includes(params.leg) ? params.leg : legs[0];
+  const leg = legs.includes(params.leg) ? params.leg : legs[0] || "";
   mount.append(
-    node("p", {}, [node("a", { href: "#/runs", text: "All runs" })]),
+    node("p", {}, [node("a", { href: "#/runs", text: "Back to runs" })]),
     node("header", { className: "view-head" }, [
       node("h1", { text: run.id }),
-      node("p", {
-        className: "view-sub",
-        text: `${run.date || "?"} · ${systemLabel(run, leg)} · ${datasetLabel(run)}`,
-      }),
+      node("p", { className: "view-sub", text: run.date || NOT_RECORDED }),
+      node("p", { className: "view-sub", text: systemLabel(run, leg) }),
+      node("p", { className: "view-sub", text: datasetLabel(run) }),
     ]),
   );
   if (legs.length > 1)
@@ -294,5 +295,5 @@ export function renderHarnessDetail(mount, site, id, params) {
     v.per_instance_timeout_s != null ? `${v.per_instance_timeout_s}s per-instance cap` : null,
     hv[leg] ? `harness ${leg} ${hv[leg]}` : null,
   ].filter(Boolean);
-  if (parts.length) mount.append(node("p", { className: "muted fineprint", text: parts.join(" · ") }));
+  if (parts.length) mount.append(node("p", { className: "muted fineprint", text: parts.join("; ") }));
 }

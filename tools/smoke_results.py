@@ -16,7 +16,7 @@ def _encoded(value) -> str:
 def _label(run: dict, leg: str) -> str:
     dimensions = run.get("dimensions") or {}
     harness = dimensions.get("harness") or leg or "harness"
-    return f"{harness} × {run.get('model') or '?'}"
+    return f"{harness} × {run.get('model') or NOT_RECORDED}"
 
 
 def harness_rows(site: dict) -> list[dict]:
@@ -209,7 +209,7 @@ def _check_forbidden(page, site: dict, where: str, errors: list[str]) -> None:
     for title in titles:
         if title in {"Manifest", "Tokens & limits", "Throughput by depth", "Notes"}:
             errors.append(f"{where}: model-only section title {title!r} is present")
-    for phrase in ("model lane", "fast-perf ctx-depth sweep"):
+    for phrase in ("model lane", "fast-perf", "ctx-sweep", "agentic", "model-task"):
         if phrase in text:
             errors.append(f"{where}: model-only phrase {phrase!r} is present")
     if page.query_selector("#view input[type='checkbox']") is not None:

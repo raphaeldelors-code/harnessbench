@@ -1,5 +1,4 @@
-// runsview.js — #/runs routing and the merged archive list. Harness details are
-// delegated to runsdetail.js; model cards and details are delegated to runmodels.js.
+// runsview.js — #/runs routing and the merged, newest-first archive receipts.
 
 import {
   node,
@@ -10,36 +9,54 @@ import {
   flags,
   systemLabel,
   datasetLabel,
+  NOT_RECORDED,
 } from "./ui.js";
 import { renderHarnessDetail } from "./runsdetail.js";
 import { modelDetail, modelRoundCard } from "./runmodels.js";
 
-const legsOf = (run) => (run.legs && run.legs.length ? run.legs : Object.keys(run.harnesses || {}));
+const legsOf = (run) =>
+  run.legs && run.legs.length ? run.legs : Object.keys(run.harnesses || {});
+const GH_BLOB = "https://github.com/raphaeldelors-code/harnessbench/blob/main/runs/";
 
-// — #/runs list: one card per run, newest first —
+const archiveMeta = (lane, run) =>
+  node("p", { className: "rcard__meta" }, [
+    node("span", { className: "rcard__lane", text: `${lane} lane` }),
+    " ",
+    node("span", { className: "rcard__date", text: run.date || NOT_RECORDED }),
+  ]);
+
+const harnessCounts = (run, legs) => {
+  if (!legs.length) return `resolved ${fmtResolved(null, run.n_instances)}`;
+  return legs.map((leg) => {
+    const stats = (run.harnesses || {})[leg] || {};
+    return `${leg}: ${fmtResolved(stats.resolved, run.n_instances)}`;
+  }).join("; ");
+};
+
+// One receipt per harness entry. Multi-leg runs retain every leg's exact denominator.
 function runCard(run, generated) {
   const legs = legsOf(run);
   const single = legs.length === 1;
   const stats = single ? (run.harnesses || {})[legs[0]] || {} : null;
-  const fl = flags(run, generated);
-  const x = (stats && stats.resolved) || 0;
-  const n = run.n_instances || 0;
-  // status emoji, never alone for a status: the headline number beside it and the
-  // title/aria-label carry the full meaning (DESIGN_RULES)
-  const emoji = !single ? "🔁" : n === 0 ? "📭" : x === n ? "🏆" : x > 0 ? "✅" : "❌";
+  const x = single ? stats.resolved : null;
+  const n = run.n_instances;
+  const resolved = single ? fmtResolved(x, n) : null;
+  const emoji = !single ? "🔁" : x == null || n == null || !n ? "📭" : x === n ? "🏆" : x > 0 ? "✅" : "❌";
   const status = !single
     ? `${legs.length} legs — per-leg results live in the run detail`
-    : n === 0
-      ? "no instances recorded"
-      : `resolved — ${fmtResolved(x, n)}`;
+    : `resolved — ${resolved}`;
   const rig = run.dimensions?.rig || run.rig_id || run.hardware;
-  return card(run.id, run.date || null, node("div", { className: "rcard" }, [
+  const system = systemLabel(run, single ? legs[0] : null) +
+    (legs.length > 1 ? ` (${legs.join(", ")})` : "");
+  return card(run.id || NOT_RECORDED, null, node("div", { className: "rcard", "data-run-id": run.id, "data-lane": "harness" }, [
+    archiveMeta("harness", run),
     node("p", { className: "rcard__head" }, [
       node("span", { className: "rcard__em", text: emoji, role: "img", "aria-label": status, title: status }),
-      node("span", { className: "rcard__num", text: single ? fmtResolved(x, n) : String(legs.length) }),
+      node("span", { className: "rcard__num", text: single ? resolved : legs.length ? String(legs.length) : NOT_RECORDED }),
       node("span", { className: "rcard__lab", text: single ? "resolved" : "legs" }),
     ]),
-    node("p", { className: "rcard__sys", text: systemLabel(run, single ? legs[0] : null) }),
+    node("p", { className: "rcard__sys", text: system }),
+    node("p", { className: "rcard__counts", text: harnessCounts(run, legs) }),
     node("div", { className: "rcard__chips" }, [
       chip("📋", datasetLabel(run), "dataset — the instance source this run used"),
       rig ? chip("🖥", rig, "rig — the hardware every number on this card came from") : null,
@@ -47,33 +64,51 @@ function runCard(run, generated) {
         ? chip("📏", `standard ${run.standard}`, "manifest standard — v2 rows are comparable; pre-standard rows are historical")
         : null,
     ]),
-    fl.length ? node("p", { className: "badge-row" }, fl) : null,
-    node("a", { className: "btn", href: `#/runs/${encodeURIComponent(run.id)}` }, ["Open run detail"]),
+    flags(run, generated).length ? node("p", { className: "badge-row" }, flags(run, generated)) : null,
+    node("p", { className: "receipt-links" }, [
+      node("a", { className: "btn", href: `#/runs/${encodeURIComponent(run.id)}` }, ["Open run detail"]),
+      node("a", { href: `${GH_BLOB}${encodeURIComponent(run.id)}/run.json` }, ["Raw evidence"]),
+    ]),
   ]));
 }
 
-export function renderRuns(mount, { site, id, params }) {
+export function renderRuns(mount, { site, id, params = {} }) {
+  site = site || {};
   if (id) {
-    const mr = (site.model_runs || []).find((m) => m.id === id);
+    const mr = (Array.isArray(site.model_runs) ? site.model_runs : []).find((run) => run?.id === id);
     if (mr) return modelDetail(mount, mr);
-    return renderHarnessDetail(mount, site, id, params);
+    return renderHarnessDetail(mount, site, id, params || {});
   }
   mount.append(
     node("header", { className: "view-head" }, [
       node("h1", { text: "Runs" }),
       node("p", {
         className: "view-sub",
-        text: "Every run we have published, newest first — open one for what ran, what it resolved, and the evidence.",
+        text: "Every published run, newest first — open one for its measurements and evidence.",
       }),
     ]),
   );
   const list = node("div", { id: "runlist" });
   mount.append(list);
-  const runs = [...(site.runs || []), ...(site.model_runs || [])];
-  if (!runs.length) {
+  const harnessRuns = Array.isArray(site.runs) ? site.runs : [];
+  const modelRuns = Array.isArray(site.model_runs) ? site.model_runs : [];
+  const entries = [
+    ...harnessRuns.map((run, index) => ({ run, lane: "harness", index })),
+    ...modelRuns.map((run, index) => ({ run, lane: "model", index })),
+  ];
+  if (!entries.length) {
     list.append(noRuns());
     return;
   }
-  const sorted = [...runs].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-  for (const r of sorted) list.append(r.kind === "model" ? modelRoundCard(r) : runCard(r, site.generated));
+  entries.sort((a, b) => {
+    const date = String(b.run?.date ?? "").localeCompare(String(a.run?.date ?? ""));
+    if (date) return date;
+    const runId = String(a.run?.id ?? "").localeCompare(String(b.run?.id ?? ""));
+    if (runId) return runId;
+    const lane = a.lane.localeCompare(b.lane);
+    return lane || a.index - b.index;
+  });
+  for (const entry of entries) {
+    list.append(entry.lane === "model" ? modelRoundCard(entry.run) : runCard(entry.run, site.generated));
+  }
 }

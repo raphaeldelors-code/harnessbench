@@ -96,9 +96,9 @@ export const dateOf = (s) => {
 };
 /** The system label: harness (leg as fallback) × model. */
 export const systemLabel = (run, leg) =>
-  `${run.dimensions?.harness || leg || "harness"} × ${run.model || "?"}`;
+  `${run.dimensions?.harness || leg || "harness"} × ${run.model || NOT_RECORDED}`;
 /** Dataset label: dimensions.dataset wins, then dataset.name. */
-export const datasetLabel = (run) => run.dimensions?.dataset || run.dataset?.name || "?";
+export const datasetLabel = (run) => run.dimensions?.dataset || run.dataset?.name || NOT_RECORDED;
 /** Trust badges (decisions 2–4 in .worklog.md): 🆕 ≤14 days old, ✅ official grader, ⚠️ legacy/caveated. */
 export function flags(run, generated) {
   const out = [];

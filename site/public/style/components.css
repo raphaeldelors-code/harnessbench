@@ -10,6 +10,7 @@
   border-radius: var(--radius);
   padding: var(--sp-4) 0;
   margin-bottom: var(--sp-4);
+  overflow-wrap: anywhere;
 }
 .card__head {
   display: flex;
@@ -25,6 +26,7 @@
 .card__note {
   color: var(--muted);
   font-size: var(--fs-small);
+  overflow-wrap: anywhere;
 }
 
 .kv {

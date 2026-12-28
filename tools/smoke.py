@@ -2,8 +2,9 @@
 """Headless smoke/DOM contract for the three hash-routed site views.
 
 The walk preserves the shell, accessibility, empty-state, and navigation checks while
-verifying commit-3 harness Results rows and exact chart value tables at desktop and phone
-widths. Data-dependent expectations come from site.json; screenshots land in smoke/.
+verifying harness Results rows, the complete Runs archive, and exact chart value tables at
+desktop and phone widths. Data-dependent expectations come from site.json; screenshots land
+in smoke/.
 """
 
 from __future__ import annotations
@@ -25,13 +26,13 @@ from smoke_helpers import (
     error_errors,
     focus_errors,
     go,
-    legs_of,
     overflow_errors,
     reduced_motion_errors,
     site_picks,
     text_of,
 )
-from smoke_results import check_results_data, check_run_wall_data
+from smoke_results import check_results_data
+from smoke_runs import check_runs_data
 
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 VIEWS = ["results", "runs", "method"]
@@ -193,64 +194,7 @@ def check_results(page, label: str, errors: list[str], picks: dict) -> None:
 
 
 def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
-    where = f"{label}/runs"
-    route(page, "#/runs", label, errors, where)
-    if page.query_selector("#runlist") is None:
-        errors.append(f"{where}: #runlist container missing")
-    if not picks["runs"] and not picks["model_runs"]:
-        check_empty(page, label, errors, "#runlist")
-        return
-    cards = page.query_selector_all("#runlist .card")
-    expected_cards = len(picks["runs"]) + len(picks["model_runs"])
-    if len(cards) != expected_cards:
-        errors.append(f"{where}: expected one card per run, found {len(cards)} of {expected_cards}")
-    model_detail = picks["model_detail"]
-    if model_detail is not None:
-        route(page, f"#/runs/{model_detail['id']}", label, errors, where)
-        model_text = text_of(page, "#view")
-        model_title = model_detail.get("title") or model_detail["id"]
-        if model_title not in model_text:
-            errors.append(f"{where}/{model_detail['id']}: model detail does not show the round title")
-        if page.query_selector("#view .rband") is None or "Manifest" not in model_text:
-            errors.append(f"{where}/{model_detail['id']}: model detail lacks its stat band or Manifest")
-        href_part = f"tree/main/runs/{model_detail['id']}"
-        if page.query_selector(f'#view a[href*="{href_part}"]') is None:
-            errors.append(f"{where}/{model_detail['id']}: model detail does not link its evidence")
-    run = picks["detail_run"]
-    if run is not None:
-        route(page, f"#/runs/{run['id']}", label, errors, where)
-        detail_text = text_of(page, "#view")
-        for phrase in ("seven questions", "Per-instance results"):
-            if phrase not in detail_text:
-                errors.append(f"{where}/{run['id']}: run detail has no {phrase!r}")
-        if page.query_selector(f'#view a[href*="runs/{run["id"]}/run.json"]') is None:
-            errors.append(f"{where}/{run['id']}: run detail does not link its evidence")
-        check_run_wall_data(page, label, errors, run, legs_of(run)[0])
-    wall = picks["wall_run"]
-    if wall is not None:
-        wall_leg = picks.get("wall_leg") or legs_of(wall)[0]
-        suffix = f"?leg={wall_leg}" if len(legs_of(wall)) > 1 else ""
-        route(page, f"#/runs/{wall['id']}{suffix}", label, errors, where)
-        check_run_wall_data(page, label, errors, wall, wall_leg)
-    multi = picks["multi_leg_run"]
-    if multi is not None:
-        route(page, f"#/runs/{multi['id']}", label, errors, where)
-        legs = legs_of(multi)
-        links = page.query_selector_all("#view nav.legs a")
-        if len(links) != len(legs):
-            errors.append(f"{where}/{multi['id']}: leg switcher lists {len(links)} of {len(legs)} legs")
-        elif page.query_selector('#view nav.legs a[aria-current="page"]') is None:
-            errors.append(f"{where}/{multi['id']}: no active leg in the switcher")
-        elif len(links) > 1:
-            links[1].click()
-            page.wait_for_timeout(500)
-            errors += error_errors(page, label, f"{where}/{multi['id']}/leg")
-            if "leg=" not in page.evaluate("location.hash"):
-                errors.append(f"{where}/{multi['id']}: leg click did not write leg= into the hash")
-            check_run_wall_data(page, label, errors, multi, legs[1])
-    route(page, "#/runs/definitely-not-a-run", label, errors, where)
-    if "No such run" not in text_of(page, "#view"):
-        errors.append(f"{where}: unknown run id does not render the honest not-found card")
+    check_runs_data(page, label, errors, picks, route)
 
 
 def check_method(page, label: str, errors: list[str], picks: dict) -> None:
