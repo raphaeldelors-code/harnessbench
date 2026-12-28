@@ -1,11 +1,6 @@
-/* views.css — chart furniture (wall-chart legend, cap note), the task heatmap, the
-   caveat chip row, the run-detail stat band, the collapsed seven questions and the
-   in-table wall bars. Kept apart from redesign.css so no stylesheet grows past the
-   400-line ceiling. Vocabulary is reused, never redefined: .v-* verdict colors, .wbar/
-   .wsec bars, .hchip chips, .strip__cell emoji cells, .fineprint provenance lines. */
+/* views.css — chart furniture, task evidence, caveats, run-detail metrics, and
+   Method disclosures. Colors and type tokens are shared with the other stylesheets. */
 
-/* — wall-chart legend + cap note (DOM around the canvas; the legend is a color key,
-     the canvas aria-label already names the series, so it is hidden from assistive tech) — */
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
@@ -24,18 +19,14 @@
 .chart-leg .sw {
   width: 12px;
   height: 12px;
-  border-radius: 3px;
   flex: none;
 }
 .capnote {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-small);
-  color: var(--warn);
+  color: var(--caveat);
 }
 
-/* — task heatmap: systems × tasks; every cell is the verdict emoji + wall seconds.
-     Not .tbl: phones keep the matrix and scroll it inside .table-wrap instead of
-     stacking it (a stacked matrix loses the column comparison it exists for). — */
 .heat {
   border-collapse: collapse;
   width: 100%;
@@ -64,17 +55,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* — caveat chips: the standing limits of the page, computed from the data — */
 .cavrow {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
 
-/* — run-detail stat band: emoji + big number + label per headline metric — */
 .rband {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: var(--sp-3);
   margin-bottom: var(--sp-4);
 }
@@ -82,19 +71,17 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--sp-3) var(--sp-4);
   min-width: 0;
+  border-left: 3px solid var(--ink);
+  padding: var(--sp-3) var(--sp-4);
 }
 .rstat__em {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 .rstat__num {
   font-size: var(--fs-big);
-  font-weight: 800;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -103,8 +90,6 @@
   font-size: var(--fs-small);
 }
 
-/* — the seven questions, collapsed: the summary keeps the phrase (and a caveat count
-     teaser, so limits are visible without opening anything) — */
 .qseven {
   padding: 0;
 }
@@ -124,7 +109,7 @@
   font-size: var(--fs-small);
 }
 .qseven .qcount {
-  color: var(--warn);
+  color: var(--caveat);
   font-weight: 600;
   font-size: var(--fs-small);
 }
@@ -136,8 +121,6 @@
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
 
-/* — wall bars inside the per-instance table: same flat bar + seconds as the scorecard
-     wall list; cap-hit bars keep the timeout purple (DESIGN_RULES #20) — */
 .wcell {
   display: flex;
   align-items: center;
@@ -156,9 +139,6 @@
   background: var(--timeout);
 }
 
-/* — method accordions: section.card wrapping one disclosure; the summary carries the
-     icon, the title and the gist (a closed <details> exposes only its <summary> to
-     inner_text(), so the gate-relevant phrases live there) — */
 .acc {
   padding: 0;
 }
@@ -197,36 +177,15 @@
 .acc__body > :last-child {
   margin-bottom: 0;
 }
-
-/* — run-list cards: status emoji + big resolved headline, the system line, fact chips — */
-.rcard__head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: 0 0 var(--sp-1);
-}
-.rcard__em {
-  font-size: 1.3rem;
-}
-.rcard__num {
-  font-size: var(--fs-big);
-  font-weight: 800;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.rcard__lab {
-  color: var(--muted);
-  font-size: var(--fs-small);
-}
-.rcard__sys {
-  margin: 0 0 var(--sp-3);
-  font-weight: 600;
+.acc__body a {
   overflow-wrap: anywhere;
 }
-.rcard__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-3);
+
+@media (max-width: 599px) {
+  .rband {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wcell {
+    min-width: 0;
+  }
 }

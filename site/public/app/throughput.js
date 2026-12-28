@@ -1,8 +1,9 @@
-// throughput.js — #/throughput: the fast-perf lane as curves. Prefill and decode
-// speed vs. context depth, one line per model, read from the ctx-depth sweep rounds
-// (site.model_runs whose dimensions.dataset === "ctx-sweep"). Visual-first
-// (DESIGN_RULES): two charts + an honest fineprint — no pickers, no coverage matrix;
-// the exact per-depth numbers live in each round's detail table (runsview.js).
+// throughput.js — retained fast-perf renderers for Runs model-detail branches.
+// The top-level view is retired: #/throughput redirects to #/runs in main.js.
+// Prefill and decode speed vs. context depth, one line per model, read from the
+// ctx-depth sweep rounds (site.model_runs whose dimensions.dataset === "ctx-sweep").
+// Visual-first (DESIGN_RULES): two charts + an honest fineprint — no pickers, no
+// coverage matrix; exact per-depth numbers live in each round's detail table.
 
 import { node, card, noRuns } from "./ui.js";
 import { lineChart } from "./charts.js";

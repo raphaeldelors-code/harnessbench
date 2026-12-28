@@ -1,19 +1,23 @@
-// main.js — the shell: one fetch of data/site.json, the hash router, header active
-// state, footer. Views are modules; the shell never touches view internals. Every
-// render is wrapped so a broken view degrades to an honest card instead of a console
-// error (zero console errors with empty data is a hard acceptance criterion).
+// main.js — one fetch of data/site.json, the three-view hash router, active nav,
+// footer, and the window.__errs error contract. Render failures stay visible and are
+// recorded rather than disappearing into the console.
 
 import { current, subscribe } from "./state.js";
 import { node, card } from "./ui.js";
 import { renderResults } from "./results.js";
 import { renderRuns } from "./runsview.js";
 import { renderMethod } from "./method.js";
-import { renderThroughput } from "./throughput.js";
 
-const VIEWS = { results: renderResults, throughput: renderThroughput, runs: renderRuns, method: renderMethod };
+const VIEWS = { results: renderResults, runs: renderRuns, method: renderMethod };
 
 let site = null;
 let lastKey = "";
+
+function recordError(err) {
+  const message = String((err && err.message) || err || "Unknown render error");
+  window.__errs.push(message);
+  return message;
+}
 
 function errorCard(what, detail) {
   return card(
@@ -45,14 +49,18 @@ function route() {
   const mount = document.getElementById("view");
   let key;
   try {
-    // current() can throw (a malformed %-encoding in the hash) — that is a render
-    // failure too, so it must land inside the try or the page dies with a console error
+    // The retired top-level lane is an archive redirect, never a Results alias.
+    if (location.hash.replace(/^#\/?/, "").split("?")[0] === "throughput") {
+      location.hash = "#/runs";
+      return;
+    }
     const { view, id, params } = current();
     key = `${view}/${id || ""}`;
     markNav(view);
     mount.replaceChildren();
     (VIEWS[view] || renderResults)(mount, { site, id, params });
   } catch (err) {
+    recordError(err);
     mount.replaceChildren(errorCard("This view failed to render", String((err && err.message) || err)));
   }
   if (key !== undefined && key !== lastKey) {
@@ -63,8 +71,7 @@ function route() {
 
 async function boot() {
   const view = document.getElementById("view");
-  // The skip link intercepts its own click: a bare href="#view" would feed "#view" to
-  // the hash router, which cannot parse it and would silently re-route to results.
+  // The skip link intercepts its own click so the hash router never sees "#view".
   const skip = document.querySelector("a.skip");
   if (skip)
     skip.addEventListener("click", (e) => {
@@ -77,6 +84,7 @@ async function boot() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     site = await res.json();
   } catch (err) {
+    recordError(err);
     paintFooter();
     view.replaceChildren(errorCard("site.json did not load", String((err && err.message) || err)));
     return;
@@ -85,7 +93,7 @@ async function boot() {
   subscribe(route);
   if (!location.hash || location.hash === "#") location.hash = "#/results";
   else route();
-  // charts size themselves to the viewport; re-render (debounced) when it changes
+  // Charts size themselves to their hosts; re-render (debounced) on viewport changes.
   let t = 0;
   window.addEventListener("resize", () => {
     clearTimeout(t);

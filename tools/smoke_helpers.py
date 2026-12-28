@@ -101,3 +101,128 @@ def check_empty(page, label: str, errors: list[str], sel: str) -> None:
         errors.append(f"{where}: no .empty state under {sel}")
     elif page.query_selector(f'{sel} .empty a[href="#/method"]') is None:
         errors.append(f"{where}: empty state does not link to #/method")
+
+
+def error_errors(page, label: str, where: str) -> list[str]:
+    """The shell's public error contract: no route may leave an error behind."""
+    recorded = page.evaluate("window.__errs === undefined ? null : window.__errs")
+    if recorded != []:
+        return [f"{label}/{where}: window.__errs is {recorded!r}, expected []"]
+    return []
+
+
+A11Y_JS = """() => {
+    const issues = [];
+    const root = getComputedStyle(document.documentElement);
+    const expected = {
+        '--paper': '#f7f5ef', '--ink': '#172027', '--resolved': '#237a57',
+        '--caveat': '#a15c00', '--unresolved': '#a13d3d', '--timeout': '#6b4f9b',
+    };
+    for (const [name, value] of Object.entries(expected)) {
+        if (root.getPropertyValue(name).trim().toLowerCase() !== value) {
+            issues.push(`token ${name} is ${root.getPropertyValue(name).trim()}, expected ${value}`);
+        }
+    }
+    const body = getComputedStyle(document.body);
+    if (parseFloat(body.fontSize) !== 16 || !body.fontFamily.includes('sans-serif')) {
+        issues.push('body typography is not 16px system sans');
+    }
+    const h1 = document.querySelector('h1');
+    if (h1 && !getComputedStyle(h1).fontFamily.includes('serif')) {
+        issues.push('headline is not using the serif display stack');
+    }
+    const mono = document.querySelector('code, .fineprint');
+    if (mono && !getComputedStyle(mono).fontFamily.includes('monospace')) {
+        issues.push('identifier typography is not monospace');
+    }
+    const parse = value => {
+        const match = value.match(/rgba?\\(([^)]+)\\)/);
+        if (!match) return [0, 0, 0, 1];
+        const parts = match[1].split(/[, /]+/).filter(Boolean).map(Number);
+        return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1];
+    };
+    const blend = (fg, bg) => fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
+    const luminance = color => {
+        const values = color.map(v => {
+            const x = v / 255;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+    };
+    const ratio = (fg, bg) => {
+        const a = luminance(blend(fg, bg));
+        const b = luminance(bg);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+    const paper = [247, 245, 239, 1];
+    const ink = [23, 32, 39, 1];
+    const pairs = [
+        ['ink on paper', ink, paper], ['paper on ink', paper, ink],
+        ['muted on paper', parse(root.getPropertyValue('--muted')), paper],
+        ['resolved on paper', [35, 122, 87, 1], paper],
+        ['caveat on paper', [161, 92, 0, 1], paper],
+        ['unresolved on paper', [161, 61, 61, 1], paper],
+        ['timeout on paper', [107, 79, 155, 1], paper],
+    ];
+    for (const [name, fg, bg] of pairs) {
+        if (ratio(fg, bg) < 4.5) issues.push(`${name} contrast is below 4.5:1`);
+    }
+    for (const selector of ['.view-sub', 'header.top nav a', '.btn']) {
+        const el = document.querySelector(selector);
+        if (!el) continue;
+        const bg = selector === '.btn' ? ink : paper;
+        if (ratio(parse(getComputedStyle(el).color), bg) < 4.5) {
+            issues.push(`${selector} text contrast is below 4.5:1`);
+        }
+    }
+    for (const selector of ['a.brand', 'header.top nav a', 'footer#foot a', '.btn', 'summary', 'nav.legs a', '.chk']) {
+        for (const el of document.querySelectorAll(selector)) {
+            const rect = el.getBoundingClientRect();
+            if (!rect.width || !rect.height) continue;
+            if (rect.width < 39.5 || rect.height < 39.5) {
+                issues.push(`${selector} primary target is ${Math.round(rect.width)}x${Math.round(rect.height)}px`);
+            }
+        }
+    }
+    return issues;
+}"""
+
+
+def accessibility_errors(page, label: str, where: str) -> list[str]:
+    """Check Field ledger tokens, AA contrast, typography, and primary hit areas."""
+    return [f"{label}/{where}: {issue}" for issue in page.evaluate(A11Y_JS)]
+
+
+def focus_errors(page, label: str, where: str) -> list[str]:
+    """Tab from a neutral focus state and require a visible, high-contrast outline."""
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.keyboard.press("Tab")
+    state = page.evaluate(
+        """() => { const el = document.activeElement; const s = getComputedStyle(el);
+            const r = el.getBoundingClientRect(); return {
+            tag: el.tagName, cls: el.className, outline: s.outlineStyle,
+            width: parseFloat(s.outlineWidth), top: r.top, bottom: r.bottom,
+            left: r.left, right: r.right, vw: innerWidth, vh: innerHeight }; }"""
+    )
+    visible = (
+        state["top"] >= 0
+        and state["left"] >= 0
+        and state["bottom"] <= state["vh"]
+        and state["right"] <= state["vw"]
+    )
+    if state["outline"] == "none" or state["width"] < 2 or not visible:
+        return [f"{label}/{where}: keyboard focus is not visibly outlined: {state!r}"]
+    return []
+
+
+def reduced_motion_errors(page, label: str, where: str) -> list[str]:
+    """Verify the reduced-motion media query actually disables motion."""
+    page.emulate_media(reduced_motion="reduce")
+    state = page.evaluate(
+        """() => { const s = getComputedStyle(document.querySelector('.skip'));
+            return {animation: s.animationName, transition: s.transitionDuration}; }"""
+    )
+    page.emulate_media(reduced_motion="no-preference")
+    if state["animation"] != "none" or any(v.strip() != "0s" for v in state["transition"].split(",")):
+        return [f"{label}/{where}: reduced motion is not disabled: {state!r}"]
+    return []

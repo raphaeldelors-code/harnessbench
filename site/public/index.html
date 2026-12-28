@@ -3,14 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>harnessbench — coding-agent arena</title>
-  <meta name="description" content="Ranked results of coding-agent systems (harness × model × dataset) on our rig.">
-  <meta name="theme-color" content="#f7f7f5">
+  <title>harnessbench — coding-agent field ledger</title>
+  <meta name="description" content="Field records of coding-agent systems (harness × model × dataset) on our rig.">
+  <meta name="theme-color" content="#F7F5EF">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style/tokens.css">
+  <link rel="stylesheet" href="style/components.css">
   <link rel="stylesheet" href="style/redesign.css">
   <link rel="stylesheet" href="style/views.css">
+  <script>
+    window.__errs = [];
+    window.addEventListener("error", (event) => {
+      window.__errs.push(String((event.error && event.error.message) || event.message || "Resource failed to load"));
+    });
+    window.addEventListener("unhandledrejection", (event) => {
+      window.__errs.push(String((event.reason && event.reason.message) || event.reason || "Unhandled rejection"));
+    });
+  </script>
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
@@ -18,7 +28,6 @@
     <a class="brand" href="#/results">harnessbench</a>
     <nav aria-label="Main">
       <a href="#/results" data-view="results">Results</a>
-      <a href="#/throughput" data-view="throughput">Throughput</a>
       <a href="#/runs" data-view="runs">Runs</a>
       <a href="#/method" data-view="method">Method</a>
     </nav>

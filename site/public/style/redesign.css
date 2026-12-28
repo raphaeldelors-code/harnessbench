@@ -1,98 +1,64 @@
-/* redesign.css — the visual-first layer (docs/DESIGN_REVIEW.md §4): the hero verdict
-   banner, scorecards with per-task emoji strips, and the accessibility fixes the WIG
-   audit flagged that cannot go into tokens.css (frozen at 394 lines). Flat colors only
-   (DESIGN_RULES #19); system-chart accents live here as --accent-2. */
+/* redesign.css — Field ledger visual layer: quiet Paper/Ink surfaces, serif display
+   type, complete metric phrases, and the left-rule run receipt. No gradients. */
 
 :root {
-  --accent-2: #0e7490; /* teal — second system color for charts and bars */
-  --accent-2-bg: #ecfeff;
-  --hero-bg: #14532d; /* flat deep green; no gradient (DESIGN_RULES #19) */
-  --hero-ink: #f2faf4;
-  --hero-muted: rgba(242, 250, 244, 0.8);
-  --hero-chip-bg: rgba(255, 255, 255, 0.14);
-  --hero-chip-line: rgba(255, 255, 255, 0.3);
+  --accent-2: var(--resolved);
+  --accent-2-bg: rgba(23, 32, 39, 0.06);
+  -webkit-tap-highlight-color: rgba(23, 32, 39, 0.15);
 }
 
-/* — WIG fixes: numerals align, headings balance, touch behaves — */
-.tbl th,
-.tbl td,
-.kv dd {
-  font-variant-numeric: tabular-nums;
-}
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
 a,
 button,
 summary {
   touch-action: manipulation;
 }
-:root {
-  -webkit-tap-highlight-color: rgba(36, 86, 166, 0.15);
-}
 
-/* — skip link: hidden until focused; main.js intercepts the click so the hash router
-     never sees #view (WIG: skip link for main content) — */
 .skip {
   position: fixed;
   top: var(--sp-2);
   left: var(--sp-2);
   z-index: 50;
   transform: translateY(-250%);
-  transition: transform 0.15s ease;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--paper);
+  border: 2px solid var(--ink);
   padding: var(--sp-2) var(--sp-3);
   min-height: var(--tap);
   display: inline-flex;
   align-items: center;
   font-weight: 600;
-  color: var(--accent-ink);
+  color: var(--ink);
   text-decoration: none;
 }
 .skip:focus-visible {
   transform: translateY(0);
 }
-@media (prefers-reduced-motion: reduce) {
-  .skip {
-    transition: none;
-  }
-}
 
-/* — hero verdict banner — */
 .hero {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-4);
-  background: var(--hero-bg);
-  color: var(--hero-ink);
-  border-radius: var(--radius);
-  padding: var(--sp-5);
+  display: block;
+  background: transparent;
+  color: var(--ink);
+  border-left: 4px solid var(--resolved);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
   margin: 0 0 var(--sp-4);
   min-width: 0;
 }
 .hero__trophy {
-  font-size: 2.6rem;
-  line-height: 1.1;
+  font-size: 1.4rem;
+  line-height: 1.2;
 }
 .hero__body {
-  flex: 1;
   min-width: 0;
 }
 .hero__kicker {
   margin: 0 0 var(--sp-1);
-  color: var(--hero-muted);
+  color: var(--muted);
   font-size: var(--fs-small);
 }
 .hero__pct {
   margin: 0;
-  font-size: 3rem;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-big);
+  font-weight: 700;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 .hero__sys {
@@ -108,15 +74,14 @@ summary {
 }
 .hero__lead {
   margin: var(--sp-3) 0 0;
-  color: var(--hero-muted);
-  max-width: 62ch;
+  color: var(--muted);
+  max-width: 72ch;
 }
 .hero__lead strong {
-  color: var(--hero-ink);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-/* — chips inside the hero carry text, so they are taller than the 22px verdict chips — */
 .hchip {
   display: inline-flex;
   align-items: center;
@@ -124,19 +89,18 @@ summary {
   padding: var(--sp-1) var(--sp-2);
   min-height: 30px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
+  border-radius: var(--radius);
+  background: transparent;
   font-size: var(--fs-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .hero .hchip {
-  background: var(--hero-chip-bg);
-  border-color: var(--hero-chip-line);
-  color: var(--hero-ink);
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
 }
 
-/* — section headings shared by the scorecards and the numbers table — */
 .sect-head {
   display: flex;
   align-items: baseline;
@@ -152,20 +116,19 @@ summary {
   font-size: var(--fs-small);
 }
 
-/* — scorecards: one per system, ranked — */
 .sc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
 }
 .scard {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--sp-4);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid var(--ink);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
   min-width: 0;
 }
 .scard__head {
@@ -175,8 +138,8 @@ summary {
   gap: var(--sp-3);
 }
 .scard__medal {
-  font-size: 1.7rem;
-  line-height: 1.2;
+  font-size: 1.2rem;
+  line-height: 1.3;
 }
 .scard__rank {
   font-weight: 700;
@@ -185,6 +148,7 @@ summary {
 }
 .scard__sys {
   margin: 0;
+  font-family: var(--font-body);
   font-size: var(--fs-body);
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -199,8 +163,8 @@ summary {
 .scard__pctnum {
   display: block;
   font-size: var(--fs-big);
-  font-weight: 800;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 .scard__pctfrac {
@@ -209,22 +173,16 @@ summary {
   font-size: var(--fs-small);
   font-variant-numeric: tabular-nums;
 }
-
-/* flat progress bar — resolved % of the task set */
 .scard__bar {
   height: 8px;
-  border-radius: 999px;
   background: var(--accent-bg);
   overflow: hidden;
 }
 .scard__bar i {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
+  background: var(--resolved);
 }
-
-/* — metric rows: emoji, value, label; raw breakdown in the title — */
 .scard__metrics {
   list-style: none;
   margin: 0;
@@ -235,6 +193,7 @@ summary {
 .scard__metrics li {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: var(--sp-2);
   font-size: var(--fs-small);
   min-width: 0;
@@ -246,7 +205,6 @@ summary {
   flex: none;
 }
 
-/* — per-task verdict strip (✅ ⚠️ ❌ ⏱️; .v-* classes carry the stable status colors) — */
 .strip {
   display: flex;
   flex-wrap: wrap;
@@ -255,14 +213,11 @@ summary {
 .strip__cell {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 0.95rem;
 }
-
-/* — collapsible per-task wall times, flat bars scaled to the run's cap — */
 .walls {
   border-top: 1px solid var(--line);
 }
@@ -273,7 +228,7 @@ summary {
   min-height: var(--tap);
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 .walls ul {
   list-style: none;
@@ -295,41 +250,76 @@ summary {
 }
 .wbar {
   height: 8px;
-  border-radius: 999px;
-  background: var(--bg);
+  background: var(--accent-bg);
   overflow: hidden;
 }
 .wbar i {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
+  background: var(--ink);
 }
 .walls li.cap .wbar i {
-  background: var(--timeout); /* timeout vocabulary stays purple (DESIGN_RULES #20) */
+  background: var(--timeout);
 }
 .wsec {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-/* — phones (same 599px breakpoint as tokens.css) — */
+/* The run receipt: one left rule continues from the date/id into the exact result. */
+#runlist .card {
+  border-left: 4px solid var(--ink);
+  padding-left: var(--sp-4);
+}
+.rcard__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+}
+.rcard__em {
+  font-size: 1.15rem;
+}
+.rcard__num {
+  font-size: var(--fs-big);
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.rcard__lab {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.rcard__sys {
+  margin: 0 0 var(--sp-3);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rcard__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
 @media (max-width: 599px) {
   .hero {
-    flex-direction: column;
-    gap: var(--sp-2);
     padding: var(--sp-4);
   }
-  .hero__trophy {
-    font-size: 2rem;
+  .scard__head {
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .hero__pct {
-    font-size: 2.4rem;
-  }
-  .scard__pctnum {
-    font-size: 1.6rem;
+  .scard__pct {
+    grid-column: 2;
+    text-align: left;
+    white-space: normal;
   }
   .walls li {
     grid-template-columns: minmax(0, 1fr) 56px 56px;
+  }
+  #runlist .card {
+    padding-left: var(--sp-3);
   }
 }

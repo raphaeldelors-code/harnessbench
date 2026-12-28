@@ -26,33 +26,53 @@ from playwright.sync_api import sync_playwright
 from smoke_helpers import (
     ROOT,
     SITE,
+    accessibility_errors,
     check_empty,
     drawn,
+    error_errors,
+    focus_errors,
     go,
     legs_of,
     overflow_errors,
+    reduced_motion_errors,
     site_picks,
     text_of,
 )
 
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 
-VIEWS = ["results", "throughput", "runs", "method"]
+VIEWS = ["results", "runs", "method"]
 
 # Canvases are built dynamically (no ids), so each view registers the canvases it can render
 # by the aria-label prefix they must carry. Keep in sync with charts.js callers:
-# results.js → "Wall time per task…" grouped wall-time bars; runsview.js → "Wall time
+# results.js → "Wall time per task…" grouped wall-time bars; runsdetail.js → "Wall time
 # per instance for <leg>…" bars. The walk asserts every visible canvas matches one of
 # these prefixes, carries an aria-label, and contains pixels.
 CANVASES = {
     "results": ["Wall time per task"],
-    "throughput": ["Prefill speed", "Decode speed"],
     "runs": ["Wall time per instance"],
     "method": [],
 }
 # a canvas is registered if any view registers its aria-label prefix: drill-down walks open
 # run details from the runs view, so the gate must not depend on which screen the walk left on
 REGISTERED = sorted({prefix for prefixes in CANVASES.values() for prefix in prefixes})
+
+
+def route(page, hash_: str, label: str, errors: list[str], where: str, wait: int = 600) -> None:
+    """Navigate and check the shell contract on the destination, not just landings."""
+    go(page, hash_, wait)
+    errors += error_errors(page, label, where)
+    errors += overflow_errors(page, label, where)
+    destination = "#/runs" if hash_.startswith("#/throughput") else hash_
+    view = destination.removeprefix("#/").split("/")[0].split("?")[0]
+    if view in VIEWS:
+        actual = page.evaluate(
+            "() => [...document.querySelectorAll('nav a[data-view]')] "
+            ".map(a => [a.dataset.view, a.getAttribute('aria-current')])"
+        )
+        expected = [[v, "page" if v == view else None] for v in VIEWS]
+        if actual != expected:
+            errors.append(f"{label}/{where}: aria-current state {actual!r}, expected {expected!r}")
 
 
 def check_canvases(page, label: str, view: str) -> list[str]:
@@ -74,7 +94,7 @@ def check_canvases(page, label: str, view: str) -> list[str]:
 
 def check_results(page, label: str, errors: list[str], picks: dict) -> None:
     where = f"{label}/results"
-    go(page, "#/results")
+    route(page, "#/results", label, errors, where)
     # the leaderboard container is part of the IA even with zero runs
     if page.query_selector("#leaderboard") is None:
         errors.append(f"{where}: #leaderboard container missing")
@@ -94,6 +114,7 @@ def check_results(page, label: str, errors: list[str], picks: dict) -> None:
     else:
         cb.click()
         page.wait_for_timeout(500)
+        errors += error_errors(page, label, f"{where}/compare")
         if "cmp=" not in page.evaluate("location.hash"):
             errors.append(f"{where}: compare click did not write cmp= into the hash")
         elif page.query_selector("#view .card") is None or "Compare" not in text_of(page, "#view"):
@@ -104,13 +125,14 @@ def check_results(page, label: str, errors: list[str], picks: dict) -> None:
         else:
             clear.click()
             page.wait_for_timeout(500)
+            errors += error_errors(page, label, f"{where}/compare-clear")
             if "cmp=" in page.evaluate("location.hash"):
                 errors.append(f"{where}: Clear selection left cmp= in the hash")
 
 
 def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
     where = f"{label}/runs"
-    go(page, "#/runs")
+    route(page, "#/runs", label, errors, where)
     if page.query_selector("#runlist") is None:
         errors.append(f"{where}: #runlist container missing")
     if not picks["runs"] and not picks["model_runs"]:
@@ -126,7 +148,7 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
     # model-lane drill-down: the first model round's detail renders its story
     mdr = picks["model_detail"]
     if mdr is not None:
-        go(page, f"#/runs/{mdr['id']}")
+        route(page, f"#/runs/{mdr['id']}", label, errors, where)
         mtext = text_of(page, "#view")
         mtitle = mdr.get("title") or mdr["id"]
         if mtitle not in mtext:
@@ -140,7 +162,7 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
             errors.append(f"{where}/{mdr['id']}: model detail does not link the run's evidence")
     # drill-down: the first run's detail answers the seven questions and links its evidence
     run = picks["detail_run"]
-    go(page, f"#/runs/{run['id']}")
+    route(page, f"#/runs/{run['id']}", label, errors, where)
     text = text_of(page, "#view")
     for phrase in ("seven questions", "Per-instance results"):
         if phrase not in text:
@@ -152,7 +174,7 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
     wall = picks["wall_run"]
     if wall is not None:
         if wall["id"] != run["id"]:
-            go(page, f"#/runs/{wall['id']}")
+            route(page, f"#/runs/{wall['id']}", label, errors, where)
         if page.query_selector('#view canvas[aria-label^="Wall time per instance"]') is None:
             errors.append(f"{where}/{wall['id']}: wall-time canvas missing for a run with timed instances")
         else:
@@ -161,7 +183,7 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
     # multi-leg runs get a leg switcher; picking a leg writes ?leg= into the hash
     multi = picks["multi_leg_run"]
     if multi is not None:
-        go(page, f"#/runs/{multi['id']}")
+        route(page, f"#/runs/{multi['id']}", label, errors, where)
         links = page.query_selector_all("#view nav.legs a")
         if len(links) != len(legs_of(multi)):
             errors.append(
@@ -172,37 +194,18 @@ def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
         elif len(links) > 1:
             links[1].click()
             page.wait_for_timeout(500)
+            errors += error_errors(page, label, f"{where}/{multi['id']}/leg")
             if "leg=" not in page.evaluate("location.hash"):
                 errors.append(f"{where}/{multi['id']}: leg click did not write leg= into the hash")
     # a stale id must degrade honestly, not crash
-    go(page, "#/runs/definitely-not-a-run")
+    route(page, "#/runs/definitely-not-a-run", label, errors, where)
     if "No such run" not in text_of(page, "#view"):
         errors.append(f"{where}: unknown run id does not render the honest not-found card")
 
 
-def check_throughput(page, label: str, errors: list[str], picks: dict) -> None:
-    """The fast-perf landing: prefill/decode curves with a DOM legend naming every measured
-    model, or an honest empty state. This is the view that makes the ctx-depth data visible,
-    so the assertion is that the legend actually names the models (DESIGN_RULES #9: the exact
-    numbers live in each round's detail table, never read off a pixel)."""
-    where = f"{label}/throughput"
-    model_runs = picks.get("model_runs") or []
-    speed_runs = [mr for mr in model_runs if (mr.get("dimensions") or {}).get("dataset") == "ctx-sweep"]
-    if not speed_runs:
-        return  # no fast-perf data; the empty landing is handled by check_canvases
-    legend = page.query_selector(".chart-legend")
-    if legend is None:
-        errors.append(f"{where}: speed data present but no .chart-legend rendered")
-        return
-    text = legend.inner_text()
-    slug = (speed_runs[0].get("model") or {}).get("slug")
-    if slug and slug not in text:
-        errors.append(f"{where}: legend does not name the measured model {slug!r}")
-
-
 def check_method(page, label: str, errors: list[str], picks: dict) -> None:
     where = f"{label}/method"
-    go(page, "#/method")
+    route(page, "#/method", label, errors, where)
     text = text_of(page, "#view")
     if page.query_selector("#view section#add-a-run") is None:
         errors.append(f"{where}: no section#add-a-run")
@@ -236,36 +239,35 @@ def check_page(page, label: str) -> list[str]:
         errors.append(f"{label}: page did not hydrate (site.json fetch never resolved)")
         return errors
     page.wait_for_timeout(400)
-    # the shell: three nav links, and the default route is the results landing
+    errors += error_errors(page, label, "boot")
+    # The shell has exactly three links in this order; boot defaults to Results.
     nav = page.evaluate("() => [...document.querySelectorAll('nav a[data-view]')].map(a => a.dataset.view)")
     if nav != VIEWS:
         errors.append(f"{label}: nav views {nav!r}, expected {VIEWS!r}")
     if page.evaluate("location.hash") != "#/results":
         errors.append(f"{label}: boot did not land on #/results (hash is {page.evaluate('location.hash')!r})")
+    errors += focus_errors(page, label, "keyboard")
+    errors += reduced_motion_errors(page, label, "motion")
+    route(page, "#/throughput", label, errors, "legacy-redirect")
+    if page.evaluate("location.hash") != "#/runs":
+        errors.append(f"{label}/legacy-redirect: expected #/runs, got {page.evaluate('location.hash')!r}")
+    if "Runs" not in text_of(page, "#view"):
+        errors.append(f"{label}/legacy-redirect: destination is not the Runs archive")
     picks = site_picks()
     checks = {
         "results": lambda: check_results(page, label, errors, picks),
-        "throughput": lambda: check_throughput(page, label, errors, picks),
         "runs": lambda: check_runs(page, label, errors, picks),
         "method": lambda: check_method(page, label, errors, picks),
     }
     shots = ROOT / "smoke"
     shots.mkdir(exist_ok=True)
     for view in VIEWS:
-        go(page, f"#/{view}", wait=500)
-        if (
-            page.evaluate(
-                f"""() => document.querySelector('nav a[data-view="{view}"]').getAttribute("aria-current")"""
-            )
-            != "page"
-        ):
-            errors.append(f"{label}/{view}: nav link is not marked aria-current")
+        route(page, f"#/{view}", label, errors, view, wait=500)
+        errors += accessibility_errors(page, label, view)
         checks[view]()
-        # drill-downs navigate elsewhere; the canvas walk, overflow gate and screenshot
-        # belong to the view's own landing screen, so go back before them
-        go(page, f"#/{view}", wait=400)
+        # Drill-downs navigate elsewhere; canvas and screenshot checks belong to the landing.
+        route(page, f"#/{view}", label, errors, view, wait=400)
         errors += check_canvases(page, label, view)
-        errors += overflow_errors(page, label, view)
         page.screenshot(path=str(shots / f"{label}-{view}.png"), full_page=False)
     console = [c for c in console if "favicon" not in c]
     if console:
