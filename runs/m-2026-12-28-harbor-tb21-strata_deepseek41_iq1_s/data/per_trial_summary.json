@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "run_id": "m-2026-12-28-harbor-tb21-strata_deepseek41_iq1_s",
+  "source_capture": "tb21-strata_deepseek41_iq1_s-2026-12-28-031541",
+  "sanitized": true,
+  "total_phase_wall_s": 44225.590376,
+  "totals": {
+    "n_trials": 20,
+    "resolved": 11,
+    "errors": 9,
+    "reward_sum": 11.0,
+    "mean_reward": 0.55,
+    "n_input_tokens": 20390082,
+    "n_cache_tokens": 18685287,
+    "n_output_tokens": 799578
+  },
+  "rows": [
+    {
+      "trial_name": "build-cython-ext__KPRs7Z5",
+      "task_name": "terminal-bench/build-cython-ext",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 1800.0 seconds",
+      "exception_occurred_at": "2026-12-28T11:35:17.184610Z",
+      "started_at": "2026-12-28T11:04:26.338930Z",
+      "finished_at": "2026-12-28T11:35:34.172990Z",
+      "duration_s": 1867.83406,
+      "input_tokens": 1394352,
+      "cache_tokens": 1269452,
+      "output_tokens": 27304,
+      "tokens": {
+        "input": 1394352,
+        "cache": 1269452,
+        "output": 27304
+      }
+    },
+    {
+      "trial_name": "build-pov-ray__797Py8Q",
+      "task_name": "terminal-bench/build-pov-ray",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T09:01:14.209668Z",
+      "finished_at": "2026-12-28T09:29:41.463989Z",
+      "duration_s": 1707.254321,
+      "input_tokens": 1901690,
+      "cache_tokens": 1775098,
+      "output_tokens": 20321,
+      "tokens": {
+        "input": 1901690,
+        "cache": 1775098,
+        "output": 20321
+      }
+    },
+    {
+      "trial_name": "cancel-async-tasks__bbdyDhW",
+      "task_name": "terminal-bench/cancel-async-tasks",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T14:12:26.628366Z",
+      "finished_at": "2026-12-28T14:33:59.763850Z",
+      "duration_s": 1293.135484,
+      "input_tokens": 857402,
+      "cache_tokens": 838722,
+      "output_tokens": 25704,
+      "tokens": {
+        "input": 857402,
+        "cache": 838722,
+        "output": 25704
+      }
+    },
+    {
+      "trial_name": "circuit-fibsqrt__VevD8WF",
+      "task_name": "terminal-bench/circuit-fibsqrt",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T08:06:53.894650Z",
+      "finished_at": "2026-12-28T08:52:45.566374Z",
+      "duration_s": 2751.671724,
+      "input_tokens": 330766,
+      "cache_tokens": 273672,
+      "output_tokens": 64727,
+      "tokens": {
+        "input": 330766,
+        "cache": 273672,
+        "output": 64727
+      }
+    },
+    {
+      "trial_name": "cobol-modernization__M23oXfo",
+      "task_name": "terminal-bench/cobol-modernization",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 1800.0 seconds",
+      "exception_occurred_at": "2026-12-28T10:00:44.494333Z",
+      "started_at": "2026-12-28T09:29:41.494898Z",
+      "finished_at": "2026-12-28T10:01:00.067771Z",
+      "duration_s": 1878.572873,
+      "input_tokens": 756209,
+      "cache_tokens": 734027,
+      "output_tokens": 42081,
+      "tokens": {
+        "input": 756209,
+        "cache": 734027,
+        "output": 42081
+      }
+    },
+    {
+      "trial_name": "fix-ocaml-gc__R2Hr6Es",
+      "task_name": "terminal-bench/fix-ocaml-gc",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T11:35:34.203807Z",
+      "finished_at": "2026-12-28T12:15:09.446300Z",
+      "duration_s": 2375.242493,
+      "input_tokens": 1490993,
+      "cache_tokens": 1386392,
+      "output_tokens": 25325,
+      "tokens": {
+        "input": 1490993,
+        "cache": 1386392,
+        "output": 25325
+      }
+    },
+    {
+      "trial_name": "gpt2-codegolf__mBfdMZy",
+      "task_name": "terminal-bench/gpt2-codegolf",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 1800.0 seconds",
+      "exception_occurred_at": "2026-12-28T10:32:12.107691Z",
+      "started_at": "2026-12-28T10:01:00.103827Z",
+      "finished_at": "2026-12-28T10:32:29.953625Z",
+      "duration_s": 1889.849798,
+      "input_tokens": 505394,
+      "cache_tokens": 476087,
+      "output_tokens": 37329,
+      "tokens": {
+        "input": 505394,
+        "cache": 476087,
+        "output": 37329
+      }
+    },
+    {
+      "trial_name": "kv-store-grpc__SLn88km",
+      "task_name": "terminal-bench/kv-store-grpc",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T04:20:54.829697Z",
+      "finished_at": "2026-12-28T04:24:47.885507Z",
+      "duration_s": 233.05581,
+      "input_tokens": 174072,
+      "cache_tokens": 160261,
+      "output_tokens": 2806,
+      "tokens": {
+        "input": 174072,
+        "cache": 160261,
+        "output": 2806
+      }
+    },
+    {
+      "trial_name": "make-doom-for-mips__QJipHek",
+      "task_name": "terminal-bench/make-doom-for-mips",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 1800.0 seconds",
+      "exception_occurred_at": "2026-12-28T11:03:38.534444Z",
+      "started_at": "2026-12-28T10:32:29.972346Z",
+      "finished_at": "2026-12-28T11:04:26.317035Z",
+      "duration_s": 1916.344689,
+      "input_tokens": 1375675,
+      "cache_tokens": 1195884,
+      "output_tokens": 17144,
+      "tokens": {
+        "input": 1375675,
+        "cache": 1195884,
+        "output": 17144
+      }
+    },
+    {
+      "trial_name": "make-mips-interpreter__7gaRdR9",
+      "task_name": "terminal-bench/make-mips-interpreter",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 3600.0 seconds",
+      "exception_occurred_at": "2026-12-28T13:40:06.387932Z",
+      "started_at": "2026-12-28T12:39:06.271621Z",
+      "finished_at": "2026-12-28T13:40:54.392339Z",
+      "duration_s": 3708.120718,
+      "input_tokens": 2592519,
+      "cache_tokens": 2258127,
+      "output_tokens": 64332,
+      "tokens": {
+        "input": 2592519,
+        "cache": 2258127,
+        "output": 64332
+      }
+    },
+    {
+      "trial_name": "merge-diff-arc-agi-task__qjFWKJ6",
+      "task_name": "terminal-bench/merge-diff-arc-agi-task",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T08:52:45.608808Z",
+      "finished_at": "2026-12-28T09:01:14.197998Z",
+      "duration_s": 508.58919,
+      "input_tokens": 268700,
+      "cache_tokens": 252174,
+      "output_tokens": 9135,
+      "tokens": {
+        "input": 268700,
+        "cache": 252174,
+        "output": 9135
+      }
+    },
+    {
+      "trial_name": "overfull-hbox__W9TXLQX",
+      "task_name": "terminal-bench/overfull-hbox",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T12:15:09.468733Z",
+      "finished_at": "2026-12-28T12:39:06.247200Z",
+      "duration_s": 1436.778467,
+      "input_tokens": 1022246,
+      "cache_tokens": 991776,
+      "output_tokens": 29519,
+      "tokens": {
+        "input": 1022246,
+        "cache": 991776,
+        "output": 29519
+      }
+    },
+    {
+      "trial_name": "path-tracing__DfSsr8a",
+      "task_name": "terminal-bench/path-tracing",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 3600.0 seconds",
+      "exception_occurred_at": "2026-12-28T08:06:35.004663Z",
+      "started_at": "2026-12-28T07:05:37.513067Z",
+      "finished_at": "2026-12-28T08:06:53.841191Z",
+      "duration_s": 3676.328124,
+      "input_tokens": 740647,
+      "cache_tokens": 574665,
+      "output_tokens": 38234,
+      "tokens": {
+        "input": 740647,
+        "cache": 574665,
+        "output": 38234
+      }
+    },
+    {
+      "trial_name": "pypi-server__xwaSSDY",
+      "task_name": "terminal-bench/pypi-server",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T04:24:47.896463Z",
+      "finished_at": "2026-12-28T04:31:44.842468Z",
+      "duration_s": 416.946005,
+      "input_tokens": 177020,
+      "cache_tokens": 162505,
+      "output_tokens": 7771,
+      "tokens": {
+        "input": 177020,
+        "cache": 162505,
+        "output": 7771
+      }
+    },
+    {
+      "trial_name": "regex-chess__d3K3S4G",
+      "task_name": "terminal-bench/regex-chess",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T05:04:04.391239Z",
+      "finished_at": "2026-12-28T07:05:37.416836Z",
+      "duration_s": 7293.025597,
+      "input_tokens": 4024730,
+      "cache_tokens": 3824805,
+      "output_tokens": 147744,
+      "tokens": {
+        "input": 4024730,
+        "cache": 3824805,
+        "output": 147744
+      }
+    },
+    {
+      "trial_name": "schemelike-metacircular-eval__mKHcitH",
+      "task_name": "terminal-bench/schemelike-metacircular-eval",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 4800.0 seconds",
+      "exception_occurred_at": "2026-12-28T04:20:35.317833Z",
+      "started_at": "2026-12-28T02:59:20.521681Z",
+      "finished_at": "2026-12-28T04:20:54.735851Z",
+      "duration_s": 4894.21417,
+      "input_tokens": 883596,
+      "cache_tokens": 697983,
+      "output_tokens": 111483,
+      "tokens": {
+        "input": 883596,
+        "cache": 697983,
+        "output": 111483
+      }
+    },
+    {
+      "trial_name": "sqlite-db-truncate__FsRLy57",
+      "task_name": "terminal-bench/sqlite-db-truncate",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 1800.0 seconds",
+      "exception_occurred_at": "2026-12-28T14:12:10.934320Z",
+      "started_at": "2026-12-28T13:40:54.467997Z",
+      "finished_at": "2026-12-28T14:12:26.598445Z",
+      "duration_s": 1892.130448,
+      "input_tokens": 423473,
+      "cache_tokens": 391687,
+      "output_tokens": 46103,
+      "tokens": {
+        "input": 423473,
+        "cache": 391687,
+        "output": 46103
+      }
+    },
+    {
+      "trial_name": "torch-pipeline-parallelism__ASNYTPG",
+      "task_name": "terminal-bench/torch-pipeline-parallelism",
+      "reward": 0.0,
+      "exception_type": "AgentTimeoutError",
+      "exception_message": "Agent execution timed out after 1800.0 seconds",
+      "exception_occurred_at": "2026-12-28T05:02:57.124323Z",
+      "started_at": "2026-12-28T04:31:44.858562Z",
+      "finished_at": "2026-12-28T05:04:04.339297Z",
+      "duration_s": 1939.480735,
+      "input_tokens": 91508,
+      "cache_tokens": 78687,
+      "output_tokens": 26211,
+      "tokens": {
+        "input": 91508,
+        "cache": 78687,
+        "output": 26211
+      }
+    },
+    {
+      "trial_name": "torch-tensor-parallelism__8E9KWWK",
+      "task_name": "terminal-bench/torch-tensor-parallelism",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T02:38:07.275679Z",
+      "finished_at": "2026-12-28T02:59:20.487974Z",
+      "duration_s": 1273.212295,
+      "input_tokens": 215796,
+      "cache_tokens": 198578,
+      "output_tokens": 27794,
+      "tokens": {
+        "input": 215796,
+        "cache": 198578,
+        "output": 27794
+      }
+    },
+    {
+      "trial_name": "write-compressor__rRRwdHv",
+      "task_name": "terminal-bench/write-compressor",
+      "reward": 1.0,
+      "exception_type": null,
+      "exception_message": null,
+      "exception_occurred_at": null,
+      "started_at": "2026-12-28T02:16:53.446997Z",
+      "finished_at": "2026-12-28T02:38:07.250372Z",
+      "duration_s": 1273.803375,
+      "input_tokens": 1163294,
+      "cache_tokens": 1144705,
+      "output_tokens": 28511,
+      "tokens": {
+        "input": 1163294,
+        "cache": 1144705,
+        "output": 28511
+      }
+    }
+  ]
+}

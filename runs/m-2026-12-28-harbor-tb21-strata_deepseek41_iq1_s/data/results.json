@@ -1,0 +1,61 @@
+{
+  "run_id": "m-2026-12-28-harbor-tb21-strata_deepseek41_iq1_s",
+  "legs": {
+    "strata_deepseek41_iq1_s": {
+      "resolved": 11,
+      "unresolved": 9,
+      "empty": 0,
+      "wall_s": 44225.6,
+      "calls": 0,
+      "input_tokens": 20390082,
+      "output_tokens": 799578,
+      "cache_tokens": 18685287,
+      "resolved_per_gpu_h": 0.9,
+      "per_instance": {
+        "build-cython-ext__KPRs7Z5": "U",
+        "build-pov-ray__797Py8Q": "R",
+        "cancel-async-tasks__bbdyDhW": "R",
+        "circuit-fibsqrt__VevD8WF": "R",
+        "cobol-modernization__M23oXfo": "U",
+        "fix-ocaml-gc__R2Hr6Es": "R",
+        "gpt2-codegolf__mBfdMZy": "U",
+        "kv-store-grpc__SLn88km": "R",
+        "make-doom-for-mips__QJipHek": "U",
+        "make-mips-interpreter__7gaRdR9": "U",
+        "merge-diff-arc-agi-task__qjFWKJ6": "R",
+        "overfull-hbox__W9TXLQX": "R",
+        "path-tracing__DfSsr8a": "U",
+        "pypi-server__xwaSSDY": "R",
+        "regex-chess__d3K3S4G": "R",
+        "schemelike-metacircular-eval__mKHcitH": "U",
+        "sqlite-db-truncate__FsRLy57": "U",
+        "torch-pipeline-parallelism__ASNYTPG": "U",
+        "torch-tensor-parallelism__8E9KWWK": "R",
+        "write-compressor__rRRwdHv": "R"
+      }
+    }
+  },
+  "instances": [
+    "build-cython-ext__KPRs7Z5",
+    "build-pov-ray__797Py8Q",
+    "cancel-async-tasks__bbdyDhW",
+    "circuit-fibsqrt__VevD8WF",
+    "cobol-modernization__M23oXfo",
+    "fix-ocaml-gc__R2Hr6Es",
+    "gpt2-codegolf__mBfdMZy",
+    "kv-store-grpc__SLn88km",
+    "make-doom-for-mips__QJipHek",
+    "make-mips-interpreter__7gaRdR9",
+    "merge-diff-arc-agi-task__qjFWKJ6",
+    "overfull-hbox__W9TXLQX",
+    "path-tracing__DfSsr8a",
+    "pypi-server__xwaSSDY",
+    "regex-chess__d3K3S4G",
+    "schemelike-metacircular-eval__mKHcitH",
+    "sqlite-db-truncate__FsRLy57",
+    "torch-pipeline-parallelism__ASNYTPG",
+    "torch-tensor-parallelism__8E9KWWK",
+    "write-compressor__rRRwdHv"
+  ],
+  "mcnemar": {}
+}

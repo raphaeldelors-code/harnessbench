@@ -1,0 +1,178 @@
+{
+  "standard": "v2",
+  "kind": "model",
+  "id": "m-2026-12-28-harbor-tb21-strata_deepseek41_iq1_s",
+  "date": "2026-12-28",
+  "hardware": "bench-rig-01",
+  "schema_version": "hb-modelrun-v2",
+  "title": "Harbor TB21 - strata_deepseek41_iq1_s (GSQ-RCO-IQ1_S)",
+  "model": {
+    "slug": "strata_deepseek41_iq1_s",
+    "quant": "GSQ-RCO-IQ1_S",
+    "family": "local"
+  },
+  "engine": "0.1.94-linux-x86_64-cuda-cuda13",
+  "verdict": "INFO",
+  "agentic": {
+    "n_instances": 20,
+    "resolved": 11,
+    "unresolved": 9,
+    "empty": 0,
+    "gpu_hours": 12.28,
+    "resolved_per_gpu_h": 0.9,
+    "per_instance": [
+      {
+        "instance": "build-cython-ext__KPRs7Z5",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "build-pov-ray__797Py8Q",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "cancel-async-tasks__bbdyDhW",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "circuit-fibsqrt__VevD8WF",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "cobol-modernization__M23oXfo",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "fix-ocaml-gc__R2Hr6Es",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "gpt2-codegolf__mBfdMZy",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "kv-store-grpc__SLn88km",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "make-doom-for-mips__QJipHek",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "make-mips-interpreter__7gaRdR9",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "merge-diff-arc-agi-task__qjFWKJ6",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "overfull-hbox__W9TXLQX",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "path-tracing__DfSsr8a",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "pypi-server__xwaSSDY",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "regex-chess__d3K3S4G",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "schemelike-metacircular-eval__mKHcitH",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "sqlite-db-truncate__FsRLy57",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "torch-pipeline-parallelism__ASNYTPG",
+        "result": "unresolved",
+        "credit": null,
+        "patch": false
+      },
+      {
+        "instance": "torch-tensor-parallelism__8E9KWWK",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      },
+      {
+        "instance": "write-compressor__rRRwdHv",
+        "result": "resolved",
+        "credit": 1.0,
+        "patch": false
+      }
+    ],
+    "perf": {
+      "requests": null,
+      "encode_avg": null,
+      "encode_med": null,
+      "decode_avg": null,
+      "decode_med": null,
+      "mtp_acc_pct": null,
+      "max_out": null,
+      "n_out_gt4096": null,
+      "n_out_gt8192": null,
+      "vram_gib": null,
+      "in_tokens": 20390082,
+      "out_tokens": 799578,
+      "cache_pct": 91.64,
+      "errors": 9,
+      "phase_wall_s": 44225.590376,
+      "cap_tokens": 32000
+    }
+  },
+  "profile": "harbor-round",
+  "workers": 1,
+  "notes": "Harbor 0.28.0 out-of-band raw capture tb21-strata_deepseek41_iq1_s-2026-12-28-031541; dataset NovitaAI/tb21-code-debug@sha256:dd0437022f9604fb3ed437097360bd49a2d698aa52c1481b0cbbf62546a6b7fb; 20 direct-child trials; 11/20 resolved; 9 AgentTimeoutError trials; workers=1; cap_tokens=32000; input/cache/output tokens=20390082/18685287/799578; phase_wall_s is the sum of trial wall seconds (44225.590376); requests and other unavailable perf telemetry are null. errors=9 counts captured timeout trials, not non-200 HTTP responses. dimensions.instance_set=cb3338e1bffe is computed from the 20 raw Harbor trial identifiers; dimensions.config_fingerprint=a6f14970efe2 is computed from the captured serving metadata. These actual digests are not inferred from the run name or borrowed from another TB21 run. The actual engine and Strata versions are recorded in engine and data/versions.json. Hardware id bench-rig-01 is legacy; the measured rig is i5-14600K/128 GB/RTX 3090. Raw aggregate and per-trial files are sanitized.",
+  "dimensions": {
+    "kind": "model",
+    "harness": "claude-code",
+    "model": "strata_deepseek41_iq1_s",
+    "config_fingerprint": "a6f14970efe2",
+    "dataset": "tb21-code-debug",
+    "instance_set": "cb3338e1bffe",
+    "rig": "bench-rig-01"
+  },
+  "varied": [],
+  "baseline": null
+}

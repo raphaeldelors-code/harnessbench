@@ -1,0 +1,26 @@
+{
+  "model": "strata_deepseek41_iq1_s",
+  "model_args": "GSQ-RCO-IQ1_S; reasoning_effort=high; max_output_tokens=32000; auto_compact_window=100000; context=128k; vision=off; parallel=1; tune=skip; access=local; no_api_key=true; timeout_multiplier=2.0",
+  "engine": "0.1.94-linux-x86_64-cuda-cuda13",
+  "strata_terminal": "0.2.42",
+  "llama_swap": null,
+  "harbor": "0.28.0",
+  "harness_versions": {
+    "claude-code": "2.1.358"
+  },
+  "dataset": {
+    "name": "NovitaAI/tb21-code-debug",
+    "ref": "sha256:dd0437022f9604fb3ed437097360bd49a2d698aa52c1481b0cbbf62546a6b7fb"
+  },
+  "runner": {
+    "workers": 1,
+    "n_concurrent_trials": 1
+  },
+  "capture": {
+    "job_name": "tb21-strata_deepseek41_iq1_s-2026-12-28-031541",
+    "capture_id": "7bca693f-c9f1-4907-a09f-b7a741933f80",
+    "schema_version": 1,
+    "config_fingerprint": "a6f14970efe2",
+    "instance_set": "cb3338e1bffe"
+  }
+}
