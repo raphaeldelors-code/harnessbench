@@ -10,6 +10,7 @@ import {
   fmtNum,
   fmtResolved,
   smallSampleCI,
+  outcomeEmoji,
   systemLabel,
   datasetLabel,
   tokenTotal,
@@ -33,7 +34,11 @@ export function heroBanner(rows) {
   const tokenTitle = tokens == null
     ? "tokens — Not recorded"
     : `tokens — input ${fmtInt(stats.input_tokens)}, output ${fmtInt(stats.output_tokens)}, cache ${fmtInt(stats.cache_tokens)}`;
-  const status = latest.x == null || latest.n == null || !latest.n ? "⚠️" : latest.x === latest.n ? "✅" : "⚠️";
+  const status = outcomeEmoji(latest.x, latest.n, {
+    unresolved: stats.unresolved,
+    empty: stats.empty,
+    partial: stats.partial,
+  });
   return node("section", { className: "hero", "aria-label": "Latest published harness row" }, [
     node("div", { className: "hero__body" }, [
       node("p", { className: "hero__kicker", text: `Harness result · ${datasetLabel(latest.run)} · ${latest.run.date || NOT_RECORDED}` }),

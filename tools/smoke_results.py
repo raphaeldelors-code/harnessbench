@@ -87,6 +87,37 @@ def _unique_caps(rows: list[dict]) -> list:
     return caps
 
 
+def _comparability_key(row: dict) -> tuple:
+    """Mirror resultrows.js comparabilityGroups() without reading the DOM as truth."""
+    run = row["run"]
+    dimensions = run.get("dimensions") or {}
+    versions = run.get("versions") or {}
+    dataset = dimensions.get("dataset") or (run.get("dataset") or {}).get("name") or NOT_RECORDED
+    model = run.get("model")
+    quant = model.get("quant") if isinstance(model, dict) else None
+    quant = quant or versions.get("model_args") or (model if isinstance(model, str) else None)
+    return (
+        run.get("model") or dimensions.get("model"),
+        dimensions.get("config_fingerprint"),
+        dataset,
+        dimensions.get("instance_set"),
+        dimensions.get("rig") or run.get("rig_id") or run.get("hardware"),
+        versions.get("engine") or run.get("engine"),
+        quant,
+        dimensions.get("harness") or row["leg"],
+        versions.get("per_instance_timeout_s"),
+        (versions.get("harness_versions") or {}).get(row["leg"]),
+        run.get("standard"),
+    )
+
+
+def _comparability_groups(rows: list[dict]) -> list[list[dict]]:
+    groups = {}
+    for row in rows:
+        groups.setdefault(_comparability_key(row), []).append(row)
+    return list(groups.values())
+
+
 def _wall_spec(rows: list[dict]) -> dict | None:
     """Derive the exact Results wallChart inputs without reading the DOM as truth."""
     timed = [
@@ -244,41 +275,48 @@ def _check_forbidden(page, site: dict, where: str, errors: list[str]) -> None:
 
 
 def _check_results_wall(page, rows: list[dict], where: str, errors: list[str]) -> None:
-    spec = _wall_spec(rows)
+    specs = [_wall_spec(group) for group in _comparability_groups(rows)]
+    specs = [spec for spec in specs if spec is not None]
     canvases = [
         canvas
         for canvas in page.query_selector_all("#view canvas")
         if (canvas.get_attribute("aria-label") or "").startswith("Wall time per task")
     ]
-    if spec is None:
+    if not specs:
         if canvases:
             errors.append(f"{where}: wall chart exists without per-instance wall data")
         return
-    if len(canvases) != 1:
-        errors.append(f"{where}: expected one Results wall chart, found {len(canvases)}")
-        return
-    canvas = canvases[0]
-    if canvas.get_attribute("aria-label") != spec["aria"]:
+    if len(canvases) != len(specs):
         errors.append(
-            f"{where}: wall chart aria label {canvas.get_attribute('aria-label')!r}, expected {spec['aria']!r}"
+            f"{where}: expected {len(specs)} comparability-group wall charts, found {len(canvases)}"
         )
-    _check_table(chart_table(canvas), spec["head"], spec["rows"], where, errors)
-    if spec["cap"] is not None and spec["hits"]:
-        expected = (
-            f"⚠️ {spec['hits']} of {spec['bars']} task bars hit the {fmt_int(spec['cap'])} s cap — "
-            "a timeout is not a proven failure."
-        )
-        notes = page.eval_on_selector_all("#view .capnote", "els => els.map(e => e.textContent)")
-        if expected not in [" ".join(note.split()) for note in notes]:
-            errors.append(f"{where}: missing exact cap-hit note {expected!r}")
+        return
+    for index, (canvas, spec) in enumerate(zip(canvases, specs, strict=False)):
+        group_where = f"{where}/wall-group-{index + 1}"
+        if canvas.get_attribute("aria-label") != spec["aria"]:
+            errors.append(
+                f"{group_where}: wall chart aria label {canvas.get_attribute('aria-label')!r}, "
+                f"expected {spec['aria']!r}"
+            )
+        _check_table(chart_table(canvas), spec["head"], spec["rows"], group_where, errors)
+        if spec["cap"] is not None and spec["hits"]:
+            expected = (
+                f"⚠️ {spec['hits']} of {spec['bars']} task bars hit the {fmt_int(spec['cap'])} s cap — "
+                "a timeout is not a proven failure."
+            )
+            notes = page.eval_on_selector_all("#view .capnote", "els => els.map(e => e.textContent)")
+            if expected not in [" ".join(note.split()) for note in notes]:
+                errors.append(f"{group_where}: missing exact cap-hit note {expected!r}")
 
 
 def check_results_data(page, label: str, errors: list[str], site: dict) -> None:
     """Check all Results rows, scorecards, exclusions, and wall values from site.json."""
     where = f"{label}/results"
     rows = harness_rows(site)
+    grouped_rows = [row for group in _comparability_groups(rows) for row in group]
     expected = [
-        [row["label"], row["href"], str(row["run"].get("id") or ""), _resolved_cell(row)] for row in rows
+        [row["label"], row["href"], str(row["run"].get("id") or ""), _resolved_cell(row)]
+        for row in grouped_rows
     ]
     actual = page.eval_on_selector_all(
         "#leaderboard table.tbl tbody tr",

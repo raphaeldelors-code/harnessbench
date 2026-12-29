@@ -38,7 +38,7 @@ from smoke_helpers import (
 from smoke_lanes import check_method_lanes
 from smoke_results import check_results_data
 from smoke_runs import check_runs_data
-from smoke_status import check_status_fixtures
+from smoke_status import check_comparability_fixtures, check_status_fixtures
 
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 VIEWS = ["results", "runs", "method"]
@@ -324,6 +324,7 @@ def check_page(page, label: str) -> list[str]:
         errors.append(f"{label}/unknown-run: unknown run id did not render the not-found state")
     check_empty_renderers(page, label, errors, LINE_PALETTE)
     check_status_fixtures(page, label, errors)
+    check_comparability_fixtures(page, label, errors)
     if len(data_requests) != 1:
         errors.append(f"{label}: expected one site.json fetch, observed {len(data_requests)}")
     console = [message for message in console if "favicon" not in message]

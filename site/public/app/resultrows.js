@@ -60,7 +60,28 @@ const DIMENSIONS = [
   ["dataset", (r) => datasetLabel(r.run)],
   ["instance set", (r) => r.run.dimensions?.instance_set],
   ["rig", (r) => r.run.dimensions?.rig || r.run.rig_id || r.run.hardware],
+  ["engine", (r) => r.run.versions?.engine || r.run.engine],
+  ["quant / serving", (r) => {
+    const model = r.run.model;
+    return (model && typeof model === "object" ? model.quant : null) ||
+      r.run.versions?.model_args || (typeof model === "string" ? model : null);
+  }],
+  ["harness", (r) => r.run.dimensions?.harness || r.leg],
+  ["timeout", (r) => r.run.versions?.per_instance_timeout_s],
+  ["harness version", (r) => r.run.versions?.harness_versions?.[r.leg]],
+  ["standard", (r) => r.run.standard],
 ];
+
+/** Keep only rows with the same recorded comparison dimensions in one table/chart. */
+export function comparabilityGroups(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = JSON.stringify(DIMENSIONS.map(([, get]) => get(row) ?? null));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  return [...groups.values()];
+}
 
 /** A static, data-derived comparability statement; never a picker or a diff panel. */
 export function comparabilityNote(rows) {
@@ -77,8 +98,8 @@ export function comparabilityNote(rows) {
   return `Comparability note: these harness rows ${shared}${difference}. This is a static note, not a controlled comparison.`;
 }
 
-/** A stacked-friendly evidence table, not a task matrix with hidden columns. */
-export function evidenceCard(rows) {
+/** A stacked-friendly evidence table for one comparability group. */
+function evidenceTable(rows) {
   const body = [];
   let tasks = 0;
   for (const r of rows) {
@@ -100,14 +121,30 @@ export function evidenceCard(rows) {
     }
   }
   if (!body.length) return null;
-  return card("Per-instance evidence", `${tasks} system/task records; no sideways matrix`, table(
-    ["System", "Task", "Verdict", "Wall"],
-    body,
-  ));
+  return card("Per-instance evidence", `${tasks} system/task records; no sideways matrix`, node("div", {}, [
+    node("p", { className: "comparability-note", text: comparabilityNote(rows) }),
+    table(["System", "Task", "Verdict", "Wall"], body),
+  ]));
 }
 
-/** The complete harness numbers ledger, with exact values in the DOM. */
-export function numbersTable(rows) {
+/** Never put different datasets, instance sets, rigs, or versions in one evidence table. */
+export function evidenceCard(rows) {
+  const groups = comparabilityGroups(rows);
+  if (groups.length === 1) return evidenceTable(rows);
+  const cards = groups.map((group, index) => {
+    const evidence = evidenceTable(group);
+    return evidence
+      ? node("section", { className: "comparability-group", "data-group": String(index + 1) }, [
+          node("h3", { text: `Comparable group ${index + 1}` }),
+          evidence,
+        ])
+      : null;
+  }).filter(Boolean);
+  return cards.length ? node("div", { className: "evidence-groups" }, cards) : null;
+}
+
+/** Build one exact numbers table for a single comparability group. */
+function numbersTableFor(rows) {
   const head = ["System", "Dataset", "Resolved", "Wall", "resolved/GPU-h", "Tokens", "Date"];
   const body = rows.map((r) => {
     const interval = smallSampleCI(r.x, r.n);
@@ -127,13 +164,32 @@ export function numbersTable(rows) {
     tr.dataset.runId = rows[i].run.id;
     tr.dataset.leg = rows[i].leg;
   });
+  return values;
+}
+
+/** The complete harness numbers ledger, split whenever comparison dimensions differ. */
+export function numbersTable(rows) {
+  const heading = node("div", { className: "sect-head" }, [
+    node("h2", { text: "Harness task results" }),
+    node("span", { className: "sect-note", text: "one row per published run and harness leg" }),
+  ]);
+  const groups = comparabilityGroups(rows);
+  if (groups.length === 1)
+    return node("div", {}, [
+      heading,
+      node("p", { className: "comparability-note", text: comparabilityNote(rows) }),
+      numbersTableFor(rows),
+    ]);
   return node("div", {}, [
-    node("div", { className: "sect-head" }, [
-      node("h2", { text: "Harness task results" }),
-      node("span", { className: "sect-note", text: "one row per published run and harness leg" }),
-    ]),
-    node("p", { className: "comparability-note", text: comparabilityNote(rows) }),
-    values,
+    heading,
+    ...groups.map((group, index) => node("section", {
+      className: "comparability-group",
+      "data-group": String(index + 1),
+    }, [
+      node("h3", { text: `Comparable group ${index + 1}` }),
+      node("p", { className: "comparability-note", text: comparabilityNote(group) }),
+      numbersTableFor(group),
+    ])),
   ]);
 }
 

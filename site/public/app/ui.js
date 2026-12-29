@@ -139,12 +139,12 @@ export function smallSampleCI(x, n) {
   return ci ? `n=${fmtInt(n)} small sample · 95% CI ${fmtPct(ci[0])}–${fmtPct(ci[1])}` : missing;
 }
 
-/** Aggregate run status: no trophy without a comparable ranking, and empty is amber. */
+/** Aggregate run status: mixed or incomplete outcomes are amber, never a clean pass. */
 export function outcomeEmoji(x, n, { unresolved = 0, empty = 0, partial = 0 } = {}) {
   if (x == null || n == null || !n) return "📭";
   if (empty === n && !unresolved && !partial) return "⚠️";
-  if (x === 0) return "❌";
-  if (partial > 0 || empty > 0) return "⚠️";
+  if (x === 0 && unresolved === n && !empty && !partial) return "❌";
+  if (partial > 0 || empty > 0 || unresolved > 0 || x !== n) return "⚠️";
   return "✅";
 }
 

@@ -7,6 +7,7 @@ import {
   fmtInt,
   fmtResolved,
   smallSampleCI,
+  outcomeEmoji,
   fmtWall,
   fmtTokens,
   fmtNum,
@@ -42,10 +43,11 @@ function scoreCard(r) {
   const stats = r.stats;
   const result = fmtResolved(r.x, r.n);
   const resolvedText = result === NOT_RECORDED ? result : `${result} resolved`;
-  const emptyOnly = r.x === 0 && r.n > 0 && stats.unresolved === 0 && stats.empty === r.n;
-  const emoji = r.x == null || r.n == null || !r.n || emptyOnly
-    ? "⚠️"
-    : r.x === r.n ? "✅" : r.x > 0 ? "⚠️" : "❌";
+  const emoji = outcomeEmoji(r.x, r.n, {
+    unresolved: stats.unresolved,
+    empty: stats.empty,
+    partial: stats.partial,
+  });
   const efficiency = stats.resolved_per_gpu_h;
   const efficiencyTitle = efficiency == null || stats.wall_s == null
     ? "resolved/GPU-h — Not recorded"

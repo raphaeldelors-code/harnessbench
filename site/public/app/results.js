@@ -5,7 +5,7 @@ import { node, card, chip, noRuns, fmtInt, systemLabel } from "./ui.js";
 import { wallChart } from "./charts.js";
 import { heroBanner } from "./hero.js";
 import { scorecards } from "./scorecards.js";
-import { rowsOf, evidenceCard, numbersTable, finePrint } from "./resultrows.js";
+import { rowsOf, evidenceCard, numbersTable, finePrint, comparabilityGroups, comparabilityNote } from "./resultrows.js";
 
 const wallOf = (r, inst) => {
   for (const w of (r.run.windows || {})[r.leg] || []) if (w.inst === inst) return w.wall_s;
@@ -13,7 +13,8 @@ const wallOf = (r, inst) => {
 };
 
 /** Attach the chart host before drawing so its canvas uses the laid-out width. */
-function wallChartCard(mount, rows) {
+function wallChartGroup(mount, rows) {
+  mount.append(node("p", { className: "comparability-note", text: comparabilityNote(rows) }));
   const timed = rows.filter((r) =>
     ((r.run.windows || {})[r.leg] || []).some((w) => w.inst !== "ALL" && w.wall_s != null),
   );
@@ -62,6 +63,23 @@ function wallChartCard(mount, rows) {
         ` ${hits} of ${bars} task bars hit the ${fmtInt(cap)} s cap — a timeout is not a proven failure.`,
       ]),
     );
+}
+
+/** Draw separate wall charts whenever their comparison dimensions differ. */
+function wallChartCard(mount, rows) {
+  const groups = comparabilityGroups(rows);
+  if (groups.length === 1) {
+    wallChartGroup(mount, rows);
+    return;
+  }
+  groups.forEach((group, index) => {
+    const section = node("section", {
+      className: "comparability-group",
+      "data-group": String(index + 1),
+    }, [node("h3", { text: `Comparable group ${index + 1}` })]);
+    mount.append(section);
+    wallChartGroup(section, group);
+  });
 }
 
 /** Standing limits are attached to the evidence, not hidden in a picker. */
