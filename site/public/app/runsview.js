@@ -7,6 +7,7 @@ import {
   chip,
   smallSampleCI,
   outcomeEmoji,
+  outcomeLabel,
   noRuns,
   flags,
   systemLabel,
@@ -42,24 +43,34 @@ const harnessCounts = (run, legs) => {
   }).join("; ");
 };
 
-// One receipt per harness entry. Multi-leg runs retain every leg's exact denominator.
+// One receipt per harness entry. Every leg keeps its own outcome symbol and label.
 function runCard(run, generated) {
   const legs = legsOf(run);
-  const single = legs.length === 1;
-  const stats = single ? (run.harnesses || {})[legs[0]] || {} : null;
-  const x = single ? stats.resolved : null;
   const n = run.n_instances;
-  const resolved = single ? fmtResolved(x, n) : null;
-  const emoji = !single
-    ? "🔁"
-    : outcomeEmoji(x, n, {
-        unresolved: stats?.unresolved,
-        empty: stats?.empty,
-        partial: stats?.partial,
-      });
-  const status = !single
-    ? `${legs.length} legs — per-leg results live in the run detail`
-    : `resolved — ${resolved}`;
+  const legStatuses = legs.map((leg) => {
+    const stats = (run.harnesses || {})[leg] || {};
+    const x = stats.resolved;
+    const options = {
+      unresolved: stats.unresolved,
+      empty: stats.empty,
+      partial: stats.partial,
+    };
+    return { leg, x, emoji: outcomeEmoji(x, n, options), label: outcomeLabel(x, n, options) };
+  });
+  const single = legStatuses.length === 1;
+  const current = legStatuses[0] || {};
+  const resolved = single ? fmtResolved(current.x, n) : null;
+  const receiptResolved = (x) => {
+    const result = fmtResolved(x, n);
+    const interval = smallSampleCI(x, n);
+    return `${result}${interval ? ` · ${interval}` : ""}`;
+  };
+  const status = legStatuses.length
+    ? legStatuses.map((s) => `${s.emoji} ${s.leg}: ${s.label} — ${receiptResolved(s.x)}`).join("; ")
+    : `📭 not recorded — ${receiptResolved(null)}`;
+  const emoji = single
+    ? current.emoji || "📭"
+    : legStatuses.map((s) => s.emoji).join(" ") || "📭";
   const rig = run.dimensions?.rig || run.rig_id || run.hardware;
   const system = systemLabel(run, single ? legs[0] : null) +
     (legs.length > 1 ? ` (${legs.join(", ")})` : "");
@@ -71,6 +82,7 @@ function runCard(run, generated) {
       node("span", { className: "rcard__lab", text: single ? "resolved" : "legs" }),
     ]),
     node("p", { className: "rcard__sys", text: system }),
+    node("p", { className: "rcard__counts rcard__status", text: status }),
     node("p", { className: "rcard__counts", text: harnessCounts(run, legs) }),
     node("div", { className: "rcard__chips" }, [
       chip("📋", datasetLabel(run), "dataset — the instance source this run used"),

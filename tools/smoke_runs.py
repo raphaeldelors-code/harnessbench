@@ -11,6 +11,7 @@ from smoke_run_common import (
     encoded,
     entries,
     harness_counts,
+    harness_statuses,
     harness_system,
     model_counts,
     model_system,
@@ -35,6 +36,7 @@ def check_archive(page, label: str, errors: list[str], site: dict) -> None:
             """c => ({id: c.querySelector('.rcard')?.dataset.runId || '',
                 lane: c.querySelector('.rcard')?.dataset.lane || '',
                 text: c.textContent || '',
+                status: c.querySelector('.rcard__status')?.textContent || '',
                 links: [...c.querySelectorAll('a')].map(a => a.getAttribute('href') || '')})"""
         )
         for card in cards
@@ -53,6 +55,13 @@ def check_archive(page, label: str, errors: list[str], site: dict) -> None:
             errors.append(
                 f"{where}/{run_id}: receipt lacks id, system, date, lane, or exact counts {counts!r}"
             )
+        if entry["lane"] == "harness":
+            expected_status = "; ".join(harness_statuses(run, legs))
+            if item["status"] != expected_status:
+                errors.append(
+                    f"{where}/{run_id}: visible per-leg status mismatch; "
+                    f"expected {expected_status!r}, found {item['status']!r}"
+                )
         detail = f"#/runs/{encoded(run_id)}"
         if detail not in item["links"]:
             errors.append(f"{where}/{run_id}: missing detail link {detail}")

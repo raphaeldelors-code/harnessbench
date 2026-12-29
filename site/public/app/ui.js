@@ -148,6 +148,15 @@ export function outcomeEmoji(x, n, { unresolved = 0, empty = 0, partial = 0 } = 
   return "✅";
 }
 
+/** Visible words for the shared outcome symbol; never a bare emoji receipt. */
+export function outcomeLabel(x, n, options = {}) {
+  const emoji = outcomeEmoji(x, n, options);
+  if (emoji === "✅") return "resolved";
+  if (emoji === "❌") return "unresolved";
+  if (emoji === "📭") return "not recorded";
+  return "partial / empty / caveat";
+}
+
 /** Competition ranking (1,2,3,3,5) over items by a numeric key, higher is better. */
 export function competitionRanks(items, value) {
   const vals = items.map(value);

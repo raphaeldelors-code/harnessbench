@@ -13,8 +13,8 @@ const wallOf = (r, inst) => {
 };
 
 /** Attach the chart host before drawing so its canvas uses the laid-out width. */
-function wallChartGroup(mount, rows) {
-  mount.append(node("p", { className: "comparability-note", text: comparabilityNote(rows) }));
+function wallChartGroup(mount, rows, allRows) {
+  mount.append(node("p", { className: "comparability-note", text: comparabilityNote(rows, allRows) }));
   const timed = rows.filter((r) =>
     ((r.run.windows || {})[r.leg] || []).some((w) => w.inst !== "ALL" && w.wall_s != null),
   );
@@ -69,7 +69,7 @@ function wallChartGroup(mount, rows) {
 function wallChartCard(mount, rows) {
   const groups = comparabilityGroups(rows);
   if (groups.length === 1) {
-    wallChartGroup(mount, rows);
+    wallChartGroup(mount, rows, rows);
     return;
   }
   groups.forEach((group, index) => {
@@ -78,7 +78,7 @@ function wallChartCard(mount, rows) {
       "data-group": String(index + 1),
     }, [node("h3", { text: `Comparable group ${index + 1}` })]);
     mount.append(section);
-    wallChartGroup(section, group);
+    wallChartGroup(section, group, rows);
   });
 }
 

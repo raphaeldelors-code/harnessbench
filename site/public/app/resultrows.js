@@ -83,8 +83,25 @@ export function comparabilityGroups(rows) {
   return [...groups.values()];
 }
 
+const dimensionText = (value) => {
+  if (value == null || value === "") return "not recorded";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+};
+
 /** A static, data-derived comparability statement; never a picker or a diff panel. */
-export function comparabilityNote(rows) {
+export function comparabilityNote(rows, allRows = rows) {
+  if (rows.length === 1 && allRows.length > 1) {
+    const row = rows[0];
+    const pairs = allRows.filter((other) => other !== row).map((other) => {
+      const differences = DIMENSIONS.filter(([, get]) =>
+        dimensionText(get(row)) !== dimensionText(get(other)),
+      ).map(([name, get]) =>
+        `${name} (${dimensionText(get(row))} vs ${dimensionText(get(other))})`,
+      );
+      return `${systemLabel(other.run, other.leg)}: ${differences.join(", ") || "no recorded difference"}`;
+    });
+    return `Comparability note: this row is not combined with other rows; per-pair blockers — ${pairs.join("; ")}.`;
+  }
   if (rows.length < 2) return "Comparability note: only one harness row is published; no comparison is implied.";
   const held = DIMENSIONS.filter(([, get]) => {
     const values = rows.map((r) => String(get(r) ?? ""));
@@ -99,7 +116,7 @@ export function comparabilityNote(rows) {
 }
 
 /** A stacked-friendly evidence table for one comparability group. */
-function evidenceTable(rows) {
+function evidenceTable(rows, allRows = rows) {
   const body = [];
   let tasks = 0;
   for (const r of rows) {
@@ -122,7 +139,7 @@ function evidenceTable(rows) {
   }
   if (!body.length) return null;
   return card("Per-instance evidence", `${tasks} system/task records; no sideways matrix`, node("div", {}, [
-    node("p", { className: "comparability-note", text: comparabilityNote(rows) }),
+    node("p", { className: "comparability-note", text: comparabilityNote(rows, allRows) }),
     table(["System", "Task", "Verdict", "Wall"], body),
   ]));
 }
@@ -130,9 +147,9 @@ function evidenceTable(rows) {
 /** Never put different datasets, instance sets, rigs, or versions in one evidence table. */
 export function evidenceCard(rows) {
   const groups = comparabilityGroups(rows);
-  if (groups.length === 1) return evidenceTable(rows);
+  if (groups.length === 1) return evidenceTable(rows, rows);
   const cards = groups.map((group, index) => {
-    const evidence = evidenceTable(group);
+    const evidence = evidenceTable(group, rows);
     return evidence
       ? node("section", { className: "comparability-group", "data-group": String(index + 1) }, [
           node("h3", { text: `Comparable group ${index + 1}` }),
@@ -177,7 +194,7 @@ export function numbersTable(rows) {
   if (groups.length === 1)
     return node("div", {}, [
       heading,
-      node("p", { className: "comparability-note", text: comparabilityNote(rows) }),
+      node("p", { className: "comparability-note", text: comparabilityNote(rows, rows) }),
       numbersTableFor(rows),
     ]);
   return node("div", {}, [
@@ -187,7 +204,7 @@ export function numbersTable(rows) {
       "data-group": String(index + 1),
     }, [
       node("h3", { text: `Comparable group ${index + 1}` }),
-      node("p", { className: "comparability-note", text: comparabilityNote(group) }),
+      node("p", { className: "comparability-note", text: comparabilityNote(group, rows) }),
       numbersTableFor(group),
     ])),
   ]);

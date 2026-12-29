@@ -53,10 +53,8 @@ def _specs(values: dict) -> list[tuple[str, str]]:
         else:
             code = "U"
         specs.append((f"fixture-{index + 1}", code))
-    assert len([code for _, code in specs if code == "R"]) == x
-    assert len([code for _, code in specs if code == "P"]) == partial
-    assert len([code for _, code in specs if code == "E"]) == empty
-    assert len([code for _, code in specs if code == "U"]) == unresolved
+    for code, expected in (("R", x), ("P", partial), ("E", empty), ("U", unresolved)):
+        assert len([c for _, c in specs if c == code]) == expected
     return specs
 
 
@@ -222,7 +220,6 @@ def _check_ci(where: str, text: str, expected: str | None, errors: list[str]) ->
 
 
 def check_status_fixtures(page, label: str, errors: list[str]) -> None:
-    """Render legal outcomes and require the same status mapping in every view."""
     fixtures = build_status_fixtures()
     sites = {
         f"{lane}/{name}": site for lane in ("agentic", "harness") for name, site in fixtures[lane].items()
@@ -276,7 +273,6 @@ def check_status_fixtures(page, label: str, errors: list[str]) -> None:
                             receipt: receipt(archive.querySelector('.rcard')),
                             detail: detailView({run, site}, true),
                             results: {
-                                text: results.textContent,
                                 hero: results.querySelector('.hero')?.textContent || '',
                                 heroEmoji: results.querySelector('.hero__pct')?.textContent.trim().split(/\\s+/)[0] || '',
                                 cards: [...results.querySelectorAll('.scard')].map((card) => ({
@@ -330,9 +326,7 @@ def check_status_fixtures(page, label: str, errors: list[str]) -> None:
                     errors.append(f"{where}/{lane}/{name}/detail: zero unresolved is marked unresolved")
                 if values["empty"] == 0 and stats[2]["emoji"] == "⚠️":
                     errors.append(f"{where}/{lane}/{name}/detail: zero empty is marked as a caveat")
-        harness = rendered["harness"][name]
-        results = harness["results"]
-        expected_emoji = _expected_emoji(_values(case, "harness"))
+        results = rendered["harness"][name]["results"]
         if results["heroEmoji"] != expected_emoji:
             errors.append(
                 f"{where}/harness/{name}/results/hero: emoji {results['heroEmoji']!r}, "
@@ -368,7 +362,7 @@ def check_comparability_fixtures(page, label: str, errors: list[str]) -> None:
                 tableRows: [...mount.querySelectorAll('#leaderboard table.tbl')].map((table) =>
                     [...table.querySelectorAll('tbody tr')].map((row) => row.dataset.runId || '')),
                 evidenceGroups: mount.querySelectorAll('.evidence-groups .comparability-group').length,
-                notes: mount.querySelectorAll('.comparability-note').length,
+                noteTexts: [...mount.querySelectorAll('.comparability-note')].map((note) => note.textContent || ''),
                 engineGroups: comparabilityGroups([base, withEngine]).length,
                 servingGroups: comparabilityGroups([base, withServing]).length
             };
@@ -382,8 +376,8 @@ def check_comparability_fixtures(page, label: str, errors: list[str]) -> None:
         errors.append(f"{where}: expected two separate numbers tables, found {len(rendered['tableRows'])}")
     if rendered["evidenceGroups"] != 2:
         errors.append(f"{where}: expected two separate evidence groups, found {rendered['evidenceGroups']}")
-    if rendered["notes"] < 6:
-        errors.append(f"{where}: missing per-group comparability notes ({rendered['notes']})")
+    if len(rendered["noteTexts"]) < 6:
+        errors.append(f"{where}: missing per-group comparability notes ({len(rendered['noteTexts'])})")
     for key in ("engineGroups", "servingGroups"):
         if rendered[key] != 2:
             errors.append(f"{where}: {key} should isolate a one-dimension difference, found {rendered[key]}")
@@ -397,3 +391,10 @@ def check_comparability_fixtures(page, label: str, errors: list[str]) -> None:
         "fixture-model-b" in text for text in labels
     ):
         errors.append(f"{where}: wall charts do not cover both comparison groups: {labels!r}")
+    if any("only one harness row is published" in note for note in rendered["noteTexts"]):
+        errors.append(f"{where}: singleton note hides the other recorded rows")
+    if not any(
+        "per-pair blockers" in note and "dataset" in note and "harness" in note
+        for note in rendered["noteTexts"]
+    ):
+        errors.append(f"{where}: singleton notes lack concrete per-pair blockers")

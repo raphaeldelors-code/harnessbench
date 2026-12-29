@@ -153,6 +153,38 @@ def harness_counts(run: dict, legs: list) -> str:
     )
 
 
+def outcome_emoji(x, n, stats: dict) -> str:
+    if x is None or n is None or not n:
+        return "📭"
+    unresolved = stats.get("unresolved") or 0
+    empty = stats.get("empty") or 0
+    partial = stats.get("partial") or 0
+    if empty == n and not unresolved and not partial:
+        return "⚠️"
+    if x == 0 and unresolved == n and not empty and not partial:
+        return "❌"
+    if partial > 0 or empty > 0 or unresolved > 0 or x != n:
+        return "⚠️"
+    return "✅"
+
+
+def harness_statuses(run: dict, legs: list) -> list[str]:
+    n = run.get("n_instances")
+    if not legs:
+        return [f"📭 not recorded — {_resolved_text(None, n)}"]
+    raw_harnesses = run.get("harnesses")
+    harnesses = raw_harnesses if isinstance(raw_harnesses, dict) else {}
+    labels = {"✅": "resolved", "❌": "unresolved", "📭": "not recorded"}
+    result = []
+    for leg in legs:
+        stats = harnesses.get(leg) or {}
+        x = stats.get("resolved")
+        emoji = outcome_emoji(x, n, stats)
+        label = labels.get(emoji, "partial / empty / caveat")
+        result.append(f"{emoji} {leg}: {label} — {_resolved_text(x, n)}")
+    return result
+
+
 def model_counts(run: dict) -> str:
     kind = branch(run)
     rows = run.get("rows") if isinstance(run.get("rows"), list) else None
