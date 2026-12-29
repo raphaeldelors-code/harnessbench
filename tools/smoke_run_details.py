@@ -56,6 +56,81 @@ def depth_label(leg) -> str:
     return "empty" if leg == "empty" else str(leg).replace("pct", "%", 1)
 
 
+def kv_values(card) -> dict:
+    """Read the visible key/value pairs without relying on screen position."""
+    return card.evaluate(
+        """c => Object.fromEntries([...c.querySelectorAll('dl.kv')].flatMap(dl => {
+            const pairs = [], cells = [...dl.children];
+            for (let i = 0; i < cells.length; i += 2)
+                pairs.push([cells[i].textContent, cells[i + 1]?.textContent]);
+            return pairs;
+        }))"""
+    )
+
+
+def check_manifest(page, run: dict, where: str, errors: list[str]) -> None:
+    card = card_with_title(page, "Manifest")
+    if card is None:
+        errors.append(f"{where}: missing Manifest card")
+        return
+    model = run.get("model") if isinstance(run.get("model"), dict) else {}
+    dims = run.get("dimensions") if isinstance(run.get("dimensions"), dict) else {}
+    kind = branch(run)
+    if kind == "unsupported measurement":
+        bench_kind = None
+    else:
+        bench_kind = run.get("bench_kind") or (
+            "fast-perf" if dims.get("dataset") == "ctx-sweep" else "intelligence"
+        )
+    expected = {
+        "date": run.get("date") or NOT_RECORDED,
+        "model": model.get("slug") or dims.get("model"),
+        "family": model.get("family"),
+        "quant": model.get("quant"),
+        "engine": run.get("engine"),
+        "bench kind": bench_kind,
+        "harness": dims.get("harness"),
+        "dataset": dims.get("dataset"),
+        "rig": dims.get("rig") or run.get("hardware"),
+        "config fingerprint": dims.get("config_fingerprint"),
+        "instance set": dims.get("instance_set"),
+        "standard": run.get("standard"),
+        "baseline": run.get("baseline"),
+        "profile": run.get("profile"),
+        "verdict": run.get("verdict"),
+    }
+    expected = {key: table_cell(value) for key, value in expected.items()}
+    actual = kv_values(card)
+    if actual != expected:
+        errors.append(f"{where}: Manifest mismatch; expected {expected!r}, found {actual!r}")
+
+
+def check_raw_rows(page, run: dict, where: str, errors: list[str]) -> None:
+    card = card_with_title(page, "Raw rows")
+    if card is None:
+        errors.append(f"{where}: missing Raw rows card")
+        return
+    rows = run.get("rows") if isinstance(run.get("rows"), list) else []
+    expected_rows = [
+        [
+            table_cell(row.get("leg")),
+            table_cell(row.get("tag")),
+            int_text(row.get("in_tok")),
+            int_text(row.get("out_tok")),
+            num(row.get("pp"), 1),
+            num(row.get("tps"), 1),
+            f"{row.get('draft_acc')}/{row.get('draft')}"
+            if row.get("draft_acc") is not None and row.get("draft") is not None
+            else NOT_RECORDED,
+        ]
+        for row in rows
+    ]
+    if table_rows(card) != expected_rows:
+        errors.append(f"{where}: raw rows mismatch; expected {expected_rows!r}")
+    if not rows and NOT_RECORDED not in card.inner_text():
+        errors.append(f"{where}: empty raw rows lacks Not recorded")
+
+
 def check_harness_detail(page, label: str, errors: list[str], run: dict, leg: str) -> None:
     where = f"{label}/runs/{run.get('id')}/{leg}"
     harnesses = run.get("harnesses") if isinstance(run.get("harnesses"), dict) else {}
@@ -118,16 +193,14 @@ def check_agentic_detail(page, run: dict, where: str, errors: list[str]) -> None
         errors.append(
             f"{where}: agentic headline telemetry mismatch; expected {expected_stats!r}, found {actual_stats!r}"
         )
+    check_raw_rows(page, run, where, errors)
     card = card_with_title(page, "Tokens & limits")
     if card is None:
         errors.append(f"{where}: missing Tokens & limits card")
     else:
-        values = card.evaluate("""c => Object.fromEntries([...c.querySelectorAll('dl.kv')].flatMap(dl => {
-            const pairs = [], cells = [...dl.children];
-            for (let i = 0; i < cells.length; i += 2) pairs.push([cells[i].textContent, cells[i + 1]?.textContent]);
-            return pairs;
-        }))""")
+        values = kv_values(card)
         expected = {
+            "performance block": "recorded" if perf else NOT_RECORDED,
             "requests": int_text(perf.get("requests")),
             "input tokens": int_text(perf.get("in_tokens")),
             "output tokens": int_text(perf.get("out_tokens")),
@@ -176,6 +249,7 @@ def check_model_detail(page, run: dict, where: str, errors: list[str]) -> None:
     kind = branch(run)
     if f"measurement: {kind}" not in text_of(page, "#view"):
         errors.append(f"{where}: missing explicit {kind} branch header")
+    check_manifest(page, run, where, errors)
     if kind == "agentic":
         check_agentic_detail(page, run, where, errors)
     elif kind == "ctx-sweep":
@@ -218,27 +292,4 @@ def check_model_detail(page, run: dict, where: str, errors: list[str]) -> None:
     else:
         if "Unsupported measurement" not in text_of(page, "#view"):
             errors.append(f"{where}: missing unsupported-measurement explanation")
-        card = card_with_title(page, "Raw rows")
-        if card is None:
-            errors.append(f"{where}: missing unsupported raw-rows card")
-            return
-        rows = run.get("rows") if isinstance(run.get("rows"), list) else []
-        if rows:
-            expected_rows = [
-                [
-                    table_cell(row.get("leg")),
-                    table_cell(row.get("tag")),
-                    int_text(row.get("in_tok")),
-                    int_text(row.get("out_tok")),
-                    num(row.get("pp"), 1),
-                    num(row.get("tps"), 1),
-                    f"{row.get('draft_acc')}/{row.get('draft')}"
-                    if row.get("draft_acc") is not None and row.get("draft") is not None
-                    else NOT_RECORDED,
-                ]
-                for row in rows
-            ]
-            if table_rows(card) != expected_rows:
-                errors.append(f"{where}: unsupported raw rows mismatch; expected {expected_rows!r}")
-        elif NOT_RECORDED not in card.inner_text():
-            errors.append(f"{where}: empty unsupported raw rows lacks Not recorded")
+        check_raw_rows(page, run, where, errors)

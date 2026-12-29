@@ -12,6 +12,13 @@ button,
 summary {
   touch-action: manipulation;
 }
+summary {
+  min-height: var(--tap);
+}
+/* Method prose may use only explicitly marked in-sentence inline links. */
+.inline-link[data-inline-link="true"] {
+  display: inline;
+}
 
 .skip {
   position: fixed;
@@ -175,11 +182,17 @@ summary {
   gap: 6px;
 }
 .strip__cell {
-  width: 30px;
-  height: 30px;
+  width: auto;
+  min-width: 30px;
+  height: auto;
+  min-height: 30px;
+  max-width: 100%;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
   font-size: 0.95rem;
 }
 .walls {
@@ -287,6 +300,11 @@ summary {
 .rcard__evidence {
   overflow-wrap: anywhere;
 }
+.receipt-links a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
 
 @media (max-width: 599px) {
   .hero {
@@ -300,5 +318,28 @@ summary {
   }
   #runlist .card {
     padding-left: var(--sp-3);
+  }
+  .receipt-links {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .receipt-links .btn {
+    width: 100%;
+  }
+  .lane-index__meta {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .round-index,
+  .cohort-notes,
+  .uncohorted-notes {
+    padding-left: var(--sp-4);
+  }
+  .round-links li,
+  .cohort-notes li,
+  .uncohorted-notes li {
+    margin-bottom: var(--sp-3);
+    overflow-wrap: anywhere;
   }
 }

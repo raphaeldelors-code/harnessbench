@@ -19,10 +19,10 @@ OVERFLOW_JS = """(() => {
         return false;
     };
     const canv = [...document.querySelectorAll('canvas')]
-        .filter(c => !inScroller(c) && c.getBoundingClientRect().width > vw + 1)
+        .filter(c => !inScroller(c) && c.getBoundingClientRect().width > vw)
         .map(c => c.id || (c.getAttribute('aria-label') || '').slice(0, 40));
     const sw = document.documentElement.scrollWidth;
-    return {canv, pageOverflow: sw > vw + 1, scrollWidth: sw, vw};
+    return {canv, pageOverflow: sw > vw, scrollWidth: sw, vw};
 })()"""
 
 
@@ -38,6 +38,32 @@ def overflow_errors(page, label: str, where: str) -> list[str]:
             f"(scrollWidth {wide['scrollWidth']} > viewport {wide['vw']})"
         )
     return errors
+
+
+def phone_evidence_errors(page, label: str, where: str) -> list[str]:
+    """On phones, task evidence must wrap rather than hide behind a scroller."""
+    if page.evaluate("window.innerWidth >= 600"):
+        return []
+    issues = page.evaluate(
+        """() => {
+            const issues = [];
+            const evidence = [...document.querySelectorAll('.table-wrap, .evidence, .walls')]
+                .filter(el => el.getClientRects().length && el.querySelector('table, .wname, .wcell'));
+            for (const el of evidence) {
+                const style = getComputedStyle(el);
+                const scrolling = style.overflowX === 'auto' || style.overflowX === 'scroll';
+                if (scrolling && el.scrollWidth > el.clientWidth + 1) {
+                    issues.push(`${el.className || el.tagName}: ${el.scrollWidth}px content in ${el.clientWidth}px scroller`);
+                }
+                const rect = el.getBoundingClientRect();
+                if (rect.right > innerWidth + 1 || rect.left < -1) {
+                    issues.push(`${el.className || el.tagName}: evidence extends outside the phone viewport`);
+                }
+            }
+            return issues;
+        }"""
+    )
+    return [f"{label}/{where}: phone task evidence {issue}" for issue in issues]
 
 
 def drawn(canvas) -> bool:
@@ -179,12 +205,21 @@ A11Y_JS = """() => {
             issues.push(`${selector} text contrast is below 4.5:1`);
         }
     }
-    for (const selector of ['a.brand', 'header.top nav a', 'footer#foot a', '.btn', 'summary', 'nav.legs a', '.chk']) {
-        for (const el of document.querySelectorAll(selector)) {
-            const rect = el.getBoundingClientRect();
-            if (!rect.width || !rect.height) continue;
-            if (rect.width < 39.5 || rect.height < 39.5) {
-                issues.push(`${selector} primary target is ${Math.round(rect.width)}x${Math.round(rect.height)}px`);
+    const primary = 'a.brand, header.top nav a, footer#foot a, .btn, summary, nav.legs a, .target-link, .skip';
+    for (const el of document.querySelectorAll('a, button, summary')) {
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        const isPrimary = el.matches(primary);
+        const isInline = el.matches('.inline-link[data-inline-link="true"]');
+        if (!isPrimary && !isInline) {
+            issues.push(`${el.tagName} ${el.textContent.trim().slice(0, 40)} is neither a primary target nor a marked inline link`);
+        }
+        if (isPrimary && (rect.width < 39.5 || rect.height < 39.5)) {
+            issues.push(`${el.tagName} ${el.className} primary target is ${Math.round(rect.width)}x${Math.round(rect.height)}px`);
+        }
+        if (isInline) {
+            if (getComputedStyle(el).display !== 'inline' || !el.closest('p, li, dd')) {
+                issues.push('inline-link exception is not an in-sentence inline link');
             }
         }
     }
@@ -195,6 +230,32 @@ A11Y_JS = """() => {
 def accessibility_errors(page, label: str, where: str) -> list[str]:
     """Check Field ledger tokens, AA contrast, typography, and primary hit areas."""
     return [f"{label}/{where}: {issue}" for issue in page.evaluate(A11Y_JS)]
+
+
+def route_focus_errors(page, label: str, where: str) -> list[str]:
+    """A changed hash route focuses its heading (or main) with a visible outline."""
+    state = page.evaluate(
+        """() => { const el = document.activeElement, s = getComputedStyle(el), r = el.getBoundingClientRect();
+            return {routeFocus: el.dataset.routeFocus === 'true', tag: el.tagName,
+                outline: s.outlineStyle, width: parseFloat(s.outlineWidth),
+                top: r.top, left: r.left, bottom: r.bottom, right: r.right,
+                vw: innerWidth, vh: innerHeight}; }"""
+    )
+    visible = (
+        state["top"] >= 0
+        and state["left"] >= 0
+        and state["bottom"] <= state["vh"]
+        and state["right"] <= state["vw"]
+    )
+    if (
+        not state["routeFocus"]
+        or state["tag"] not in ("H1", "MAIN")
+        or state["outline"] == "none"
+        or state["width"] < 2
+        or not visible
+    ):
+        return [f"{label}/{where}: route focus is not visible: {state!r}"]
+    return []
 
 
 def focus_errors(page, label: str, where: str) -> list[str]:

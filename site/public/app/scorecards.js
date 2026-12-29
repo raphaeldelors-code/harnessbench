@@ -56,7 +56,7 @@ function scoreCard(r) {
   }, [
     node("div", { className: "scard__head" }, [
       node("h3", { className: "scard__sys" }, [
-        node("a", { href: runHref(r), translate: "no", title: r.run.id, text: systemLabel(r.run, r.leg) }),
+        node("a", { className: "target-link", href: runHref(r), translate: "no", title: r.run.id, text: systemLabel(r.run, r.leg) }),
       ]),
       node("span", { className: "scard__date", text: r.run.date || NOT_RECORDED }),
     ]),

@@ -45,6 +45,13 @@ function markNav(view) {
   }
 }
 
+function focusRoute(mount) {
+  const target = mount.querySelector("h1") || mount;
+  target.tabIndex = -1;
+  target.setAttribute("data-route-focus", "true");
+  target.focus({ preventScroll: true });
+}
+
 function route() {
   const mount = document.getElementById("view");
   let key;
@@ -55,7 +62,8 @@ function route() {
       return;
     }
     const { view, id, params } = current();
-    key = `${view}/${id || ""}`;
+    // Leg and other deep-link params are separate routes for focus and scroll purposes.
+    key = `${view}/${id || ""}?${new URLSearchParams(params).toString()}`;
     markNav(view);
     mount.replaceChildren();
     (VIEWS[view] || renderResults)(mount, { site, id, params });
@@ -64,8 +72,10 @@ function route() {
     mount.replaceChildren(errorCard("This view failed to render", String((err && err.message) || err)));
   }
   if (key !== undefined && key !== lastKey) {
+    const routeChanged = lastKey !== "";
     lastKey = key;
     window.scrollTo(0, 0);
+    if (routeChanged) focusRoute(mount);
   }
 }
 

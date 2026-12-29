@@ -262,7 +262,9 @@ def check_local_links(hrefs: list[str], where: str, errors: list[str]) -> None:
 def check_evidence(page, entry: dict, where: str, errors: list[str], leg: str | None = None) -> None:
     run = entry["run"]
     run_id = str(run.get("id") or "")
-    hrefs = page.eval_on_selector_all("#view a", "els => els.map(a => a.getAttribute('href') || '')")
+    # Evidence must be in its own region, not satisfied by a link elsewhere.
+    evidence_selector = "#view .qseven a" if entry["lane"] == "harness" else "#view .evidence a"
+    hrefs = page.eval_on_selector_all(evidence_selector, "els => els.map(a => a.getAttribute('href') || '')")
     check_local_links(hrefs, where, errors)
     if entry["lane"] == "harness":
         expected = [f"{GH_BLOB}{encoded(run_id)}/run.json", f"{GH_BLOB}{encoded(run_id)}/data/results.json"]
@@ -275,7 +277,7 @@ def check_evidence(page, entry: dict, where: str, errors: list[str], leg: str | 
             expected.append(f"{GH_BLOB}{encoded(run_id)}/data/windows_{leg}.jsonl")
     else:
         expected = evidence_urls(run)
-        if not expected and "Evidence: Not recorded" not in text_of(page, "#view"):
+        if not expected and "Evidence: Not recorded" not in text_of(page, "#view .evidence"):
             errors.append(f"{where}: record without evidence must say Evidence: Not recorded")
     for href in expected:
         if href not in hrefs:

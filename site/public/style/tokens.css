@@ -94,7 +94,8 @@ code,
 canvas {
   max-width: 100%;
 }
-:focus-visible {
+:focus-visible,
+[data-route-focus]:focus {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
@@ -182,6 +183,7 @@ footer#foot {
 footer#foot a {
   display: inline-flex;
   align-items: center;
+  min-width: var(--tap);
   min-height: var(--tap);
 }
 

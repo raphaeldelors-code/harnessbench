@@ -6,19 +6,20 @@
 // summaries or the footer: inner_text() of a closed <details> only sees its
 // <summary>, and tools/smoke.py checks the method page for exactly those strings.
 
-import { node, kv } from "./ui.js";
+import { node, kv, emptyState, NOT_RECORDED } from "./ui.js";
 
 const GH = "https://github.com/raphaeldelors-code/harnessbench/blob/main/";
-const docLink = (name) => node("a", { href: `${GH}docs/${name}` }, [name]);
+const docLink = (name) =>
+  node("a", { className: "inline-link", "data-inline-link": "true", href: `${GH}docs/${name}` }, [name]);
 
 /** One method section: a card holding a single disclosure. The summary carries the
  *  icon, the title and the gist; the body carries the depth. */
 function accordion(emoji, title, note, body, open = false) {
-  return node("section", { className: "card acc" }, [
-    node("details", { open }, [
+  return node("section", { className: "card acc", "aria-label": title }, [
+    node("details", { open, className: "acc__details" }, [
       node("summary", {}, [
         node("span", { className: "acc__em", text: emoji, "aria-hidden": "true" }),
-        node("span", { className: "acc__title", text: title }),
+        node("span", { className: "acc__title", role: "heading", "aria-level": "2", text: title }),
         note ? node("span", { className: "acc__note", text: note }) : null,
       ]),
       node("div", { className: "acc__body" }, body),
@@ -95,7 +96,7 @@ function comparabilityRules() {
   return accordion("🔗", "Comparability rules", "two numbers are comparable only when every dimension but one matches", [
     node("p", {}, [
       "A number only means something next to a number that differs from it in one way. Every run declares its full experimental position: lane, harness, model, config fingerprint, dataset, instance set, and rig. Two runs may be compared only when every dimension but the varied one is identical. ",
-      node("a", { href: "#/results" }, ["#/results"]),
+      node("a", { className: "inline-link", "data-inline-link": "true", href: "#/results" }, ["#/results"]),
       " prints a static comparability note derived from those dimensions; there is no controlled-diff panel.",
     ]),
     node("p", {}, [
@@ -105,27 +106,52 @@ function comparabilityRules() {
 }
 
 function rigSection(site) {
-  const gens = site && site.generations ? site.generations : [];
-  if (!gens.length)
-    return accordion("🖥", "Rig", "no rig recorded yet", node("p", { className: "muted", text: "No rig recorded yet — data/hardware.json feeds this section." }));
-  const block = (g) =>
-    node("div", {}, [
+  const gens = site && Array.isArray(site.generations) ? site.generations : [];
+  if (!gens.length) {
+    const section = accordion(
+      "🖥",
+      "Rig",
+      "Rig history was not recorded",
+      emptyState("📭", "Rig history was not recorded", {
+        text: "Read how to add a run",
+        href: "#/method",
+      }),
+    );
+    section.id = "rig-history";
+    return section;
+  }
+  const block = (value) => {
+    const g = value && typeof value === "object" ? value : {};
+    const gpu = g.gpu?.model
+      ? `${g.gpu.model}${g.gpu.vram_gib != null ? ` (${g.gpu.vram_gib} GiB)` : ""}`
+      : null;
+    const cpu = g.cpu?.model
+      ? `${g.cpu.model}${g.cpu.cores != null ? ` (${g.cpu.cores} cores)` : ""}`
+      : null;
+    const memory = g.memory?.size_gib != null ? `${g.memory.size_gib} GiB` : null;
+    return node("div", { "data-generation-id": g.id || "" }, [
       node("p", {}, [
-        node("strong", { text: `${g.id} — generation ${g.generation}` }),
+        node("strong", { text: `${g.id || NOT_RECORDED} — generation ${g.generation ?? NOT_RECORDED}` }),
         g.effective_from ? ` · since ${g.effective_from}` : "",
       ]),
       kv([
-        ["GPU", g.gpu ? `${g.gpu.model} (${g.gpu.vram_gib} GiB)` : null],
-        ["CPU", g.cpu ? `${g.cpu.model} (${g.cpu.cores} cores)` : null],
-        ["Memory", g.memory ? `${g.memory.size_gib} GiB` : null],
+        ["GPU", gpu],
+        ["CPU", cpu],
+        ["Memory", memory],
         ["Board", g.board],
         ["OS", g.os],
         ["Served by", g.served_by],
+        ["Updated", g.updated_utc],
         ["Notes", g.description || g.notes],
       ]),
     ]);
-  // the rig id stays in the summary: the page must name the hardware without opening anything
-  return accordion("🖥", "Rig", `${gens[0].id} — every published number was produced on this hardware`, gens.map(block));
+  };
+  const note = gens.length === 1
+    ? `${gens[0]?.id || NOT_RECORDED} — published rig history`
+    : `${gens.length} published rig generations`;
+  const section = accordion("🖥", "Rig", note, gens.map(block));
+  section.id = "rig-history";
+  return section;
 }
 
 function addARun() {

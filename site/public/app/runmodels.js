@@ -102,12 +102,12 @@ const receiptEvidence = (mr) => {
   const link = links.find((item) => item.href === standard) || links[0];
   return node("span", { className: "rcard__evidence" }, [
     "Evidence: ",
-    node("a", { href: link.href, text: "Raw evidence", title: link.label }),
+    node("a", { className: "target-link", href: link.href, text: "Raw evidence", title: link.label }),
   ]);
 };
 const receiptLinks = (mr) =>
   node("p", { className: "receipt-links" }, [detailLink(mr), receiptEvidence(mr)]);
-const backToRuns = () => node("p", {}, [node("a", { href: "#/runs", text: "Back to runs" })]);
+const backToRuns = () => node("p", {}, [node("a", { className: "target-link", href: "#/runs", text: "Back to runs" })]);
 const modelMeta = (mr) =>
   node("p", { className: "rcard__meta" }, [
     node("span", { className: "rcard__lane", text: "model lane" }),
@@ -164,7 +164,7 @@ function evidenceBlock(mr) {
   return node("div", { className: "evidence" }, [
     node("p", { className: "muted fineprint", text: links.length ? "Evidence:" : `Evidence: ${NOT_RECORDED}` }),
     links.length
-      ? node("ul", {}, links.map((link) => node("li", {}, [node("a", { href: link.href, text: link.label })])))
+      ? node("ul", {}, links.map((link) => node("li", {}, [node("a", { className: "target-link", href: link.href, text: link.label })])))
       : null,
   ]);
 }
@@ -266,6 +266,7 @@ function agenticModelDetail(mount, mr) {
     stat("🎯", percent(perf.cache_pct), "cache hit", "recorded cache-hit percentage"),
   ]));
   mount.append(manifestCard(mr));
+  mount.append(rawRowsCard(mr));
   mount.append(card("Tokens & limits", null, kv([
     ["performance block", ag.perf && Object.keys(ag.perf).length ? "recorded" : NOT_RECORDED],
     ["requests", fmtInt(perf.requests)],

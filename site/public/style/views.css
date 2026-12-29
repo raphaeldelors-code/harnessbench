@@ -151,7 +151,7 @@
   margin-left: auto;
   color: var(--muted);
 }
-.acc:not([open]) summary::after {
+.acc__details:not([open]) summary::after {
   content: "▸";
 }
 .acc__em {
@@ -162,7 +162,7 @@
   font-weight: 400;
   font-size: var(--fs-small);
 }
-.acc[open] summary {
+.acc__details[open] summary {
   border-bottom: 1px solid var(--line);
 }
 .acc__body {
@@ -180,6 +180,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .wcell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
     min-width: 0;
+  }
+  .wcell .wbar {
+    min-width: 0;
+  }
+  .wcell .wsec {
+    width: auto;
   }
 }

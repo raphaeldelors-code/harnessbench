@@ -27,24 +27,28 @@ from smoke_helpers import (
     focus_errors,
     go,
     overflow_errors,
+    phone_evidence_errors,
     reduced_motion_errors,
+    route_focus_errors,
     site_picks,
     text_of,
 )
+from smoke_lanes import check_empty_renderers, check_method_lanes
 from smoke_results import check_results_data
 from smoke_runs import check_runs_data
 
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 VIEWS = ["results", "runs", "method"]
 
-# Dynamic canvases are registered by the aria-label prefixes their callers must use.
-# The two context-depth line charts are retained for a later commit, but are allowed here.
+# Dynamic canvases are registered by aria-label prefix. Line-chart entries also
+# register the Field ledger token palette, checked through their visible swatches.
+LINE_PALETTE = ["--ink", "--resolved", "--caveat", "--unresolved", "--timeout"]
 CANVASES = {
-    "results": ["Wall time per task"],
+    "results": [{"prefix": "Wall time per task"}],
     "runs": [
-        "Wall time per instance",
-        "Prefill speed vs. context depth",
-        "Decode speed vs. context depth",
+        {"prefix": "Wall time per instance"},
+        {"prefix": "Prefill speed vs. context depth", "palette": LINE_PALETTE},
+        {"prefix": "Decode speed vs. context depth", "palette": LINE_PALETTE},
     ],
     "method": [],
 }
@@ -52,12 +56,17 @@ CANVASES = {
 
 def route(page, hash_: str, label: str, errors: list[str], where: str, wait: int = 600) -> None:
     """Navigate and check the shell and every visible canvas on the destination."""
+    previous_hash = page.evaluate("location.hash")
     go(page, hash_, wait)
     errors += error_errors(page, label, where)
     errors += overflow_errors(page, label, where)
+    errors += phone_evidence_errors(page, label, where)
+    errors += accessibility_errors(page, label, where)
     destination = "#/runs" if hash_.startswith("#/throughput") else hash_
     view = destination.removeprefix("#/").split("/")[0].split("?")[0]
     if view in VIEWS:
+        if previous_hash != page.evaluate("location.hash"):
+            errors += route_focus_errors(page, label, where)
         actual = page.evaluate(
             "() => [...document.querySelectorAll('nav a[data-view]')] "
             ".map(a => [a.dataset.view, a.getAttribute('aria-current')])"
@@ -93,6 +102,36 @@ CANVAS_METRICS_JS = """(c) => {
 
 def canvas_metrics(canvas) -> dict:
     return canvas.evaluate(CANVAS_METRICS_JS)
+
+
+def check_canvas_palette(canvas, palette: list[str], where: str) -> list[str]:
+    """The legend and the canvas use the same registered Field ledger colors."""
+    if not palette:
+        return []
+    issues = canvas.evaluate(
+        """(c, tokens) => {
+            const host = c.parentElement;
+            const swatches = host ? [...host.querySelectorAll('.chart-leg .sw')] : [];
+            if (!swatches.length) return ['registered palette has no visible legend swatches'];
+            const root = getComputedStyle(document.documentElement);
+            const normalize = value => {
+                const probe = document.createElement('span');
+                probe.style.color = value;
+                document.body.append(probe);
+                const color = getComputedStyle(probe).color;
+                probe.remove();
+                return color;
+            };
+            return swatches.map((sw, i) => {
+                const expected = normalize(root.getPropertyValue(tokens[i % tokens.length]).trim());
+                const actual = normalize(getComputedStyle(sw).backgroundColor);
+                return actual === expected ? null :
+                    `legend swatch ${i} is ${actual}, expected ${expected} from ${tokens[i % tokens.length]}`;
+            }).filter(Boolean);
+        }""",
+        palette,
+    )
+    return [f"{where}: {issue}" for issue in issues]
 
 
 def check_value_table(table, aria: str, where: str) -> list[str]:
@@ -138,18 +177,21 @@ def check_value_table(table, aria: str, where: str) -> list[str]:
     return errors
 
 
-def check_canvases(page, label: str, view: str, prefixes: list[str]) -> list[str]:
-    """Check visible canvas registration, opaque ink, bitmap bounds, sizing, and values."""
+def check_canvases(page, label: str, view: str, canvases: list[dict]) -> list[str]:
+    """Check visible canvas registration, palette, ink, geometry, and values."""
     errors = []
     for canvas in page.query_selector_all("canvas"):
         if not canvas.is_visible():
             continue
         where = f"{label}/{view}"
         aria = (canvas.get_attribute("aria-label") or "").strip()
+        spec = next((item for item in canvases if aria.startswith(item["prefix"])), None)
         if not aria:
             errors.append(f"{where}: canvas without an aria-label")
-        elif not any(aria.startswith(prefix) for prefix in prefixes):
+        elif spec is None:
             errors.append(f"{where}: unregistered canvas {aria[:60]!r}")
+        else:
+            errors += check_canvas_palette(canvas, spec.get("palette", []), where)
         metrics = canvas_metrics(canvas)
         if not metrics["opaque"]:
             errors.append(f"{where}: {aria[:48]!r} has no nonzero opaque ink pixel")
@@ -165,7 +207,7 @@ def check_canvases(page, label: str, view: str, prefixes: list[str]) -> list[str
             or bounds[3] <= bounds[1]
         ):
             errors.append(f"{where}: {aria[:48]!r} drawing bounds {bounds!r} are not inside its bitmap")
-        if abs(metrics["cssWidth"] - metrics["hostWidth"]) > 1:
+        if metrics["cssWidth"] != metrics["hostWidth"]:
             errors.append(
                 f"{where}: {aria[:48]!r} CSS width {metrics['cssWidth']} != host width {metrics['hostWidth']}"
             )
@@ -212,9 +254,7 @@ def check_method(page, label: str, errors: list[str], picks: dict) -> None:
     for phrase in ("METHODOLOGY.md", "DATA_FORMAT.md", "Wilson", "resolved/GPU-h"):
         if phrase not in text:
             errors.append(f"{where}: method page does not mention {phrase!r}")
-    generations = picks["generations"]
-    if generations and generations[0].get("id") and generations[0]["id"] not in text:
-        errors.append(f"{where}: rig section does not render {generations[0]['id']!r}")
+    check_method_lanes(page, label, errors, picks["site"])
 
 
 def check_page(page, label: str) -> list[str]:
@@ -255,10 +295,11 @@ def check_page(page, label: str) -> list[str]:
     shots.mkdir(exist_ok=True)
     for view in VIEWS:
         route(page, f"#/{view}", label, errors, view, wait=500)
-        errors += accessibility_errors(page, label, view)
         checks[view]()
         route(page, f"#/{view}", label, errors, view, wait=400)
         page.screenshot(path=str(shots / f"{label}-{view}.png"), full_page=False)
+    check_empty_renderers(page, label, errors)
+    errors += error_errors(page, label, "empty-renderers")
     console = [message for message in console if "favicon" not in message]
     if console:
         errors.append(f"{label}: console errors: {console[:4]}")

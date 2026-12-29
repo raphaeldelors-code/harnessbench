@@ -40,7 +40,7 @@ function notFound(mount, id) {
         node("p", {
           text: `There is no run with id “${id}” in site.json. It may have been renamed, or the link is stale.`,
         }),
-        node("p", {}, [node("a", { href: "#/runs", text: "Back to runs" })]),
+        node("p", {}, [node("a", { className: "target-link", href: "#/runs", text: "Back to runs" })]),
       ]),
     ),
   );
@@ -160,7 +160,7 @@ function questionsCard(run, leg, legs) {
         node(
           "ul",
           {},
-          ev.map((u) => node("li", {}, [node("a", { href: u }, [baseName(u)])])),
+          ev.map((u) => node("li", {}, [node("a", { className: "target-link", href: u }, [baseName(u)])])),
         ),
       ],
     ]),
@@ -213,17 +213,19 @@ function instancesCard(run, leg) {
     if (wb == null) return -1;
     return wb - wa;
   });
-  const aggregated = walls.size === 1 && walls.has("ALL");
+  const hasInstanceWalls = [...walls.entries()].some(
+    ([inst, wall]) => inst !== "ALL" && wall != null,
+  );
   return card(`Per-instance results — ${leg}`, `${ids.length} instances, slowest wall first`, node("div", {}, [
     node("p", {}, [
       node("strong", { text: fmtResolved(x, n) }),
       ci ? ` · 95% CI ${fmtPct(ci[0])}–${fmtPct(ci[1])}` : "",
       `; wall ${fmtWall(stats.wall_s)}; tokens ${fmtTokens(tokenTotal(stats))}; resolved/GPU-h ${fmtNum(stats.resolved_per_gpu_h)}`,
     ]),
-    aggregated
+    !hasInstanceWalls
       ? node("p", {
           className: "muted",
-          text: "Per-instance wall times are Not recorded for this leg; only the leg total is recorded.",
+          text: "Per-instance wall times were not recorded; per-instance verdicts and totals remain visible.",
         })
       : null,
     ids.length ? table(["Instance", "Verdict", "Wall"], rows) : node("p", { text: NOT_RECORDED }),
@@ -235,7 +237,7 @@ function chartCard(mount, run, leg) {
   const known = [...wallMap(run, leg).entries()]
     .filter(([inst]) => inst !== "ALL")
     .sort((a, b) => b[1] - a[1]);
-  if (!known.length) return;
+  if (!known.some(([, wall]) => typeof wall === "number" && Number.isFinite(wall))) return;
   const top = known.slice(0, 15);
   const host = node("div", {});
   const el = card(
@@ -258,7 +260,7 @@ export function renderHarnessDetail(mount, site, id, params) {
   const legs = legsOf(run);
   const leg = legs.includes(params.leg) ? params.leg : legs[0] || "";
   mount.append(
-    node("p", {}, [node("a", { href: "#/runs", text: "Back to runs" })]),
+    node("p", {}, [node("a", { className: "target-link", href: "#/runs", text: "Back to runs" })]),
     node("header", { className: "view-head" }, [
       node("h1", { text: run.id }),
       node("p", { className: "view-sub", text: run.date || NOT_RECORDED }),

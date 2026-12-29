@@ -144,6 +144,15 @@
   background: var(--resolved);
   text-decoration: none;
 }
+/* Standalone evidence and navigation links are controls, not inline prose. */
+.target-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -170,20 +179,20 @@
   color: var(--ink);
 }
 .v-r {
-  background: var(--ok-bg);
+  background: var(--paper);
   color: var(--ok);
 }
 .v-p,
 .v-e {
-  background: var(--warn-bg);
+  background: var(--paper);
   color: var(--warn);
 }
 .v-u {
-  background: var(--bad-bg);
+  background: var(--paper);
   color: var(--bad);
 }
 .v-t {
-  background: var(--timeout-bg);
+  background: var(--paper);
   color: var(--timeout);
 }
 
@@ -231,8 +240,24 @@ nav.legs a[aria-current="page"] {
 }
 
 @media (max-width: 599px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+  .tbl td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
   .tbl thead {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
   .tbl,
   .tbl tbody,

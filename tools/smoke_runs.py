@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from smoke_charts import NOT_RECORDED
 from smoke_helpers import check_empty, text_of
+from smoke_lanes import check_runs_lanes
 from smoke_run_common import (
     check_evidence,
     check_local_links,
@@ -17,6 +18,8 @@ from smoke_run_common import (
     run_legs,
 )
 from smoke_run_details import check_harness_detail, check_model_detail
+
+STALE_DEEPSEEK_ID = "m-2026-12-28-harbor-tb21-strata_deepseek41_iq1_s"
 
 
 def check_archive(page, label: str, errors: list[str], site: dict) -> None:
@@ -73,14 +76,15 @@ def check_runs_data(page, label: str, errors: list[str], picks: dict, route) -> 
     site = picks["site"]
     where = f"{label}/runs"
     route(page, "#/runs", label, errors, where)
+    archive = entries(site)
     if page.query_selector("#runlist") is None:
         errors.append(f"{where}: #runlist container missing")
-        return
-    archive = entries(site)
-    if not archive:
+    elif not archive:
         check_empty(page, label, errors, "#runlist")
-        return
-    check_archive(page, label, errors, site)
+    else:
+        check_archive(page, label, errors, site)
+    # Lane and not-found checks are independent of archive receipt enumeration.
+    check_runs_lanes(page, label, errors, site)
     for entry in archive:
         run = entry["run"]
         run_id = str(run.get("id") or "")
@@ -93,6 +97,13 @@ def check_runs_data(page, label: str, errors: list[str], picks: dict, route) -> 
             check_evidence(page, entry, detail_where, errors)
             continue
         legs = run_legs(run) or [""]
+        if len(legs) > 1:
+            base_where = f"{detail_where}/default"
+            route(page, f"#/runs/{encoded(run_id)}", label, errors, base_where)
+            if "No such run" in text_of(page, "#view"):
+                errors.append(f"{base_where}: published harness id became not-found")
+            check_harness_detail(page, label, errors, run, legs[0])
+            check_evidence(page, entry, base_where, errors, leg=legs[0])
         for leg in legs:
             suffix = f"?leg={encoded(leg)}" if len(legs) > 1 and leg else ""
             route(page, f"#/runs/{encoded(run_id)}{suffix}", label, errors, f"{detail_where}/{leg}")
@@ -101,6 +112,15 @@ def check_runs_data(page, label: str, errors: list[str], picks: dict, route) -> 
                 errors.append(f"{leg_where}: published harness id became not-found")
             check_harness_detail(page, label, errors, run, leg)
             check_evidence(page, entry, leg_where, errors, leg=leg)
-    route(page, "#/runs/definitely-not-a-run", label, errors, where)
-    if "No such run" not in text_of(page, "#view"):
-        errors.append(f"{where}: unknown run id does not render the honest not-found card")
+    published_ids = {entry["run"].get("id") for entry in archive}
+    if STALE_DEEPSEEK_ID not in published_ids:
+        stale_where = f"{where}/{STALE_DEEPSEEK_ID}/stale"
+        route(page, f"#/runs/{encoded(STALE_DEEPSEEK_ID)}", label, errors, stale_where)
+        stale_text = text_of(page, "#view")
+        if "No such run" not in stale_text or STALE_DEEPSEEK_ID not in stale_text:
+            errors.append(f"{stale_where}: omitted stale id does not render an honest not-found card")
+    unknown_where = f"{where}/definitely-not-a-run"
+    route(page, "#/runs/definitely-not-a-run", label, errors, unknown_where)
+    unknown_text = text_of(page, "#view")
+    if "No such run" not in unknown_text or "definitely-not-a-run" not in unknown_text:
+        errors.append(f"{unknown_where}: unknown run id does not render the exact honest not-found card")

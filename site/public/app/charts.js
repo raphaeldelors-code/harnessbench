@@ -185,8 +185,9 @@ export function wallChart(host, { ariaLabel, tasks, series, cap = null, format =
   return canvas;
 }
 
-// Distinct line colors by series order; the first two track the site accents.
-const LINE_COLORS = ["#2563eb", "#0d9488", "#d97706", "#7c3aed", "#db2777", "#16a34a"];
+// Use the Field ledger palette for meaningful lines; never introduce a new hue.
+// The smoke registry keeps the full line-chart prefixes so palette changes stay covered.
+const LINE_COLORS = ["--ink", "--resolved", "--caveat", "--unresolved", "--timeout"];
 
 /** Round a value up to a "nice" axis maximum (1 / 2 / 2.5 / 5 × 10^k). */
 function niceCeil(v) {
@@ -202,7 +203,7 @@ export function lineChart(host, { ariaLabel, xs, series, format = (v) => String(
   if (!xs?.length || !series?.length) return null;
   if (!series.some((s) => (s.values || []).some(present)))
     return missingNote(host, xs, series, format, rowLabel);
-  const colors = series.map((_, j) => LINE_COLORS[j % LINE_COLORS.length]);
+  const colors = series.map((_, j) => cssVar(LINE_COLORS[j % LINE_COLORS.length], "#172027"));
   host.append(legend(series, colors));
   const canvas = node("canvas", { role: "img", "aria-label": ariaLabel });
   host.append(canvas);

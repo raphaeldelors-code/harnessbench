@@ -62,23 +62,23 @@ export const VERDICTS = {
   U: { label: "unresolved", cls: "v-u", emoji: "❌" },
   T: { label: "timeout", cls: "v-t", emoji: "⏱️" },
 };
-/** A verdict emoji cell (scorecard strips, heatmap, run-detail tables): the emoji carries
- *  the stable status class; title/aria-label carry the full meaning — task, verdict, cap
- *  hit, wall seconds. An emoji never stands alone for a status (DESIGN_RULES). */
+/** A verdict cell (scorecard strips, heatmap, run-detail tables): the emoji is decorative
+ *  and the full status label is always visible — task, verdict, cap hit, wall seconds. */
 export function verdictEmoji(code, label) {
   const v = VERDICTS[code] || { label: code || "no verdict", cls: "", emoji: "?" };
   const full = label || v.label;
-  return node("span", {
-    className: `strip__cell ${v.cls}`.trim(),
-    role: "img",
-    "aria-label": full,
-    title: full,
-    text: v.emoji || "?",
-  });
+  return node("span", { className: `strip__cell ${v.cls}`.trim(), title: full }, [
+    node("span", { text: v.emoji || "?", "aria-hidden": "true" }),
+    node("span", { text: full }),
+  ]);
 }
 
-// — badges (recognizable symbols only: 🆕 ✅ ⚠️ 🥇🥈🥉) —
-export const badge = (emoji, title) => node("span", { className: "badge", title, text: emoji });
+// — badges pair a recognizable symbol with a visible label and a fuller tooltip. —
+export const badge = (emoji, label, title = label) =>
+  node("span", { className: "badge", title }, [
+    node("span", { text: emoji, "aria-hidden": "true" }),
+    node("span", { text: label }),
+  ]);
 /** A text chip (hero facts, caveat row): decorative emoji + words; title carries the rest. */
 export function chip(emoji, text, title) {
   return node("span", { className: "hchip", title: title || null }, [
@@ -160,17 +160,21 @@ export function kv(rows) {
   );
 }
 
-/** A table; every cell carries its column label so phones can stack it into cards. */
+let tableSerial = 0;
+/** A table; every cell carries its column label and explicit header association so
+ *  phones can stack it into cards without losing the native header row. */
 export function table(head, rows) {
+  const serial = ++tableSerial;
+  const headerIds = head.map((_, i) => `tbl-${serial}-h${i}`);
   const td = (c, i) => {
-    const attrs = { "data-label": head[i] };
+    const attrs = { "data-label": head[i], headers: headerIds[i] };
     return c && c.nodeType
       ? node("td", attrs, [c])
       : node("td", attrs, [c == null || c === "" ? NOT_RECORDED : String(c)]);
   };
   return node("div", { className: "table-wrap" }, [
     node("table", { className: "tbl" }, [
-      node("thead", {}, [node("tr", {}, head.map((h) => node("th", { text: h, scope: "col" })))]),
+      node("thead", {}, [node("tr", {}, head.map((h, i) => node("th", { id: headerIds[i], text: h, scope: "col" })))]),
       node("tbody", {}, rows.map((r) => node("tr", {}, r.map(td)))),
     ]),
   ]);

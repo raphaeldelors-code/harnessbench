@@ -19,10 +19,14 @@ function wallChartCard(mount, rows) {
   );
   if (!timed.length) {
     mount.append(
-      card("Wall time per task", "per-instance wall times were not recorded", node("p", {
-        className: "muted",
-        text: "No per-instance wall-time measurements are recorded for these harness rows.",
-      })),
+      card(
+        "Wall time per task",
+        "harness totals and per-instance verdicts remain visible",
+        node("p", {
+          className: "muted",
+          text: "Per-instance wall times were not recorded.",
+        }),
+      ),
     );
     return;
   }

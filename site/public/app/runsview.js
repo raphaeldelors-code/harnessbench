@@ -13,6 +13,7 @@ import {
 } from "./ui.js";
 import { renderHarnessDetail } from "./runsdetail.js";
 import { modelDetail, modelRoundCard } from "./runmodels.js";
+import { laneIndexes } from "./laneindex.js";
 
 const legsOf = (run) =>
   run.legs && run.legs.length ? run.legs : Object.keys(run.harnesses || {});
@@ -67,7 +68,7 @@ function runCard(run, generated) {
     flags(run, generated).length ? node("p", { className: "badge-row" }, flags(run, generated)) : null,
     node("p", { className: "receipt-links" }, [
       node("a", { className: "btn", href: `#/runs/${encodeURIComponent(run.id)}` }, ["Open run detail"]),
-      node("a", { href: `${GH_BLOB}${encodeURIComponent(run.id)}/run.json` }, ["Raw evidence"]),
+      node("a", { className: "target-link", href: `${GH_BLOB}${encodeURIComponent(run.id)}/run.json` }, ["Raw evidence"]),
     ]),
   ]));
 }
@@ -96,10 +97,7 @@ export function renderRuns(mount, { site, id, params = {} }) {
     ...harnessRuns.map((run, index) => ({ run, lane: "harness", index })),
     ...modelRuns.map((run, index) => ({ run, lane: "model", index })),
   ];
-  if (!entries.length) {
-    list.append(noRuns());
-    return;
-  }
+  if (!entries.length) list.append(noRuns());
   entries.sort((a, b) => {
     const date = String(b.run?.date ?? "").localeCompare(String(a.run?.date ?? ""));
     if (date) return date;
@@ -111,4 +109,5 @@ export function renderRuns(mount, { site, id, params = {} }) {
   for (const entry of entries) {
     list.append(entry.lane === "model" ? modelRoundCard(entry.run) : runCard(entry.run, site.generated));
   }
+  mount.append(laneIndexes(site));
 }

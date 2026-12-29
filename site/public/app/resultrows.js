@@ -91,7 +91,7 @@ export function evidenceCard(rows) {
       let status = verdict ? `${verdict.emoji} ${verdict.label}` : "Not recorded";
       if (verdict && cap != null && wall != null && wall >= cap) status += `; hit the ${fmtInt(cap)} s cap`;
       body.push([
-        node("a", { href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
+        node("a", { className: "target-link", href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
         inst,
         status,
         wall != null ? `${fmtInt(wall)} s` : null,
@@ -109,7 +109,7 @@ export function evidenceCard(rows) {
 export function numbersTable(rows) {
   const head = ["System", "Dataset", "Resolved", "Wall", "resolved/GPU-h", "Tokens", "Date"];
   const body = rows.map((r) => [
-    node("a", { href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
+    node("a", { className: "target-link", href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
     datasetLabel(r.run),
     fmtResolved(r.x, r.n),
     fmtWall(r.stats.wall_s),
