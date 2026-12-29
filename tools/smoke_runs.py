@@ -112,6 +112,11 @@ def check_runs_data(page, label: str, errors: list[str], picks: dict, route) -> 
                 errors.append(f"{leg_where}: published harness id became not-found")
             check_harness_detail(page, label, errors, run, leg)
             check_evidence(page, entry, leg_where, errors, leg=leg)
+        if len(legs) > 1:
+            fallback_where = f"{detail_where}/invalid-leg"
+            route(page, f"#/runs/{encoded(run_id)}?leg=not-a-leg", label, errors, fallback_where)
+            check_harness_detail(page, label, errors, run, legs[0])
+            check_evidence(page, entry, fallback_where, errors, leg=legs[0])
     published_ids = {entry["run"].get("id") for entry in archive}
     if STALE_DEEPSEEK_ID not in published_ids:
         stale_where = f"{where}/{STALE_DEEPSEEK_ID}/stale"

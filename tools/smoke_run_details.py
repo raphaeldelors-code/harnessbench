@@ -11,12 +11,14 @@ from smoke_run_common import (
     branch,
     card_with_title,
     check_table,
+    encoded,
     hours,
     int_text,
     num,
     percent,
     present,
     rate,
+    run_legs,
     sorted_depth_rows,
     table_cell,
     table_rows,
@@ -35,7 +37,21 @@ def check_speed_chart(page, run: dict, title: str, key: str, where: str, errors:
     if not rows:
         if NOT_RECORDED not in card.inner_text():
             errors.append(f"{where}: empty {title!r} chart lacks an explicit Not recorded state")
+        if card.query_selector("canvas") is not None:
+            errors.append(f"{where}: empty {title!r} chart unexpectedly mounted a canvas")
         return
+    canvases = card.query_selector_all("canvas")
+    if any(present(row.get(key)) for row in rows):
+        if len(canvases) != 1:
+            errors.append(f"{where}: expected one {title!r} canvas, found {len(canvases)}")
+        else:
+            canvas = canvases[0]
+            if not canvas.is_visible():
+                errors.append(f"{where}: expected {title!r} canvas is hidden")
+            elif not (canvas.get_attribute("aria-label") or "").startswith(title):
+                errors.append(f"{where}: {title!r} canvas has the wrong aria label")
+    elif canvases:
+        errors.append(f"{where}: all-null {title!r} chart unexpectedly mounted a canvas")
     model = run.get("model") if isinstance(run.get("model"), dict) else {}
     label = model.get("slug") or run.get("id") or "model"
     expected_rows = []
@@ -131,8 +147,45 @@ def check_raw_rows(page, run: dict, where: str, errors: list[str]) -> None:
         errors.append(f"{where}: empty raw rows lacks Not recorded")
 
 
+VERDICT_LABELS = {
+    "R": "resolved",
+    "P": "partial",
+    "E": "empty patch",
+    "U": "unresolved",
+    "T": "timeout",
+}
+
+
+def check_leg_navigation(page, run: dict, selected: str, where: str, errors: list[str]) -> None:
+    """Every published leg has a deep link and exactly one current selection."""
+    legs = run_legs(run)
+    nav = page.query_selector("nav.legs")
+    if len(legs) <= 1:
+        if nav is not None:
+            errors.append(f"{where}: single/no-leg run unexpectedly has leg navigation")
+        return
+    if nav is None:
+        errors.append(f"{where}: multi-leg run has no leg navigation")
+        return
+    actual = page.eval_on_selector_all(
+        "nav.legs a",
+        "els => els.map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])",
+    )
+    expected = [
+        [leg, f"#/runs/{encoded(run.get('id'))}?leg={encoded(leg)}", "page" if leg == selected else None]
+        for leg in legs
+    ]
+    if actual != expected:
+        errors.append(f"{where}: leg links/aria-current mismatch; expected {expected!r}, found {actual!r}")
+
+
+def verdict_label(code) -> str:
+    return VERDICT_LABELS.get(code, code or "no verdict")
+
+
 def check_harness_detail(page, label: str, errors: list[str], run: dict, leg: str) -> None:
     where = f"{label}/runs/{run.get('id')}/{leg}"
+    check_leg_navigation(page, run, leg, where, errors)
     harnesses = run.get("harnesses") if isinstance(run.get("harnesses"), dict) else {}
     stats = harnesses.get(leg) or {}
     actual_stats = page.eval_on_selector_all("#view .rband .rstat__num", "els => els.map(e => e.textContent)")
@@ -174,6 +227,37 @@ def check_harness_detail(page, label: str, errors: list[str], run: dict, leg: st
         errors.append(
             f"{where}: per-instance instance/wall rows mismatch; expected {expected_rows!r}, found {actual_rows!r}"
         )
+    header = card.query_selector("table.tbl thead tr")
+    actual_header = header.evaluate("tr => [...tr.cells].map(th => th.textContent)") if header else None
+    if actual_header != ["Instance", "Verdict", "Wall"]:
+        errors.append(f"{where}: per-instance header {actual_header!r}, expected Instance/Verdict/Wall")
+    verdicts = card.evaluate(
+        """c => [...c.querySelectorAll('table.tbl tbody tr')].map(tr => {
+            const cells = [...tr.cells], strip = cells[1]?.querySelector('.strip__cell');
+            return {
+                instance: cells[0]?.textContent || '',
+                title: strip?.getAttribute('title') || '',
+                label: strip?.querySelector('span:last-child')?.textContent || '',
+                emojiHidden: strip?.querySelector('span')?.getAttribute('aria-hidden') || null
+            };
+        })"""
+    )
+    cap = (run.get("versions") or {}).get("per_instance_timeout_s")
+    expected_verdicts = []
+    for inst in ordered:
+        wall = walls.get(inst)
+        label = f"{inst} — {verdict_label(per.get(inst))}"
+        if cap is not None and wall is not None and wall >= cap:
+            label += f", hit the {cap} s cap"
+        if wall is not None:
+            label += f", {fmt_int(wall)} s"
+        expected_verdicts.append({"instance": inst, "title": label, "label": label, "emojiHidden": "true"})
+    if verdicts != expected_verdicts:
+        errors.append(
+            f"{where}: per-instance verdict labels mismatch; expected {expected_verdicts!r}, found {verdicts!r}"
+        )
+    if not ids and NOT_RECORDED not in card.inner_text():
+        errors.append(f"{where}: empty per-instance evidence lacks Not recorded")
     check_run_wall_data(page, label, errors, run, leg)
 
 

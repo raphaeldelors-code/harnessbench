@@ -47,17 +47,32 @@ def phone_evidence_errors(page, label: str, where: str) -> list[str]:
     issues = page.evaluate(
         """() => {
             const issues = [];
-            const evidence = [...document.querySelectorAll('.table-wrap, .evidence, .walls')]
-                .filter(el => el.getClientRects().length && el.querySelector('table, .wname, .wcell'));
+            const evidence = [...document.querySelectorAll('.table-wrap, .evidence, .walls, .qseven')]
+                .filter(el => !el.closest('details:not([open])'));
             for (const el of evidence) {
-                const style = getComputedStyle(el);
-                const scrolling = style.overflowX === 'auto' || style.overflowX === 'scroll';
-                if (scrolling && el.scrollWidth > el.clientWidth + 1) {
-                    issues.push(`${el.className || el.tagName}: ${el.scrollWidth}px content in ${el.clientWidth}px scroller`);
-                }
+                const contents = [...el.querySelectorAll('table, .wname, .wcell, a')];
+                if (!contents.length) continue;
+                if (!el.getClientRects().length)
+                    issues.push(`${el.className || el.tagName}: evidence is hidden`);
                 const rect = el.getBoundingClientRect();
-                if (rect.right > innerWidth + 1 || rect.left < -1) {
+                if (rect.right > innerWidth + 1 || rect.left < -1)
                     issues.push(`${el.className || el.tagName}: evidence extends outside the phone viewport`);
+                for (const content of contents) {
+                    for (let n = content; n; n = n.parentElement) {
+                        const style = getComputedStyle(n);
+                        if ((style.overflowX === 'auto' || style.overflowX === 'scroll') &&
+                            n.scrollWidth > n.clientWidth + 1) {
+                            issues.push(`${el.className || el.tagName}: ${n.scrollWidth}px content in ${n.clientWidth}px scroller`);
+                            break;
+                        }
+                    }
+                    if (!content.getClientRects().length) {
+                        issues.push(`${content.className || content.tagName}: evidence content is hidden`);
+                        continue;
+                    }
+                    const contentRect = content.getBoundingClientRect();
+                    if (contentRect.right > innerWidth + 1 || contentRect.left < -1)
+                        issues.push(`${content.className || content.tagName}: evidence content extends outside the phone viewport`);
                 }
             }
             return issues;
@@ -139,6 +154,22 @@ def error_errors(page, label: str, where: str) -> list[str]:
     if recorded != []:
         return [f"{label}/{where}: window.__errs is {recorded!r}, expected []"]
     return []
+
+
+def disclosure_errors(page, label: str, where: str) -> list[str]:
+    """Recheck revealed disclosure content, then restore each native open state."""
+    states = page.eval_on_selector_all("details", "els => els.map(el => el.open)")
+    if not states:
+        return []
+    page.eval_on_selector_all("details", "els => els.forEach(el => { el.open = true; })")
+    errors = error_errors(page, label, f"{where}/disclosures")
+    errors += overflow_errors(page, label, f"{where}/disclosures")
+    errors += phone_evidence_errors(page, label, f"{where}/disclosures")
+    errors += accessibility_errors(page, label, f"{where}/disclosures")
+    page.eval_on_selector_all(
+        "details", "(els, open) => els.forEach((el, i) => { el.open = open[i]; })", states
+    )
+    return errors
 
 
 A11Y_JS = """() => {

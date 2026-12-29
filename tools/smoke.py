@@ -18,11 +18,13 @@ import threading
 from playwright.sync_api import TimeoutError as PWTimeout
 from playwright.sync_api import sync_playwright
 from smoke_charts import NOT_RECORDED, chart_table, format_chart_value, js_number
+from smoke_fixtures import check_empty_renderers
 from smoke_helpers import (
     ROOT,
     SITE,
     accessibility_errors,
     check_empty,
+    disclosure_errors,
     error_errors,
     focus_errors,
     go,
@@ -33,7 +35,7 @@ from smoke_helpers import (
     site_picks,
     text_of,
 )
-from smoke_lanes import check_empty_renderers, check_method_lanes
+from smoke_lanes import check_method_lanes
 from smoke_results import check_results_data
 from smoke_runs import check_runs_data
 
@@ -63,7 +65,10 @@ def route(page, hash_: str, label: str, errors: list[str], where: str, wait: int
     errors += phone_evidence_errors(page, label, where)
     errors += accessibility_errors(page, label, where)
     destination = "#/runs" if hash_.startswith("#/throughput") else hash_
-    view = destination.removeprefix("#/").split("/")[0].split("?")[0]
+    raw_view = destination.removeprefix("#/").split("/")[0].split("?")[0]
+    # Unknown top-level routes deliberately fall back to Results; still audit that
+    # destination rather than skipping its shell, canvas, and disclosure checks.
+    view = raw_view if raw_view in VIEWS else "results"
     if view in VIEWS:
         if previous_hash != page.evaluate("location.hash"):
             errors += route_focus_errors(page, label, where)
@@ -75,6 +80,7 @@ def route(page, hash_: str, label: str, errors: list[str], where: str, wait: int
         if actual != expected:
             errors.append(f"{label}/{where}: aria-current state {actual!r}, expected {expected!r}")
         errors += check_canvases(page, label, view, CANVASES[view])
+        errors += disclosure_errors(page, label, where)
 
 
 CANVAS_METRICS_JS = """(c) => {
@@ -181,10 +187,11 @@ def check_canvases(page, label: str, view: str, canvases: list[dict]) -> list[st
     """Check visible canvas registration, palette, ink, geometry, and values."""
     errors = []
     for canvas in page.query_selector_all("canvas"):
-        if not canvas.is_visible():
-            continue
         where = f"{label}/{view}"
         aria = (canvas.get_attribute("aria-label") or "").strip()
+        if not canvas.is_visible():
+            errors.append(f"{where}: {aria[:48]!r} canvas is present but hidden")
+            continue
         spec = next((item for item in canvases if aria.startswith(item["prefix"])), None)
         if not aria:
             errors.append(f"{where}: canvas without an aria-label")
@@ -260,8 +267,15 @@ def check_method(page, label: str, errors: list[str], picks: dict) -> None:
 def check_page(page, label: str) -> list[str]:
     errors: list[str] = []
     console: list[str] = []
+    data_requests: list[str] = []
     page.on("console", lambda message: console.append(message.text) if message.type == "error" else None)
     page.on("pageerror", lambda error: console.append(str(error)))
+    page.on(
+        "request",
+        lambda request: (
+            data_requests.append(request.url) if request.url.endswith("/data/site.json") else None
+        ),
+    )
     page.goto(URL, wait_until="networkidle")
     try:
         page.wait_for_function(
@@ -270,6 +284,9 @@ def check_page(page, label: str) -> list[str]:
         )
     except PWTimeout:
         errors.append(f"{label}: page did not hydrate (site.json fetch never resolved)")
+        errors += error_errors(page, label, "hydration-timeout")
+        if console:
+            errors.append(f"{label}: console/page errors during hydration timeout: {console[:4]}")
         return errors
     page.wait_for_timeout(400)
     errors += error_errors(page, label, "boot")
@@ -298,8 +315,12 @@ def check_page(page, label: str) -> list[str]:
         checks[view]()
         route(page, f"#/{view}", label, errors, view, wait=400)
         page.screenshot(path=str(shots / f"{label}-{view}.png"), full_page=False)
-    check_empty_renderers(page, label, errors)
-    errors += error_errors(page, label, "empty-renderers")
+    route(page, "#/not-a-registered-view", label, errors, "unknown-view")
+    if "Results" not in text_of(page, "#view"):
+        errors.append(f"{label}/unknown-view: unknown top-level route did not fall back to Results")
+    check_empty_renderers(page, label, errors, LINE_PALETTE)
+    if len(data_requests) != 1:
+        errors.append(f"{label}: expected one site.json fetch, observed {len(data_requests)}")
     console = [message for message in console if "favicon" not in message]
     if console:
         errors.append(f"{label}: console errors: {console[:4]}")
