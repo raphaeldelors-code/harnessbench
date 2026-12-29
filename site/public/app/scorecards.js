@@ -6,6 +6,7 @@ import {
   kv,
   fmtInt,
   fmtResolved,
+  smallSampleCI,
   fmtWall,
   fmtTokens,
   fmtNum,
@@ -22,7 +23,7 @@ function caveatsFor(r) {
   const parts = [];
   for (const [key, label] of [["unresolved", "unresolved"], ["empty", "empty"], ["partial", "partial"]])
     if (stats[key] != null) parts.push(`${fmtInt(stats[key])} ${label}`);
-  if (r.n != null && r.n <= 40) parts.push(`n=${fmtInt(r.n)} small sample`);
+  if (r.n && r.n <= 40) parts.push(smallSampleCI(r.x, r.n) || `n=${fmtInt(r.n)} small sample`);
   const cap = r.run.versions?.per_instance_timeout_s;
   if (cap != null) {
     let hits = 0;
@@ -41,7 +42,10 @@ function scoreCard(r) {
   const stats = r.stats;
   const result = fmtResolved(r.x, r.n);
   const resolvedText = result === NOT_RECORDED ? result : `${result} resolved`;
-  const emoji = r.x == null || r.n == null || !r.n ? "⚠️" : r.x === r.n ? "✅" : r.x > 0 ? "⚠️" : "❌";
+  const emptyOnly = r.x === 0 && r.n > 0 && stats.unresolved === 0 && stats.empty === r.n;
+  const emoji = r.x == null || r.n == null || !r.n || emptyOnly
+    ? "⚠️"
+    : r.x === r.n ? "✅" : r.x > 0 ? "⚠️" : "❌";
   const efficiency = stats.resolved_per_gpu_h;
   const efficiencyTitle = efficiency == null || stats.wall_s == null
     ? "resolved/GPU-h — Not recorded"

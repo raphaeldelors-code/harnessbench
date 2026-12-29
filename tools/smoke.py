@@ -38,6 +38,7 @@ from smoke_helpers import (
 from smoke_lanes import check_method_lanes
 from smoke_results import check_results_data
 from smoke_runs import check_runs_data
+from smoke_status import check_status_fixtures
 
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 VIEWS = ["results", "runs", "method"]
@@ -318,7 +319,11 @@ def check_page(page, label: str) -> list[str]:
     route(page, "#/not-a-registered-view", label, errors, "unknown-view")
     if "Results" not in text_of(page, "#view"):
         errors.append(f"{label}/unknown-view: unknown top-level route did not fall back to Results")
+    route(page, "#/runs/not-a-registered-run", label, errors, "unknown-run")
+    if "There is no run with id" not in text_of(page, "#view"):
+        errors.append(f"{label}/unknown-run: unknown run id did not render the not-found state")
     check_empty_renderers(page, label, errors, LINE_PALETTE)
+    check_status_fixtures(page, label, errors)
     if len(data_requests) != 1:
         errors.append(f"{label}: expected one site.json fetch, observed {len(data_requests)}")
     console = [message for message in console if "favicon" not in message]

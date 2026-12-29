@@ -5,7 +5,15 @@ from __future__ import annotations
 import math
 from urllib.parse import quote
 
-from smoke_charts import NOT_RECORDED, chart_table, fmt_int, fmt_resolved, fmt_wall, js_number
+from smoke_charts import (
+    NOT_RECORDED,
+    chart_table,
+    fmt_int,
+    fmt_resolved,
+    fmt_wall,
+    js_number,
+    small_sample_ci,
+)
 from smoke_helpers import legs_of
 
 
@@ -47,6 +55,12 @@ def harness_rows(site: dict) -> list[dict]:
     rows.sort(key=lambda row: row["label"])
     rows.sort(key=lambda row: str(row["run"].get("date") or ""), reverse=True)
     return rows
+
+
+def _resolved_cell(row: dict) -> str:
+    result = fmt_resolved(row["x"], row["n"])
+    interval = small_sample_ci(row["x"], row["n"])
+    return f"{result} · {interval}" if interval else result
 
 
 def _present(value) -> bool:
@@ -264,8 +278,7 @@ def check_results_data(page, label: str, errors: list[str], site: dict) -> None:
     where = f"{label}/results"
     rows = harness_rows(site)
     expected = [
-        [row["label"], row["href"], str(row["run"].get("id") or ""), fmt_resolved(row["x"], row["n"])]
-        for row in rows
+        [row["label"], row["href"], str(row["run"].get("id") or ""), _resolved_cell(row)] for row in rows
     ]
     actual = page.eval_on_selector_all(
         "#leaderboard table.tbl tbody tr",

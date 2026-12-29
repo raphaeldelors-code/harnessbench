@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from urllib.parse import quote, unquote
 
-from smoke_charts import NOT_RECORDED, fmt_int, fmt_resolved, js_fixed
+from smoke_charts import NOT_RECORDED, fmt_int, fmt_resolved, js_fixed, small_sample_ci
 from smoke_helpers import ROOT, text_of
 
 GH_BLOB = "https://github.com/raphaeldelors-code/harnessbench/blob/main/runs/"
@@ -137,12 +137,18 @@ def harness_system(run: dict, legs: list) -> str:
     return system + (f" ({', '.join(legs)})" if len(legs) > 1 else "")
 
 
+def _resolved_text(x, n, separator: str = " · ") -> str:
+    result = fmt_resolved(x, n)
+    interval = small_sample_ci(x, n)
+    return f"{result}{separator}{interval}" if interval else result
+
+
 def harness_counts(run: dict, legs: list) -> str:
     if not legs:
-        return f"resolved {fmt_resolved(None, run.get('n_instances'))}"
+        return f"resolved {_resolved_text(None, run.get('n_instances'))}"
     harnesses = run.get("harnesses") if isinstance(run.get("harnesses"), dict) else {}
     return "; ".join(
-        f"{leg}: {fmt_resolved((harnesses.get(leg) or {}).get('resolved'), run.get('n_instances'))}"
+        f"{leg}: {_resolved_text((harnesses.get(leg) or {}).get('resolved'), run.get('n_instances'))}"
         for leg in legs
     )
 
@@ -153,7 +159,7 @@ def model_counts(run: dict) -> str:
     if kind == "agentic":
         ag = run.get("agentic") if isinstance(run.get("agentic"), dict) else {}
         return (
-            f"resolved {fmt_resolved(ag.get('resolved'), ag.get('n_instances'))}; "
+            f"resolved {_resolved_text(ag.get('resolved'), ag.get('n_instances'))}; "
             f"unresolved {int_text(ag.get('unresolved'))}; empty {int_text(ag.get('empty'))}"
         )
     if kind == "ctx-sweep":

@@ -5,6 +5,8 @@ import {
   card,
   fmtResolved,
   chip,
+  smallSampleCI,
+  outcomeEmoji,
   noRuns,
   flags,
   systemLabel,
@@ -27,10 +29,16 @@ const archiveMeta = (lane, run) =>
   ]);
 
 const harnessCounts = (run, legs) => {
-  if (!legs.length) return `resolved ${fmtResolved(null, run.n_instances)}`;
+  if (!legs.length) {
+    const result = fmtResolved(null, run.n_instances);
+    const interval = smallSampleCI(null, run.n_instances);
+    return `resolved ${result}${interval ? ` · ${interval}` : ""}`;
+  }
   return legs.map((leg) => {
     const stats = (run.harnesses || {})[leg] || {};
-    return `${leg}: ${fmtResolved(stats.resolved, run.n_instances)}`;
+    const result = fmtResolved(stats.resolved, run.n_instances);
+    const interval = smallSampleCI(stats.resolved, run.n_instances);
+    return `${leg}: ${result}${interval ? ` · ${interval}` : ""}`;
   }).join("; ");
 };
 
@@ -42,7 +50,13 @@ function runCard(run, generated) {
   const x = single ? stats.resolved : null;
   const n = run.n_instances;
   const resolved = single ? fmtResolved(x, n) : null;
-  const emoji = !single ? "🔁" : x == null || n == null || !n ? "📭" : x === n ? "🏆" : x > 0 ? "✅" : "❌";
+  const emoji = !single
+    ? "🔁"
+    : outcomeEmoji(x, n, {
+        unresolved: stats?.unresolved,
+        empty: stats?.empty,
+        partial: stats?.partial,
+      });
   const status = !single
     ? `${legs.length} legs — per-leg results live in the run detail`
     : `resolved — ${resolved}`;

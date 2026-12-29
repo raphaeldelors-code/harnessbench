@@ -130,6 +130,24 @@ export function wilson(x, n, z = 1.96) {
   return [Math.max(0, center - half), Math.min(1, center + half)];
 }
 
+/** Small samples carry their interval next to the point estimate (DESIGN_RULES #14). */
+export function smallSampleCI(x, n) {
+  if (n == null || !n || n > 40) return null;
+  const missing = `n=${fmtInt(n)} small sample · 95% CI: ${NOT_RECORDED}`;
+  if (x == null || x < 0 || x > n) return missing;
+  const ci = wilson(x, n);
+  return ci ? `n=${fmtInt(n)} small sample · 95% CI ${fmtPct(ci[0])}–${fmtPct(ci[1])}` : missing;
+}
+
+/** Aggregate run status: no trophy without a comparable ranking, and empty is amber. */
+export function outcomeEmoji(x, n, { unresolved = 0, empty = 0, partial = 0 } = {}) {
+  if (x == null || n == null || !n) return "📭";
+  if (empty === n && !unresolved && !partial) return "⚠️";
+  if (x === 0) return "❌";
+  if (partial > 0 || empty > 0) return "⚠️";
+  return "✅";
+}
+
 /** Competition ranking (1,2,3,3,5) over items by a numeric key, higher is better. */
 export function competitionRanks(items, value) {
   const vals = items.map(value);

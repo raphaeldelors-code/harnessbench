@@ -62,6 +62,29 @@ def fmt_resolved(x, n) -> str:
     return f"{js_number(x)}/{js_number(n)} = {percent}%"
 
 
+def wilson_interval(x, n, z: float = 1.96) -> tuple[float, float] | None:
+    """Mirror the site's 95% Wilson score interval for a valid x/n pair."""
+    if x is None or n is None or not n or x < 0 or x > n:
+        return None
+    p = x / n
+    z2 = z * z
+    den = 1 + z2 / n
+    center = (p + z2 / (2 * n)) / den
+    half = (z * math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / den
+    return max(0.0, center - half), min(1.0, center + half)
+
+
+def small_sample_ci(x, n) -> str | None:
+    """The exact adjacent caveat required by DESIGN_RULES #14."""
+    if n is None or not n or n > 40:
+        return None
+    interval = wilson_interval(x, n)
+    if interval is None:
+        return f"n={fmt_int(n)} small sample · 95% CI: {NOT_RECORDED}"
+    low, high = (js_fixed(100 * value) for value in interval)
+    return f"n={fmt_int(n)} small sample · 95% CI {low}%–{high}%"
+
+
 def format_chart_value(aria: str, raw: float) -> str | None:
     """Return the exact visible formatter for a registered chart, if known."""
     if aria.startswith("Wall time per task"):

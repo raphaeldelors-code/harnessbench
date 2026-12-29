@@ -10,6 +10,8 @@ import {
   fmtInt,
   fmtWall,
   chip,
+  smallSampleCI,
+  outcomeEmoji,
   NOT_RECORDED,
 } from "./ui.js";
 import {
@@ -229,7 +231,12 @@ function agenticRoundCard(mr) {
   const x = ag.resolved;
   const n = ag.n_instances;
   const resolved = fmtResolved(x, n);
-  const emoji = x == null || n == null || !n ? "📭" : x === n ? "🏆" : x > 0 ? "✅" : "❌";
+  const emoji = outcomeEmoji(x, n, {
+    unresolved: ag.unresolved,
+    empty: ag.empty,
+    partial: ag.partial,
+  });
+  const interval = smallSampleCI(x, n);
   const status = `resolved ${resolved}`;
   const dims = mr.dimensions || {};
   return card(titleOf(mr), mr.id || null, node("div", { className: "rcard", "data-run-id": mr.id, "data-lane": "model" }, [
@@ -240,7 +247,7 @@ function agenticRoundCard(mr) {
       node("span", { className: "rcard__num", text: resolved }),
       node("span", { className: "rcard__lab", text: "resolved" }),
     ]),
-    node("p", { className: "rcard__counts", text: `resolved ${resolved}; unresolved ${fmtInt(ag.unresolved)}; empty ${fmtInt(ag.empty)}` }),
+    node("p", { className: "rcard__counts", text: `resolved ${resolved}${interval ? ` · ${interval}` : ""}; unresolved ${fmtInt(ag.unresolved)}; empty ${fmtInt(ag.empty)}` }),
     node("p", { className: "muted fineprint", text: `GPU-h: ${fmtNum(ag.gpu_hours, 2)}; resolved/GPU-h: ${fmtNum(ag.resolved_per_gpu_h)}; cache: ${percent(perf.cache_pct)}` }),
     node("div", { className: "rcard__chips" }, [
       chip("🧪", "model lane", "model-lane agentic round"),
@@ -256,15 +263,23 @@ function agenticModelDetail(mount, mr) {
   const ag = mr.agentic || {};
   const perf = ag.perf && typeof ag.perf === "object" ? ag.perf : {};
   const resolved = fmtResolved(ag.resolved, ag.n_instances);
+  const emoji = outcomeEmoji(ag.resolved, ag.n_instances, {
+    unresolved: ag.unresolved,
+    empty: ag.empty,
+    partial: ag.partial,
+  });
+  const interval = smallSampleCI(ag.resolved, ag.n_instances);
+  const countEmoji = (value, positive) => value == null ? "📭" : value > 0 ? positive : "📊";
   mount.append(backToRuns(), modelHeader(mr));
   mount.append(node("section", { className: "rband", "aria-label": "Headline numbers" }, [
-    stat("✅", resolved, "resolved", `resolved — ${resolved}`),
-    stat("❌", fmtInt(ag.unresolved), "unresolved", `unresolved — ${fmtInt(ag.unresolved)}`),
-    stat("⚠️", fmtInt(ag.empty), "empty", `empty — ${fmtInt(ag.empty)}`),
+    stat(emoji, resolved, "resolved", `resolved — ${resolved}`),
+    stat(countEmoji(ag.unresolved, "❌"), fmtInt(ag.unresolved), "unresolved", `unresolved — ${fmtInt(ag.unresolved)}`),
+    stat(countEmoji(ag.empty, "⚠️"), fmtInt(ag.empty), "empty", `empty — ${fmtInt(ag.empty)}`),
     stat("⏱", hours(ag.gpu_hours), "GPU-hours", "recorded GPU-hours"),
     stat("⚡", fmtNum(ag.resolved_per_gpu_h), "resolved/GPU-h", "recorded resolved per GPU-hour"),
     stat("🎯", percent(perf.cache_pct), "cache hit", "recorded cache-hit percentage"),
   ]));
+  if (interval) mount.append(node("p", { className: "muted fineprint", text: interval }));
   mount.append(manifestCard(mr));
   mount.append(rawRowsCard(mr));
   mount.append(card("Tokens & limits", null, kv([

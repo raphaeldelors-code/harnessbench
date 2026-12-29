@@ -7,6 +7,7 @@ import {
   table,
   fmtInt,
   fmtResolved,
+  smallSampleCI,
   fmtWall,
   fmtNum,
   fmtTokens,
@@ -108,15 +109,19 @@ export function evidenceCard(rows) {
 /** The complete harness numbers ledger, with exact values in the DOM. */
 export function numbersTable(rows) {
   const head = ["System", "Dataset", "Resolved", "Wall", "resolved/GPU-h", "Tokens", "Date"];
-  const body = rows.map((r) => [
-    node("a", { className: "target-link", href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
-    datasetLabel(r.run),
-    fmtResolved(r.x, r.n),
-    fmtWall(r.stats.wall_s),
-    fmtNum(r.stats.resolved_per_gpu_h),
-    fmtTokens(tokenTotal(r.stats)),
-    r.run.date || null,
-  ]);
+  const body = rows.map((r) => {
+    const interval = smallSampleCI(r.x, r.n);
+    const resolved = `${fmtResolved(r.x, r.n)}${interval ? ` · ${interval}` : ""}`;
+    return [
+      node("a", { className: "target-link", href: runHref(r), text: systemLabel(r.run, r.leg), title: r.run.id }),
+      datasetLabel(r.run),
+      resolved,
+      fmtWall(r.stats.wall_s),
+      fmtNum(r.stats.resolved_per_gpu_h),
+      fmtTokens(tokenTotal(r.stats)),
+      r.run.date || null,
+    ];
+  });
   const values = table(head, body);
   [...values.querySelectorAll("tbody tr")].forEach((tr, i) => {
     tr.dataset.runId = rows[i].run.id;

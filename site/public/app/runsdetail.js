@@ -12,6 +12,8 @@ import {
   fmtNum,
   fmtPct,
   wilson,
+  smallSampleCI,
+  outcomeEmoji,
   fmtInt,
   VERDICTS,
   verdictEmoji,
@@ -62,7 +64,16 @@ function statBand(run, leg) {
     "section",
     { className: "rband", "aria-label": leg ? `Headline numbers — ${leg}` : "Headline numbers" },
     [
-      item("✅", fmtResolved(x, n), "resolved", `resolved — ${fmtResolved(x, n)}`),
+      item(
+        outcomeEmoji(x, n, {
+          unresolved: stats.unresolved,
+          empty: stats.empty,
+          partial: stats.partial,
+        }),
+        fmtResolved(x, n),
+        "resolved",
+        `resolved — ${fmtResolved(x, n)}`,
+      ),
       item("⏱️", fmtWall(wall), "wall", `wall time — ${fmtWall(wall)}`),
       item(
         "⚡",
@@ -174,7 +185,9 @@ function instancesCard(run, leg) {
   const walls = wallMap(run, leg);
   const x = stats.resolved;
   const n = run.n_instances;
+  const smallCI = smallSampleCI(x, n);
   const ci = x != null && n != null && n ? wilson(x, n) : null;
+  const interval = smallCI || (ci ? `95% CI ${fmtPct(ci[0])}–${fmtPct(ci[1])}` : null);
   const ids = run.instances && run.instances.length ? run.instances : Object.keys(per);
   const cap = run.versions?.per_instance_timeout_s;
   const scale = Math.max(cap || 0, ...[...walls.values()].filter((w) => w != null), 1);
@@ -219,7 +232,7 @@ function instancesCard(run, leg) {
   return card(`Per-instance results — ${leg}`, `${ids.length} instances, slowest wall first`, node("div", {}, [
     node("p", {}, [
       node("strong", { text: fmtResolved(x, n) }),
-      ci ? ` · 95% CI ${fmtPct(ci[0])}–${fmtPct(ci[1])}` : "",
+      interval ? ` · ${interval}` : "",
       `; wall ${fmtWall(stats.wall_s)}; tokens ${fmtTokens(tokenTotal(stats))}; resolved/GPU-h ${fmtNum(stats.resolved_per_gpu_h)}`,
     ]),
     !hasInstanceWalls

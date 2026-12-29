@@ -9,6 +9,7 @@ import {
   fmtTokens,
   fmtNum,
   fmtResolved,
+  smallSampleCI,
   systemLabel,
   datasetLabel,
   tokenTotal,
@@ -23,6 +24,7 @@ export function heroBanner(rows) {
   const wall = stats.wall_s;
   const result = fmtResolved(latest.x, latest.n);
   const resolvedText = result === NOT_RECORDED ? result : `${result} resolved`;
+  const interval = smallSampleCI(latest.x, latest.n);
   const efficiency = stats.resolved_per_gpu_h;
   const tokens = tokenTotal(stats);
   const efficiencyTitle = latest.x == null || wall == null || efficiency == null
@@ -35,7 +37,7 @@ export function heroBanner(rows) {
   return node("section", { className: "hero", "aria-label": "Latest published harness row" }, [
     node("div", { className: "hero__body" }, [
       node("p", { className: "hero__kicker", text: `Harness result · ${datasetLabel(latest.run)} · ${latest.run.date || NOT_RECORDED}` }),
-      node("p", { className: "hero__pct", text: `${status} ${resolvedText}` }),
+      node("p", { className: "hero__pct", text: `${status} ${resolvedText}${interval ? ` · ${interval}` : ""}` }),
       node("p", { className: "hero__sys", translate: "no", text: systemLabel(latest.run, latest.leg) }),
       node("div", { className: "hero__chips" }, [
         chip("⏱️", withUnit(fmtWall(wall), "wall"), wall == null ? "wall time — Not recorded" : `wall time — ${fmtInt(wall)} s`),
