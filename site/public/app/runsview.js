@@ -9,6 +9,7 @@ import {
   outcomeEmoji,
   outcomeLabel,
   noRuns,
+  emptyState,
   flags,
   systemLabel,
   datasetLabel,
@@ -17,10 +18,65 @@ import {
 import { renderHarnessDetail } from "./runsdetail.js";
 import { modelDetail, modelRoundCard } from "./runmodels.js";
 import { laneIndexes } from "./laneindex.js";
+import { buildHash, navigate } from "./state.js";
+import { FILTER_TYPES, filterRuns, normalizeFilterType } from "./runfilters.js";
 
 const legsOf = (run) =>
   run.legs && run.legs.length ? run.legs : Object.keys(run.harnesses || {});
 const GH_BLOB = "https://github.com/raphaeldelors-code/harnessbench/blob/main/runs/";
+const FILTER_LABELS = {
+  all: ["📚", "All runs"],
+  "task-success": ["✅", "Task success"],
+  "harness-comparison": ["🤖", "Harness comparison"],
+  "context-depth": ["⚡", "Context depth"],
+};
+
+const runsFilterHash = (type, q) =>
+  buildHash({ view: "runs", params: { type, q } });
+
+function runFilterControls(params, shown, total) {
+  const type = normalizeFilterType(params.type);
+  const q = String(params.q ?? "");
+  const typeLinks = FILTER_TYPES.map((value) => {
+    const [emoji, label] = FILTER_LABELS[value];
+    return node("a", {
+      className: `run-filters__type${value === type ? " is-active" : ""}`,
+      href: runsFilterHash(value, q),
+      "aria-current": value === type ? "true" : null,
+    }, [
+      node("span", { text: emoji, "aria-hidden": "true" }),
+      ` ${label}`,
+    ]);
+  });
+  const form = node("form", { className: "run-filters__search", role: "search" }, [
+    node("label", { className: "run-filters__label", for: "run-filter-q" }, [
+      node("span", { text: "🔎", "aria-hidden": "true" }),
+      " Search model, run ID, dataset or harness",
+    ]),
+    node("input", {
+      id: "run-filter-q",
+      name: "q",
+      type: "search",
+      value: q,
+      placeholder: "Model or run ID",
+      autocomplete: "off",
+    }),
+    node("button", { className: "btn run-filters__submit", type: "submit", text: "Search" }),
+  ]);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const query = form.querySelector("input[name=\"q\"]").value;
+    navigate(runsFilterHash(type, query));
+  });
+  return node("section", { className: "run-filters", "aria-label": "Filter runs" }, [
+    node("div", { className: "run-filters__types", role: "group", "aria-label": "Benchmark type" }, typeLinks),
+    form,
+    node("div", { className: "run-filters__actions" }, [
+      node("a", { className: "btn run-filters__clear", href: "#/runs", text: "↺ Clear filters" }),
+    ]),
+    node("p", { className: "run-filters__count", role: "status", text: `Showing ${shown} of ${total} runs` }),
+  ]);
+}
 
 const archiveMeta = (lane, run) =>
   node("p", { className: "rcard__meta" }, [
@@ -101,6 +157,7 @@ function runCard(run, generated) {
 
 export function renderRuns(mount, { site, id, params = {} }) {
   site = site || {};
+  params = params || {};
   if (id) {
     const mr = (Array.isArray(site.model_runs) ? site.model_runs : []).find((run) => run?.id === id);
     if (mr) return modelDetail(mount, mr);
@@ -115,15 +172,12 @@ export function renderRuns(mount, { site, id, params = {} }) {
       }),
     ]),
   );
-  const list = node("div", { id: "runlist" });
-  mount.append(list);
   const harnessRuns = Array.isArray(site.runs) ? site.runs : [];
   const modelRuns = Array.isArray(site.model_runs) ? site.model_runs : [];
   const entries = [
     ...harnessRuns.map((run, index) => ({ run, lane: "harness", index })),
     ...modelRuns.map((run, index) => ({ run, lane: "model", index })),
   ];
-  if (!entries.length) list.append(noRuns());
   entries.sort((a, b) => {
     const date = String(b.run?.date ?? "").localeCompare(String(a.run?.date ?? ""));
     if (date) return date;
@@ -132,7 +186,18 @@ export function renderRuns(mount, { site, id, params = {} }) {
     const lane = a.lane.localeCompare(b.lane);
     return lane || a.index - b.index;
   });
-  for (const entry of entries) {
+  const visible = filterRuns(entries, params);
+  mount.append(runFilterControls(params, visible.length, entries.length));
+  const list = node("div", { id: "runlist" });
+  mount.append(list);
+  if (!entries.length) list.append(noRuns());
+  else if (!visible.length) {
+    list.append(emptyState("🔎", "No runs match these filters. Try another search or clear the filters.", {
+      text: "Clear filters",
+      href: "#/runs",
+    }));
+  }
+  for (const entry of visible) {
     list.append(entry.lane === "model" ? modelRoundCard(entry.run) : runCard(entry.run, site.generated));
   }
   mount.append(laneIndexes(site));

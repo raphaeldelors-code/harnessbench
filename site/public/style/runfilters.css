@@ -1,0 +1,106 @@
+/* runfilters.css — compact, wrapping controls for the shareable Runs archive filters. */
+
+.run-filters {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.run-filters__types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--sp-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.run-filters__type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.run-filters__type:hover {
+  background: var(--accent-bg);
+  text-decoration: none;
+}
+.run-filters__type.is-active,
+.run-filters__type[aria-current="true"] {
+  border-color: var(--ink);
+  background: var(--accent-bg);
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+.run-filters__search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.run-filters__label {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.run-filters__search input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.run-filters__submit {
+  max-width: 100%;
+  white-space: normal;
+}
+.run-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.run-filters__clear {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.run-filters__count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .run-filters__search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .run-filters__submit,
+  .run-filters__clear {
+    width: 100%;
+  }
+}
