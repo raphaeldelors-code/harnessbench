@@ -187,6 +187,7 @@ export function renderRuns(mount, { site, id, params = {} }) {
     return lane || a.index - b.index;
   });
   const visible = filterRuns(entries, params);
+  const filtersActive = normalizeFilterType(params.type) !== "all" || String(params.q ?? "").trim().length > 0;
   mount.append(runFilterControls(params, visible.length, entries.length));
   const list = node("div", { id: "runlist" });
   mount.append(list);
@@ -200,5 +201,5 @@ export function renderRuns(mount, { site, id, params = {} }) {
   for (const entry of visible) {
     list.append(entry.lane === "model" ? modelRoundCard(entry.run) : runCard(entry.run, site.generated));
   }
-  mount.append(laneIndexes(site));
+  mount.append(laneIndexes(site, filtersActive ? { visibleEntries: visible } : {}));
 }

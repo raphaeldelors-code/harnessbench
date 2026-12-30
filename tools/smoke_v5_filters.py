@@ -153,6 +153,22 @@ def check_filter_dom(
             errors.append(f"{where}: missing honest filtered-empty state")
         elif empty.query_selector('a[href="#/runs"]') is None:
             errors.append(f"{where}: filtered-empty state lacks Clear filters")
+    if selected != "all" or query.strip():
+        expected_index_links = {
+            f"#/runs/{encoded(entry['run'].get('id') or '')}" for entry in visible if entry["run"].get("id")
+        }
+        actual_index_links = set(
+            page.eval_on_selector_all(
+                "#lane-indexes a[href^='#/runs/']",
+                "els => els.map(a => a.getAttribute('href') || '')",
+            )
+        )
+        unexpected_index_links = actual_index_links - expected_index_links
+        if unexpected_index_links:
+            errors.append(
+                f"{where}: generated indexes contain nonmatching detail links; "
+                f"unexpected {sorted(unexpected_index_links)!r}"
+            )
     clear = page.query_selector(".run-filters__clear")
     if clear is None or clear.get_attribute("href") != "#/runs":
         errors.append(f"{where}: Clear filters link mismatch")

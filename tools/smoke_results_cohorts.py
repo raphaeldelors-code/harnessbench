@@ -269,15 +269,13 @@ def _check_indexes(page, cohorts: list[dict], resolution: dict, bench, where: st
 
 
 def _check_summary(page, visible: list[dict], resolution: dict, where: str, errors: list[str]) -> None:
+    if resolution["status"] == "context-depth":
+        if page.query_selector(".benchmark-summary") is not None:
+            errors.append(f"{where}: speed-only Results must not show a cohort summary")
+        return
     rows = [row for cohort in visible for row in cohort["rows"]]
     run_count = len({row["runId"] for row in rows if row["runId"]})
-    scope = (
-        "All"
-        if resolution["status"] == "all"
-        else "Speed"
-        if resolution["status"] == "context-depth"
-        else "Filter"
-    )
+    scope = "All" if resolution["status"] == "all" else "Filter"
     nb = "\xa0"
     text = f"{scope}: {fmt_int(len(visible))}{nb}{'cohort' if len(visible) == 1 else 'cohorts'}{nb}displayed · {fmt_int(len(rows))}{nb}system{nb}{'row' if len(rows) == 1 else 'rows'} · {fmt_int(run_count)}{nb}referenced{nb}{'run' if run_count == 1 else 'runs'}"
     actual = page.eval_on_selector(".benchmark-summary", "el => el.textContent || ''")

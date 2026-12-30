@@ -248,6 +248,7 @@ def check_method(page, label: str, errors: list[str], picks: dict) -> None:
     where = f"{label}/method"
     route(page, "#/method", label, errors, where)
     text = text_of(page, "#view")
+    raw_text = page.eval_on_selector("#view", "el => el.textContent || ''")
     if page.query_selector("#view section#add-a-run") is None:
         errors.append(f"{where}: no section#add-a-run")
     elif "hb prep" not in text_of(page, "#add-a-run"):
@@ -259,6 +260,10 @@ def check_method(page, label: str, errors: list[str], picks: dict) -> None:
     for phrase in ("METHODOLOGY.md", "DATA_FORMAT.md", "Wilson", "resolved/GPU-h"):
         if phrase not in text:
             errors.append(f"{where}: method page does not mention {phrase!r}")
+    if "static comparability note" in raw_text:
+        errors.append(f"{where}: method describes an obsolete static comparability note")
+    if "groups comparable cohorts" not in raw_text:
+        errors.append(f"{where}: method does not explain grouped cohort Results")
     check_method_lanes(page, label, errors, picks["site"])
 
 

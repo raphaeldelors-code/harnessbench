@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  filterLaneIndexSite,
   filterRuns,
   normalizeFilterType,
   runSearchText,
@@ -86,4 +87,51 @@ test("filtering preserves the merged input order and excludes unsupported specif
 test("unknown type values fall back to all without changing query handling", () => {
   assert.equal(normalizeFilterType("bogus"), "all");
   assert.deepEqual(filterRuns(entries, { type: "bogus", q: "beta" }).map((entry) => entry.run.id), ["m-task"]);
+});
+
+const indexSite = {
+  runs: [entries[1].run],
+  model_runs: [entries[0].run, entries[2].run, entries[3].run],
+  models: [
+    {
+      slug: "Gamma",
+      n_runs: 2,
+      agentic_runs: 1,
+      verdicts: [
+        { id: "m-speed", agentic: false },
+        { id: "m-task", agentic: true },
+      ],
+    },
+    { slug: "Beta", n_runs: 1, agentic_runs: 1, verdicts: [{ id: "m-task", agentic: true }] },
+  ],
+  cohorts: [{
+    id: "mixed",
+    members: [{ run: "m-speed", label: "speed" }, { run: "m-task", label: "task" }],
+    runs: ["m-speed", "m-task"],
+  }],
+  uncohorted: [{ id: "m-speed" }, { id: "m-unsupported" }],
+};
+
+test("filtered indexes contain only visible run ids and derive their counts", () => {
+  const visible = filterRuns(entries, { type: "context-depth" });
+  const filtered = filterLaneIndexSite(indexSite, visible);
+  assert.deepEqual(filtered.models.map((model) => model.slug), ["Gamma"]);
+  assert.deepEqual(filtered.models[0].verdicts.map((verdict) => verdict.id), ["m-speed"]);
+  assert.equal(filtered.models[0].n_runs, 1);
+  assert.equal(filtered.models[0].agentic_runs, 0);
+  assert.deepEqual(filtered.cohorts[0].members.map((member) => member.run), ["m-speed"]);
+  assert.deepEqual(filtered.uncohorted.map((entry) => entry.id), ["m-speed"]);
+  assert.deepEqual(filtered.model_runs.map((run) => run.id), ["m-speed"]);
+  assert.deepEqual(filtered.runs, []);
+});
+
+test("a no-match filter clears every generated index without mutating the source", () => {
+  const filtered = filterLaneIndexSite(indexSite, []);
+  assert.deepEqual(filtered.models, []);
+  assert.deepEqual(filtered.cohorts, []);
+  assert.deepEqual(filtered.uncohorted, []);
+  assert.deepEqual(filtered.runs, []);
+  assert.deepEqual(filtered.model_runs, []);
+  assert.equal(indexSite.models[0].verdicts.length, 2);
+  assert.equal(indexSite.cohorts[0].members.length, 2);
 });

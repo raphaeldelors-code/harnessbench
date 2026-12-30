@@ -64,3 +64,47 @@ export function filterRuns(entries, { type = "all", q = "" } = {}) {
     return typeMatch && (!query || runSearchText(run, lane).includes(query));
   });
 }
+
+const asArray = (value) => (Array.isArray(value) ? value : []);
+const memberRun = (member) => (typeof member === "string" ? member : member?.run || "");
+
+/**
+ * Keep generated provenance indexes aligned with the receipt list. Filtered counts
+ * describe this view, never a second, hidden set of runs.
+ */
+export function filterLaneIndexSite(site, visibleEntries) {
+  const visibleIds = new Set(
+    asArray(visibleEntries).map((entry) => entry?.run?.id).filter(Boolean),
+  );
+  const models = asArray(site?.models).flatMap((model) => {
+    const verdicts = asArray(model?.verdicts).filter((verdict) => visibleIds.has(verdict?.id));
+    if (!verdicts.length) return [];
+    return [{
+      ...model,
+      verdicts,
+      n_runs: verdicts.length,
+      agentic_runs: verdicts.filter((verdict) => verdict?.agentic).length,
+    }];
+  });
+  const cohorts = asArray(site?.cohorts).flatMap((cohort) => {
+    const published = asArray(cohort?.members);
+    const source = published.length
+      ? published
+      : asArray(cohort?.runs).map((run) => ({ run }));
+    const members = source.filter((member) => visibleIds.has(memberRun(member)));
+    if (!members.length) return [];
+    return [{
+      ...cohort,
+      members,
+      runs: asArray(cohort?.runs).filter((run) => visibleIds.has(run)),
+    }];
+  });
+  return {
+    ...site,
+    models,
+    cohorts,
+    uncohorted: asArray(site?.uncohorted).filter((entry) => visibleIds.has(entry?.id)),
+    runs: asArray(site?.runs).filter((run) => visibleIds.has(run?.id)),
+    model_runs: asArray(site?.model_runs).filter((run) => visibleIds.has(run?.id)),
+  };
+}

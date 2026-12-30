@@ -4,6 +4,7 @@
 import { node, card, emptyState, fmtInt, kv, NOT_RECORDED } from "./ui.js";
 import { isAgentic } from "./runmodels.js";
 import { isSpeedRun } from "./throughput.js";
+import { filterLaneIndexSite } from "./runfilters.js";
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 const dimensionsText = (value) => {
@@ -46,13 +47,15 @@ function roundLinks(verdicts) {
   );
 }
 
-function roundIndex(models) {
+function roundIndex(models, filtered = false) {
   const summaries = asArray(models).filter((model) => model && typeof model === "object");
   const body = summaries.length
     ? node("div", { className: "lane-index" }, [
         node("p", {
           className: "comparability-note",
-          text: "A labeled index of generated model summaries and their rounds; it is not a ranking.",
+          text: filtered
+            ? "Filtered to the visible Runs receipts; counts reflect this view."
+            : "A labeled index of generated model summaries and their rounds; it is not a ranking.",
         }),
         node(
           "ul",
@@ -75,7 +78,10 @@ function roundIndex(models) {
           ),
         ),
       ])
-    : laneEmpty("round-index-empty", "No model summaries were recorded in this build.");
+    : laneEmpty(
+        "round-index-empty",
+        filtered ? "No model summaries match these filters." : "No model summaries were recorded in this build.",
+      );
   return card("Round index", `${summaries.length} model summaries`, body);
 }
 
@@ -106,10 +112,13 @@ function cohortMembers(cohort) {
   );
 }
 
-function cohortNotes(cohorts) {
+function cohortNotes(cohorts, filtered = false) {
   const items = asArray(cohorts).filter((cohort) => cohort && typeof cohort === "object");
   if (!items.length)
-    return laneEmpty("cohort-empty", "No comparable set in this build.");
+    return laneEmpty(
+      "cohort-empty",
+      filtered ? "No comparable sets match these filters." : "No comparable set in this build.",
+    );
   return node(
     "ul",
     { className: "cohort-notes" },
@@ -126,10 +135,15 @@ function cohortNotes(cohorts) {
   );
 }
 
-function uncohortedNotes(uncohorted) {
+function uncohortedNotes(uncohorted, filtered = false) {
   const items = asArray(uncohorted).filter((entry) => entry && typeof entry === "object");
   if (!items.length)
-    return laneEmpty("uncohorted-empty", "No comparable set in this build; no uncohorted runs were generated.");
+    return laneEmpty(
+      "uncohorted-empty",
+      filtered
+        ? "No uncohorted runs match these filters."
+        : "No comparable set in this build; no uncohorted runs were generated.",
+    );
   return node(
     "ul",
     { className: "uncohorted-notes" },
@@ -149,7 +163,7 @@ function uncohortedNotes(uncohorted) {
   );
 }
 
-function comparabilityNotes(site) {
+function comparabilityNotes(site, filtered = false) {
   const cohorts = asArray(site.cohorts).filter((cohort) => cohort && typeof cohort === "object");
   const uncohorted = asArray(site.uncohorted).filter((entry) => entry && typeof entry === "object");
   return card(
@@ -157,9 +171,9 @@ function comparabilityNotes(site) {
     `${cohorts.length} cohorts; ${uncohorted.length} uncohorted runs`,
     node("div", { className: "lane-index" }, [
       node("h3", { text: "Cohorts" }),
-      cohortNotes(cohorts),
+      cohortNotes(cohorts, filtered),
       node("h3", { text: "Uncohorted runs" }),
-      uncohortedNotes(uncohorted),
+      uncohortedNotes(uncohorted, filtered),
     ]),
   );
 }
@@ -179,12 +193,24 @@ function measurementLaneStates(site) {
     : null;
 }
 
-/** Render every non-run generated lane without adding controls or inferred data. */
-export function laneIndexes(site) {
+/** Render generated lanes, optionally restricted to the visible Runs receipts. */
+export function laneIndexes(site, { visibleEntries = null } = {}) {
   site = site || {};
-  const round = roundIndex(site.models);
+  const filtered = Array.isArray(visibleEntries);
+  const view = filtered ? filterLaneIndexSite(site, visibleEntries) : site;
+  const round = roundIndex(view.models, filtered);
   round.id = "round-index";
-  const notes = comparabilityNotes(site);
+  const notes = comparabilityNotes(view, filtered);
   notes.id = "comparability-notes";
-  return node("div", { id: "lane-indexes" }, [measurementLaneStates(site), round, notes]);
+  const scope = filtered
+    ? node("p", {
+        className: "comparability-note lane-indexes__scope",
+        text: `Filtered to ${visibleEntries.length} visible Runs ${visibleEntries.length === 1 ? "receipt" : "receipts"}; indexes contain only matching runs.`,
+      })
+    : null;
+  return node(
+    "div",
+    { id: "lane-indexes", "data-filtered": filtered ? "true" : null },
+    [scope, filtered ? null : measurementLaneStates(site), round, notes],
+  );
 }

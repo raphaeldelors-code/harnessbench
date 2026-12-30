@@ -380,15 +380,15 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
     mount.append(breakableEmpty("📭", message));
     return;
   }
+  if (resolution.status === "context-depth") return;
   const rows = visible.flatMap((cohort) => cohort.rows);
   const runCount = new Set(rows.map((row) => row.runId).filter(Boolean)).size;
-  const scope = resolution.status === "all" ? "All" : resolution.status === "context-depth" ? "Speed" : "Filter";
+  const scope = resolution.status === "all" ? "All" : "Filter";
   const cohortWord = visible.length === 1 ? "cohort" : "cohorts";
   const systemRowWord = rows.length === 1 ? "row" : "rows";
   const referencedRunWord = runCount === 1 ? "run" : "runs";
   mount.append(node("p", {
     className: "benchmark-summary",
   }, summaryChildren(`${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system ${systemRowWord} · ${fmtInt(runCount)} referenced ${referencedRunWord}`)));
-  if (resolution.status === "context-depth") return;
   mount.append(node("div", { className: "benchmark-groups" }, visible.map(cohortSection)));
 }
