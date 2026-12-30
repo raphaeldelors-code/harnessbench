@@ -128,6 +128,11 @@
 .speed-card__details .table-wrap { overflow-x: visible; }
 .speed-card__values { margin-top: var(--sp-3); }
 .speed-card__evidence { margin-top: var(--sp-3); }
+.speed-card .card__note .summary__item { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .speed-card .card__note { display: flex; flex-direction: column; gap: var(--sp-1); }
+  .speed-card .card__note .summary__item { display: block; }
+}
 
 @media (max-width: 599px) {
   .speed-grid { grid-template-columns: minmax(0, 1fr); }

@@ -7,6 +7,7 @@ import {
   table,
   emptyState,
   fmtInt,
+  summaryChildren,
   fmtResolved,
   fmtPct,
   fmtNum,
@@ -387,8 +388,7 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
   const referencedRunWord = runCount === 1 ? "run" : "runs";
   mount.append(node("p", {
     className: "benchmark-summary",
-    text: `${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system ${systemRowWord} · ${fmtInt(runCount)} referenced ${referencedRunWord}`,
-  }));
+  }, summaryChildren(`${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system ${systemRowWord} · ${fmtInt(runCount)} referenced ${referencedRunWord}`)));
   if (resolution.status === "context-depth") return;
   mount.append(node("div", { className: "benchmark-groups" }, visible.map(cohortSection)));
 }

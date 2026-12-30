@@ -1,7 +1,7 @@
 // benchmarktypes.js — Results benchmark-type navigation and data-derived global counts.
 // Cohort ids and aliases remain resolved by benchmark.js; this module owns only types.
 
-import { node, fmtInt } from "./ui.js";
+import { node, fmtInt, summaryChildren } from "./ui.js";
 import { isSpeedRun } from "./throughput.js";
 
 export const BENCHMARK_TYPES = [
@@ -97,17 +97,22 @@ function indexLink(href, emoji, label, active) {
   }, [node("span", { text: emoji, "aria-hidden": "true" }), node("span", {}, [breakable(label)])]);
 }
 
+function indexTitle(text) {
+  return node("h2", { className: "benchmark-index__title", text });
+}
+
 /** Four router-compatible type links; no additional top-level route is needed. */
 export function renderBenchmarkTypeIndex(bench) {
   const active = benchmarkType(bench);
-  return node("nav", { className: "benchmark-index benchmark-type-index", "aria-label": "Benchmark type index" },
-    BENCHMARK_TYPES.map((type) => indexLink(
+  return node("nav", { className: "benchmark-index benchmark-type-index", "aria-label": "Benchmark type index" }, [
+    indexTitle("Benchmark type"),
+    ...BENCHMARK_TYPES.map((type) => indexLink(
       `#/results?bench=${encodeURIComponent(type.id)}`,
       type.emoji,
       type.label,
       active?.id === type.id,
     )),
-  );
+  ]);
 }
 
 export function cohortEmoji(cohort) {
@@ -118,6 +123,7 @@ export function cohortEmoji(cohort) {
 export function renderCohortIndex(cohorts, resolution) {
   const list = Array.isArray(cohorts) ? cohorts : [];
   return node("nav", { className: "benchmark-index benchmark-cohort-index", "aria-label": "Benchmark index" }, [
+    indexTitle("Cohorts"),
     indexLink("#/results?bench=all", "🗂️", "All benchmarks", resolution.status === "all"),
     ...list.map((cohort) => indexLink(
       `#/results?bench=${encodeURIComponent(cohort.indexValue)}`,
@@ -132,9 +138,8 @@ export function renderGlobalSummary(site) {
   const counts = deriveGlobalSummary(site);
   return node("p", {
     className: "benchmark-global-summary",
-    text: globalSummaryText(site),
     "data-model-count": counts.modelCount,
     "data-comparable-group-count": counts.comparableGroupCount,
     "data-context-depth-run-count": counts.contextDepthRunCount,
-  });
+  }, summaryChildren(globalSummaryText(site)));
 }

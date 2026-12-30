@@ -19,6 +19,18 @@ export function node(tag, attrs = {}, children = []) {
   return el;
 }
 
+/** Keep summary items intact; narrow views can hide separators and stack the items. */
+export function summaryChildren(text) {
+  const [first, ...rest] = String(text).split(" · ");
+  return [
+    node("span", { className: "summary__item", text: first || "" }),
+    ...rest.flatMap((part) => [
+      node("span", { className: "summary__separator", text: " · " }),
+      node("span", { className: "summary__item", text: part }),
+    ]),
+  ];
+}
+
 // — formatters —
 export const NOT_RECORDED = "Not recorded";
 export const fmtInt = (v) => (v == null ? NOT_RECORDED : Math.round(v).toLocaleString("en-US"));

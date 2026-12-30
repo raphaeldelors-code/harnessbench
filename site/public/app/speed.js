@@ -1,13 +1,13 @@
 // speed.js — Results-only ctx-sweep small multiples.
 // Each run/configuration owns its charts and exact rows; no cross-config aggregation.
 
-import { node, card, table, emptyState, fmtInt, NOT_RECORDED } from "./ui.js";
+import { node, card, table, emptyState, fmtInt, summaryChildren, NOT_RECORDED } from "./ui.js";
 import { DEPTH_ORDER, depthLabel, isSpeedRun, sortDepthRows } from "./throughput.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const WIDTH = 360;
 const HEIGHT = 220;
-const LEFT = 48;
+const LEFT = 64;
 const RIGHT = 34;
 const TOP = 22;
 const PLOT_H = 142;
@@ -204,11 +204,9 @@ function runCard(run) {
     exactValues(rows, model),
     evidence,
   ]);
-  const section = card(
-    `🤖 ${model} · ${fingerprint}`,
-    `Run ${run.id} · ${rows.length} context-depth ${rows.length === 1 ? "row" : "rows"}`,
-    body,
-  );
+  const note = `Run ${run.id} · ${rows.length} context-depth ${rows.length === 1 ? "row" : "rows"}`;
+  const section = card(`🤖 ${model} · ${fingerprint}`, note, body);
+  section.querySelector(".card__note").replaceChildren(...summaryChildren(note));
   section.classList.add("speed-card");
   section.setAttribute("data-run-id", run.id || "");
   section.setAttribute("data-config-fingerprint", fingerprint);
