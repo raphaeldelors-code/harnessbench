@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 
-from smoke_charts import small_sample_ci
+from smoke_charts import fmt_resolved, js_fixed, small_sample_ci, wilson_interval
 from smoke_helpers import ROOT
+from smoke_run_common import num
+from smoke_v5_status import check_comparability_fixtures
 
 try:
     from jsonschema import Draft7Validator
@@ -248,6 +250,29 @@ def check_status_fixtures(page, label: str, errors: list[str]) -> None:
                     }))
                 };
             };
+            const resultsView = (site, run) => {
+                const dimensions = run.dimensions || {};
+                const resultsSite = {...site, cohorts: [{
+                    id: 'fixture-cohort', kind: 'harness',
+                    held: {dataset: dimensions.dataset, rig: dimensions.rig,
+                        config_fingerprint: dimensions.config_fingerprint},
+                    members: [{run: run.id, label: run.legs?.[0] || 'agent'}]
+                }]};
+                const mount = make();
+                renderResults(mount, {site: resultsSite});
+                const section = mount.querySelector('.benchmark-cohort');
+                return {
+                    summary: mount.querySelector('.benchmark-summary')?.textContent || '',
+                    title: section?.querySelector('.card__title')?.textContent || '',
+                    note: section?.querySelector('.card__note')?.textContent || '',
+                    order: section?.querySelector('.benchmark-order')?.textContent || '',
+                    rows: [...(section?.querySelectorAll('tbody tr') || [])].map(row => ({
+                        id: row.dataset.runId || '',
+                        cells: [...row.cells].map(cell => cell.textContent || '')
+                    })),
+                    legacy: mount.querySelectorAll('#leaderboard, #statband, .scard, .hero').length
+                };
+            };
             const output = {agentic: {}, harness: {}, helper: {
                 missing: outcomeEmoji(null, 4),
                 unresolved: outcomeEmoji(0, 4, {unresolved: 4}),
@@ -267,20 +292,10 @@ def check_status_fixtures(page, label: str, errors: list[str]) -> None:
                     } else {
                         const archive = make();
                         renderRuns(archive, {site});
-                        const results = make();
-                        renderResults(results, {site});
                         output.harness[name] = {
                             receipt: receipt(archive.querySelector('.rcard')),
                             detail: detailView({run, site}, true),
-                            results: {
-                                hero: results.querySelector('.hero')?.textContent || '',
-                                heroEmoji: results.querySelector('.hero__pct')?.textContent.trim().split(/\\s+/)[0] || '',
-                                cards: [...results.querySelectorAll('.scard')].map((card) => ({
-                                    text: card.textContent,
-                                    emoji: card.querySelector('.scard__result span')?.textContent || ''
-                                })),
-                                table: results.querySelector('#leaderboard')?.textContent || ''
-                            }
+                            results: resultsView({...site, cohorts: []}, run)
                         };
                     }
                 }
@@ -327,74 +342,21 @@ def check_status_fixtures(page, label: str, errors: list[str]) -> None:
                 if values["empty"] == 0 and stats[2]["emoji"] == "⚠️":
                     errors.append(f"{where}/{lane}/{name}/detail: zero empty is marked as a caveat")
         results = rendered["harness"][name]["results"]
-        if results["heroEmoji"] != expected_emoji:
-            errors.append(
-                f"{where}/harness/{name}/results/hero: emoji {results['heroEmoji']!r}, "
-                f"expected {expected_emoji!r}"
-            )
-        for area in ("hero", "table"):
-            _check_ci(f"{where}/harness/{name}/results/{area}", results[area], expected_ci, errors)
-        for index, card in enumerate(results["cards"]):
-            if card["emoji"] != expected_emoji:
-                errors.append(
-                    f"{where}/harness/{name}/results/card{index}: emoji {card['emoji']!r}, "
-                    f"expected {expected_emoji!r}"
-                )
-            _check_ci(f"{where}/harness/{name}/results/card{index}", card["text"], expected_ci, errors)
-
-
-def check_comparability_fixtures(page, label: str, errors: list[str]) -> None:
-    fixture = build_comparability_fixture()
-    errors.extend(schema_errors({"comparability": fixture}))
-    rendered = page.evaluate(
-        """async (site) => {
-            const {renderResults} = await import('./app/results.js');
-            const {rowsOf, comparabilityGroups} = await import('./app/resultrows.js');
-            const mount = document.createElement('div');
-            renderResults(mount, {site});
-            const base = rowsOf(site)[0];
-            const withEngine = {...base, run: {...base.run, versions: {...base.run.versions, engine: 'engine-b'}}};
-            const withServing = {...base, run: {...base.run, versions: {...base.run.versions, model_args: 'serving-b'}}};
-            const canvases = [...mount.querySelectorAll('canvas')].filter((canvas) =>
-                (canvas.getAttribute('aria-label') || '').startsWith('Wall time per task'));
-            return {
-                canvasLabels: canvases.map((canvas) => canvas.getAttribute('aria-label') || ''),
-                tableRows: [...mount.querySelectorAll('#leaderboard table.tbl')].map((table) =>
-                    [...table.querySelectorAll('tbody tr')].map((row) => row.dataset.runId || '')),
-                evidenceGroups: mount.querySelectorAll('.evidence-groups .comparability-group').length,
-                noteTexts: [...mount.querySelectorAll('.comparability-note')].map((note) => note.textContent || ''),
-                engineGroups: comparabilityGroups([base, withEngine]).length,
-                servingGroups: comparabilityGroups([base, withServing]).length
-            };
-        }""",
-        fixture,
-    )
-    where = f"{label}/comparability-fixtures"
-    if len(rendered["canvasLabels"]) != 2:
-        errors.append(f"{where}: expected two separate wall charts, found {len(rendered['canvasLabels'])}")
-    if len(rendered["tableRows"]) != 2:
-        errors.append(f"{where}: expected two separate numbers tables, found {len(rendered['tableRows'])}")
-    if rendered["evidenceGroups"] != 2:
-        errors.append(f"{where}: expected two separate evidence groups, found {rendered['evidenceGroups']}")
-    if len(rendered["noteTexts"]) < 6:
-        errors.append(f"{where}: missing per-group comparability notes ({len(rendered['noteTexts'])})")
-    for key in ("engineGroups", "servingGroups"):
-        if rendered[key] != 2:
-            errors.append(f"{where}: {key} should isolate a one-dimension difference, found {rendered[key]}")
-    for index, rows in enumerate(rendered["tableRows"]):
-        if len(rows) != 1:
-            errors.append(f"{where}/table{index}: incompatible rows share a table: {rows!r}")
-    labels = rendered["canvasLabels"]
-    if any("fixture-model-a" in text and "fixture-model-b" in text for text in labels):
-        errors.append(f"{where}: a wall chart mixes incompatible models: {labels!r}")
-    if not any("fixture-model-a" in text for text in labels) or not any(
-        "fixture-model-b" in text for text in labels
-    ):
-        errors.append(f"{where}: wall charts do not cover both comparison groups: {labels!r}")
-    if any("only one harness row is published" in note for note in rendered["noteTexts"]):
-        errors.append(f"{where}: singleton note hides the other recorded rows")
-    if not any(
-        "per-pair blockers" in note and "dataset" in note and "harness" in note
-        for note in rendered["noteTexts"]
-    ):
-        errors.append(f"{where}: singleton notes lack concrete per-pair blockers")
+        run = fixtures["harness"][name]["runs"][0]
+        stats = run["harnesses"][run["legs"][0]]
+        interval = wilson_interval(case["x"], case["n"])
+        expected_cells = [
+            run["legs"][0], fmt_resolved(case["x"], case["n"]),
+            f"95% CI {js_fixed(100 * interval[0])}%–{js_fixed(100 * interval[1])}%",
+            f"{num(stats['resolved_per_gpu_h'], 2)} resolved/GPU-h", run["date"], "Open run evidence",
+        ]
+        expected_row = {"id": run["id"], "cells": expected_cells}
+        if results["rows"] != [expected_row]:
+            errors.append(f"{where}/harness/{name}/results: v5 row mismatch; expected {[expected_row]!r}, found {results['rows']!r}")
+        expected_summary = "All: 1\xa0cohort\xa0displayed · 1\xa0system\xa0row · 1\xa0referenced\xa0run"
+        if results["summary"] != expected_summary or results["note"] != "1 system row":
+            errors.append(f"{where}/harness/{name}/results: summary/count mismatch")
+        if results["title"] != f"🧪 {run['dimensions']['dataset']}" or results["order"] != "No cross-system ordering is implied":
+            errors.append(f"{where}/harness/{name}/results: cohort label/ordering mismatch")
+        if results["legacy"]:
+            errors.append(f"{where}/harness/{name}/results: obsolete v4 DOM remains")

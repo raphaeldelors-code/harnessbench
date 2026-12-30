@@ -236,7 +236,7 @@ A11Y_JS = """() => {
             issues.push(`${selector} text contrast is below 4.5:1`);
         }
     }
-    const primary = 'a.brand, header.top nav a, footer#foot a, .btn, summary, nav.legs a, .target-link, .skip';
+    const primary = 'a.brand, header.top nav a, footer#foot a, .btn, summary, nav.legs a, .target-link, .benchmark-index__link, .run-filters__type, .skip';
     for (const el of document.querySelectorAll('a, button, summary')) {
         const rect = el.getBoundingClientRect();
         if (!rect.width || !rect.height) continue;

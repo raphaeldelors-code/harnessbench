@@ -1,354 +1,349 @@
-"""Data-derived DOM checks for harness Results and run wall-time charts."""
+"""Data-derived Results explorer checks and the retained run-detail wall chart contract."""
 
 from __future__ import annotations
 
 import math
-from urllib.parse import quote
+import re
+from urllib.parse import quote, unquote
 
-from smoke_charts import (
-    NOT_RECORDED,
-    chart_table,
-    fmt_int,
-    fmt_resolved,
-    fmt_wall,
-    js_number,
-    small_sample_ci,
+from smoke_charts import NOT_RECORDED, chart_table, fmt_int, fmt_resolved, fmt_wall, js_number, wilson_interval
+from smoke_run_common import encoded, present
+from smoke_v5_speed import check_speed_section
+
+TYPES = (
+    ("all", "🗂️", "All benchmarks", None),
+    ("harness-comparison", "🧪", "Harness comparison", "harness"),
+    ("task-success", "🧠", "Task success", "model"),
+    ("context-depth", "⚡", "Context depth", None),
 )
-from smoke_helpers import legs_of
 
 
-def _encoded(value) -> str:
-    return quote(str(value), safe="-_.!~*'()")
+def _dimensions(run: dict) -> dict:
+    value = run.get("dimensions")
+    return value if isinstance(value, dict) else {}
 
 
-def _label(run: dict, leg: str) -> str:
-    dimensions = run.get("dimensions") or {}
-    harness = dimensions.get("harness") or leg or "harness"
-    return f"{harness} × {run.get('model') or NOT_RECORDED}"
+def _finite(value) -> bool:
+    if value is None or value == "":
+        return False
+    try:
+        return math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
 
 
-def harness_rows(site: dict) -> list[dict]:
-    """Mirror rowsOf(): one sorted record per published harness run and leg."""
-    rows = []
-    for run in site.get("runs") or []:
-        legs = legs_of(run)
-        use = legs if legs else [""]
-        for leg in use:
-            stats = (run.get("harnesses") or {}).get(leg) or {}
-            multi = len(use) > 1
-            href = f"#/runs/{_encoded(run.get('id', ''))}"
-            if multi and leg:
-                href += f"?leg={_encoded(leg)}"
-            rows.append(
-                {
-                    "run": run,
-                    "leg": leg,
-                    "stats": stats,
-                    "x": stats.get("resolved"),
-                    "n": run.get("n_instances"),
-                    "label": _label(run, leg),
-                    "href": href,
-                    "multi": multi,
-                }
-            )
-    # Array.prototype.sort is stable; these two passes mirror date DESC, label ASC.
-    rows.sort(key=lambda row: row["label"])
-    rows.sort(key=lambda row: str(row["run"].get("date") or ""), reverse=True)
-    return rows
+def _number(value) -> float | int | None:
+    return value if _finite(value) else None
 
 
-def _resolved_cell(row: dict) -> str:
-    result = fmt_resolved(row["x"], row["n"])
-    interval = small_sample_ci(row["x"], row["n"])
-    return f"{result} · {interval}" if interval else result
+def _valid(x, n) -> bool:
+    return _finite(x) and _finite(n) and float(n) > 0 and float(x) >= 0 and float(x) <= float(n)
 
 
-def _present(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+def _contaminated(run: dict | None) -> bool:
+    if not run:
+        return False
+    notes = run.get("notes")
+    caveats = run.get("caveats")
+    text = "\n".join(str(value) for value in [notes, *(caveats if isinstance(caveats, list) else [])] if value)
+    return "LEG CONTAMINATED" in text or re.search(r"infrastructure failure", text, re.I) is not None
 
 
-def _windows(row: dict) -> list[dict]:
-    return (row["run"].get("windows") or {}).get(row["leg"]) or []
+def _dataset(cohort: dict):
+    held = cohort.get("held") if isinstance(cohort.get("held"), dict) else {}
+    dataset = cohort.get("dataset") if isinstance(cohort.get("dataset"), dict) else {}
+    return held.get("dataset") or dataset.get("name") or None
 
 
-def _wall_of(row: dict, task: str):
-    for window in _windows(row):
-        if window.get("inst") == task:
-            return window.get("wall_s")
+def derive_cohorts(site: dict) -> list[dict]:
+    """Mirror benchmark.js deriveCohorts, including aliases and invalid-measure handling."""
+    harnesses = {run.get("id"): run for run in site.get("runs") or [] if isinstance(run, dict)}
+    models = {run.get("id"): run for run in site.get("model_runs") or [] if isinstance(run, dict)}
+    result = []
+    for published in site.get("cohorts") or []:
+        if not isinstance(published, dict):
+            continue
+        cohort = dict(published)
+        cohort["id"] = str(cohort.get("id") or "")
+        cohort["alias"] = _dataset(cohort)
+        rows = []
+        members = cohort.get("members") if isinstance(cohort.get("members"), list) else []
+        for member in members:
+            if not isinstance(member, dict):
+                member = {"run": member}
+            run_id = str(member.get("run") or "")
+            kind = cohort.get("kind")
+            run = (harnesses if kind == "harness" else models if kind == "model" else {}).get(run_id)
+            stats = ((run.get("harnesses") or {}).get(member.get("label")) or {}) if kind == "harness" and isinstance(run, dict) else (run.get("agentic") or {}) if isinstance(run, dict) else {}
+            x, n = stats.get("resolved"), run.get("n_instances") if kind == "harness" and run else stats.get("n_instances")
+            measured = _valid(x, n)
+            efficiency = _number(stats.get("resolved_per_gpu_h"))
+            legs = run.get("legs") if isinstance(run, dict) and isinstance(run.get("legs"), list) and run["legs"] else list((run.get("harnesses") or {}).keys()) if isinstance(run, dict) and isinstance(run.get("harnesses"), dict) else []
+            rows.append({
+                "run": run, "runId": run_id,
+                "label": NOT_RECORDED if member.get("label") is None else str(member.get("label")),
+                "leg": member.get("label"), "multi": len(legs) > 1,
+                "x": float(x) if measured else None, "n": float(n) if measured else None,
+                "efficiency": efficiency, "pct": float(x) / float(n) if measured else None,
+                "ci": wilson_interval(float(x), float(n), 1.96) if measured else None,
+                "date": run.get("date") if isinstance(run, dict) else None,
+                "contaminated": _contaminated(run),
+            })
+        cohort["rows"] = rows
+        result.append(cohort)
+    counts = {}
+    for cohort in result:
+        if cohort["alias"]:
+            counts[cohort["alias"]] = counts.get(cohort["alias"], 0) + 1
+    for cohort in result:
+        unique = cohort["alias"] and counts.get(cohort["alias"]) == 1
+        cohort["indexValue"] = cohort["alias"] if unique else cohort["id"]
+        cohort["indexLabel"] = cohort["alias"] if unique else cohort["id"] or cohort["alias"] or NOT_RECORDED
+    return result
+
+
+def _type(bench):
+    if bench is None or bench in ("", "all"):
+        return TYPES[0]
+    return next((item for item in TYPES if item[0] == str(bench)), None)
+
+
+def resolve_cohorts(cohorts: list[dict], bench):
+    type_ = _type(bench)
+    if type_ and type_[0] != "all":
+        if type_[0] == "context-depth":
+            return {"status": "context-depth", "cohorts": [], "type": type_}
+        return {"status": "selected", "cohorts": [c for c in cohorts if c.get("kind") == type_[3]], "type": type_}
+    if bench is None or bench in ("", "all"):
+        return {"status": "all", "cohorts": cohorts, "type": type_}
+    value = str(bench)
+    exact = [c for c in cohorts if c["id"] == value]
+    if len(exact) == 1:
+        return {"status": "selected", "cohorts": exact, "type": None}
+    if len(exact) > 1:
+        return {"status": "ambiguous", "cohorts": [], "value": value, "type": None}
+    aliases = [c for c in cohorts if c["alias"] == value]
+    if len(aliases) == 1:
+        return {"status": "selected", "cohorts": aliases, "type": None}
+    if len(aliases) > 1:
+        return {"status": "ambiguous", "cohorts": [], "value": value, "type": None}
+    return {"status": "unknown", "cohorts": [], "value": value, "type": None}
+
+
+def ordered_rows(rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    chart = [row for row in rows if not row["contaminated"] and row["pct"] is not None and row["ci"]]
+    chart.sort(key=lambda row: (-row["pct"], row["label"], row["runId"]))
+    chart_ids = {id(row) for row in chart}
+    return chart, chart + [row for row in rows if id(row) not in chart_ids]
+
+
+def _overlap(rows: list[dict]) -> bool:
+    return any(a["ci"][0] <= b["ci"][1] and b["ci"][0] <= a["ci"][1] for i, a in enumerate(rows) for b in rows[i + 1:])
+
+
+def _pct(value) -> str:
+    from smoke_charts import js_fixed
+    return f"{js_fixed(100 * value, 1)}%"
+
+
+def _interval(row: dict) -> str:
+    return f"95% CI {_pct(row['ci'][0])}–{_pct(row['ci'][1])}" if row["ci"] else NOT_RECORDED
+
+
+def _efficiency(row: dict) -> str:
+    if row["efficiency"] is None:
+        return NOT_RECORDED
+    from smoke_run_common import num
+    return f"{num(row['efficiency'], 2)} resolved/GPU-h"
+
+
+def _evidence(row: dict) -> str | None:
+    if not row["runId"]:
+        return None
+    leg = f"?leg={encoded(row['leg'])}" if row["multi"] and row["leg"] else ""
+    return f"#/runs/{encoded(row['runId'])}{leg}"
+
+
+def _model_name(value):
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return value.get("slug") or value.get("name")
     return None
 
 
-def _unique_caps(rows: list[dict]) -> list:
-    caps = []
-    for row in rows:
-        cap = (row["run"].get("versions") or {}).get("per_instance_timeout_s")
-        if cap is not None and cap not in caps:
-            caps.append(cap)
-    return caps
+def global_summary(site: dict) -> dict:
+    models = site.get("models") if isinstance(site.get("models"), list) else []
+    model_runs = site.get("model_runs") if isinstance(site.get("model_runs"), list) else []
+    runs = (site.get("runs") if isinstance(site.get("runs"), list) else []) + model_runs
+    keys = set()
+    def add(value):
+        key = _model_name(value)
+        if key not in (None, ""):
+            keys.add(str(key))
+    for model in models:
+        add(model)
+    for run in runs:
+        if isinstance(run, dict):
+            add(_model_name(run.get("model")) or _model_name(_dimensions(run).get("model")))
+    count = len(keys) or len(models)
+    groups = len(site.get("cohorts") or [])
+    speed = sum(isinstance(run, dict) and _dimensions(run).get("dataset") == "ctx-sweep" for run in model_runs)
+    text = f"Global: {fmt_int(count)} {'model' if count == 1 else 'models'} · {fmt_int(groups)} {'comparable group' if groups == 1 else 'comparable groups'} · {fmt_int(speed)} {'context-depth run' if speed == 1 else 'context-depth runs'}"
+    return {"modelCount": count, "comparableGroupCount": groups, "contextDepthRunCount": speed, "text": text}
 
 
-def _comparability_key(row: dict) -> tuple:
-    """Mirror resultrows.js comparabilityGroups() without reading the DOM as truth."""
-    run = row["run"]
-    dimensions = run.get("dimensions") or {}
-    versions = run.get("versions") or {}
-    dataset = dimensions.get("dataset") or (run.get("dataset") or {}).get("name") or NOT_RECORDED
-    model = run.get("model")
-    quant = model.get("quant") if isinstance(model, dict) else None
-    quant = quant or versions.get("model_args") or (model if isinstance(model, str) else None)
-    return (
-        run.get("model") or dimensions.get("model"),
-        dimensions.get("config_fingerprint"),
-        dataset,
-        dimensions.get("instance_set"),
-        dimensions.get("rig") or run.get("rig_id") or run.get("hardware"),
-        versions.get("engine") or run.get("engine"),
-        quant,
-        dimensions.get("harness") or row["leg"],
-        versions.get("per_instance_timeout_s"),
-        (versions.get("harness_versions") or {}).get(row["leg"]),
-        run.get("standard"),
-    )
-
-
-def _comparability_groups(rows: list[dict]) -> list[list[dict]]:
-    groups = {}
-    for row in rows:
-        groups.setdefault(_comparability_key(row), []).append(row)
-    return list(groups.values())
-
-
-def _wall_spec(rows: list[dict]) -> dict | None:
-    """Derive the exact Results wallChart inputs without reading the DOM as truth."""
-    timed = [
-        row
-        for row in rows
-        if any(w.get("inst") != "ALL" and w.get("wall_s") is not None for w in _windows(row))
-    ]
-    if not timed:
-        return None
-    tasks = []
-    for row in timed:
-        for window in _windows(row):
-            task = window.get("inst")
-            if task != "ALL" and task not in tasks:
-                tasks.append(task)
-    caps = _unique_caps(timed)
-    cap = caps[0] if len(caps) == 1 else None
-    series = [(row["label"], [_wall_of(row, task) for task in tasks]) for row in timed]
-    labels = [label for label, _ in series]
-    aria = f"Wall time per task — {' and '.join(labels)}, wall seconds per task"
-    if cap is not None:
-        aria += f", dashed line marks the {fmt_int(cap)} s per-instance cap"
-    expected_rows = []
-    hits = 0
-    bars = 0
-    for index, task in enumerate(tasks):
-        cells = [[task, task]]
-        for _, values in series:
-            value = values[index]
-            if _present(value):
-                cells.append([js_number(value), f"{fmt_int(value)} s"])
-            else:
-                cells.append([NOT_RECORDED, NOT_RECORDED])
-            if cap is not None and _present(value):
-                bars += 1
-                if value >= cap:
-                    hits += 1
-        expected_rows.append(cells)
-    return {
-        "aria": aria,
-        "head": ["Task", *labels],
-        "rows": expected_rows,
-        "cap": cap,
-        "hits": hits,
-        "bars": bars,
-    }
-
-
-def _check_table(table, head: list, rows: list, where: str, errors: list[str]) -> None:
-    if table is None:
-        errors.append(f"{where}: wall chart has no adjacent value table")
-        return
-    actual_rows = [[[cell["value"], cell["text"]] for cell in row] for row in table["rows"]]
-    if table["head"] != head or actual_rows != rows:
-        errors.append(
-            f"{where}: wall chart value table mismatch; expected {head!r} {rows!r}, "
-            f"found {table['head']!r} {actual_rows!r}"
-        )
-
-
-def _cap_stats(row: dict, cap) -> tuple[int, int]:
-    recorded = 0
-    hits = 0
-    for window in _windows(row):
-        value = window.get("wall_s")
-        if window.get("inst") == "ALL" or value is None:
-            continue
-        recorded += 1
-        if _present(value) and value >= cap:
-            hits += 1
-    return recorded, hits
-
-
-def _check_scorecards(page, rows: list[dict], cards: list, where: str, errors: list[str]) -> None:
-    if len(cards) != len(rows):
-        errors.append(f"{where}: expected {len(rows)} .scard articles, found {len(cards)}")
-    caps = _unique_caps(rows)
-    for index, (row, card) in enumerate(zip(rows, cards, strict=False)):
-        resolved = fmt_resolved(row["x"], row["n"])
-        suffix = resolved if resolved == NOT_RECORDED else f"{resolved} resolved"
-        expected = {
-            "run": str(row["run"].get("id") or ""),
-            "leg": row["leg"],
-            "x": NOT_RECORDED if row["x"] is None else js_number(row["x"]),
-            "n": NOT_RECORDED if row["n"] is None else js_number(row["n"]),
-            "system": row["label"],
-        }
-        actual = card.evaluate(
-            """c => ({
-                run: c.getAttribute('data-run-id') || '', leg: c.getAttribute('data-leg') || '',
-                x: c.getAttribute('data-resolved') || '', n: c.getAttribute('data-n-instances') || '',
-                system: c.querySelector('.scard__sys')?.textContent || '',
-                result: c.querySelector('.scard__result')?.textContent || '',
-                caveat: c.querySelector('.scard__caveat')?.textContent || '',
-            })"""
-        )
-        if any(actual[key] != value for key, value in expected.items()) or not actual["result"].endswith(
-            suffix
-        ):
-            errors.append(
-                f"{where}: scorecard {index} mismatch; expected {expected!r} and {suffix!r}, found {actual!r}"
-            )
-        if len(caps) == 1:
-            recorded, hits = _cap_stats(row, caps[0])
-            phrase = f"{hits} of {recorded} task walls hit the {fmt_int(caps[0])} s cap"
-            if recorded and phrase not in actual["caveat"]:
-                errors.append(f"{where}: scorecard {index} missing cap caveat {phrase!r}")
-    if len(caps) == 1:
-        recorded = sum(_cap_stats(row, caps[0])[0] for row in rows)
-        hits = sum(_cap_stats(row, caps[0])[1] for row in rows)
-        if hits:
-            chips = page.eval_on_selector_all(
-                "#view .caveats .hchip",
-                "els => els.map(e => ({text: e.textContent, title: e.getAttribute('title') || ''}))",
-            )
-            phrase = f"{hits} of {recorded} hit the {fmt_int(caps[0])} s cap"
-            if not any(
-                phrase in chip["text"] and "a timeout is not a proven failure" in chip["title"]
-                for chip in chips
-            ):
-                errors.append(f"{where}: missing global cap caveat {phrase!r}")
-
-
-def _check_forbidden(page, site: dict, where: str, errors: list[str]) -> None:
-    text = page.evaluate("() => document.querySelector('#view')?.textContent || ''")
-    hrefs = page.eval_on_selector_all("#view a", "els => els.map(a => a.getAttribute('href') || '')")
-    for model in site.get("model_runs") or []:
-        leaks = [key for key in ("id", "title", "notes") if model.get(key) and str(model[key]) in text]
-        if any(str(model.get("id", "")) in href for href in hrefs) and "id" not in leaks:
-            leaks.append("href")
-        if leaks:
-            errors.append(f"{where}: model-only content leaked from {model.get('id')!r}: {leaks}")
-    titles = page.eval_on_selector_all("#view .card__title", "els => els.map(e => e.textContent)")
-    for title in titles:
-        if title in {"Manifest", "Tokens & limits", "Throughput by depth", "Notes"}:
-            errors.append(f"{where}: model-only section title {title!r} is present")
-    for phrase in ("model lane", "fast-perf", "ctx-sweep", "agentic", "model-task"):
-        if phrase in text:
-            errors.append(f"{where}: model-only phrase {phrase!r} is present")
-    if page.query_selector("#view input[type='checkbox']") is not None:
-        errors.append(f"{where}: Results contains a compare checkbox")
-    if page.query_selector(
-        "#view #compare, #view .compare-panel, #view [data-compare], #view [data-compare-panel]"
-    ):
-        errors.append(f"{where}: Results contains a comparison panel")
-    if "Clear selection" in text or page.evaluate("location.hash") != "#/results":
-        errors.append(f"{where}: Results retains comparison/hash state")
-    if page.query_selector("#view .coverage-matrix, #view #coverage-matrix, #view [data-coverage-matrix]"):
-        errors.append(f"{where}: Results contains a coverage matrix")
-    if page.query_selector(
-        "#view select, #view [data-cohort-picker], #view [data-axis-picker], "
-        "#view [data-picker='cohort'], #view [data-picker='axis']"
-    ):
-        errors.append(f"{where}: Results contains a cohort/axis picker")
-
-
-def _check_results_wall(page, rows: list[dict], where: str, errors: list[str]) -> None:
-    specs = [_wall_spec(group) for group in _comparability_groups(rows)]
-    specs = [spec for spec in specs if spec is not None]
-    canvases = [
-        canvas
-        for canvas in page.query_selector_all("#view canvas")
-        if (canvas.get_attribute("aria-label") or "").startswith("Wall time per task")
-    ]
-    if not specs:
-        if canvases:
-            errors.append(f"{where}: wall chart exists without per-instance wall data")
-        return
-    if len(canvases) != len(specs):
-        errors.append(
-            f"{where}: expected {len(specs)} comparability-group wall charts, found {len(canvases)}"
-        )
-        return
-    for index, (canvas, spec) in enumerate(zip(canvases, specs, strict=False)):
-        group_where = f"{where}/wall-group-{index + 1}"
-        if canvas.get_attribute("aria-label") != spec["aria"]:
-            errors.append(
-                f"{group_where}: wall chart aria label {canvas.get_attribute('aria-label')!r}, "
-                f"expected {spec['aria']!r}"
-            )
-        _check_table(chart_table(canvas), spec["head"], spec["rows"], group_where, errors)
-        if spec["cap"] is not None and spec["hits"]:
-            expected = (
-                f"⚠️ {spec['hits']} of {spec['bars']} task bars hit the {fmt_int(spec['cap'])} s cap — "
-                "a timeout is not a proven failure."
-            )
-            notes = page.eval_on_selector_all("#view .capnote", "els => els.map(e => e.textContent)")
-            if expected not in [" ".join(note.split()) for note in notes]:
-                errors.append(f"{group_where}: missing exact cap-hit note {expected!r}")
-
-
-def check_results_data(page, label: str, errors: list[str], site: dict) -> None:
-    """Check all Results rows, scorecards, exclusions, and wall values from site.json."""
-    where = f"{label}/results"
-    rows = harness_rows(site)
-    grouped_rows = [row for group in _comparability_groups(rows) for row in group]
-    expected = [
-        [row["label"], row["href"], str(row["run"].get("id") or ""), _resolved_cell(row)]
-        for row in grouped_rows
-    ]
-    actual = page.eval_on_selector_all(
-        "#leaderboard table.tbl tbody tr",
-        """rows => rows.map(tr => {
-            const cells = [...tr.cells], a = cells[0]?.querySelector('a');
-            return [cells[0]?.textContent || '', a?.getAttribute('href') || '',
-                a?.getAttribute('title') || '', cells[2]?.textContent || ''];
-        })""",
-    )
+def _check_indexes(page, cohorts: list[dict], resolution: dict, bench, where: str, errors: list[str]) -> None:
+    type_ = _type(bench)
+    expected = [[f"#/results?bench={encoded(item[0])}", item[1] + item[2], "page" if type_ and type_[0] == item[0] else None] for item in TYPES]
+    actual = page.eval_on_selector_all(".benchmark-type-index a.benchmark-index__link", "els => els.map(a => [a.getAttribute('href') || '', a.textContent || '', a.getAttribute('aria-current')])")
     if actual != expected:
-        errors.append(f"{where}: leaderboard rows mismatch; expected {expected!r}, found {actual!r}")
-    _check_scorecards(page, rows, page.query_selector_all("#view article.scard"), where, errors)
-    _check_forbidden(page, site, where, errors)
-    _check_results_wall(page, rows, where, errors)
+        errors.append(f"{where}: benchmark type index mismatch; expected {expected!r}, found {actual!r}")
+    expected = [["#/results?bench=all", "🗂️All benchmarks", "page" if resolution["status"] == "all" else None]]
+    for cohort in cohorts:
+        emoji = "🧪" if cohort.get("kind") == "harness" else "🤖" if cohort.get("kind") == "model" else "📊"
+        active = resolution["status"] == "selected" and not resolution.get("type") and resolution["cohorts"] and resolution["cohorts"][0]["id"] == cohort["id"]
+        expected.append([f"#/results?bench={encoded(cohort['indexValue'])}", emoji + cohort["indexLabel"], "page" if active else None])
+    actual = page.eval_on_selector_all(".benchmark-cohort-index a.benchmark-index__link", "els => els.map(a => [a.getAttribute('href') || '', a.textContent || '', a.getAttribute('aria-current')])")
+    if actual != expected:
+        errors.append(f"{where}: cohort index mismatch; expected {expected!r}, found {actual!r}")
+
+
+def _check_summary(page, visible: list[dict], resolution: dict, where: str, errors: list[str]) -> None:
+    rows = [row for cohort in visible for row in cohort["rows"]]
+    run_count = len({row["runId"] for row in rows if row["runId"]})
+    scope = "All" if resolution["status"] == "all" else "Speed" if resolution["status"] == "context-depth" else "Filter"
+    nb = "\xa0"
+    text = f"{scope}: {fmt_int(len(visible))}{nb}{'cohort' if len(visible) == 1 else 'cohorts'}{nb}displayed · {fmt_int(len(rows))}{nb}system{nb}{'row' if len(rows) == 1 else 'rows'} · {fmt_int(run_count)}{nb}referenced{nb}{'run' if run_count == 1 else 'runs'}"
+    actual = page.eval_on_selector(".benchmark-summary", "el => el.textContent || ''")
+    if actual != text:
+        errors.append(f"{where}: summary mismatch; expected {text!r}, found {actual!r}")
+
+
+def _check_cohort(page, cohort: dict, where: str, errors: list[str]) -> None:
+    cid = cohort["id"]
+    where = f"{where}/{cid}"
+    section = page.query_selector(f'.benchmark-cohort[data-cohort-id="{cid}"]')
+    if section is None:
+        errors.append(f"{where}: missing cohort section")
+        return
+    rows = cohort["rows"]
+    title = f"{('🧪' if cohort.get('kind') == 'harness' else '🤖' if cohort.get('kind') == 'model' else '📊')} {cohort['indexLabel']}"
+    if section.eval_on_selector(".card__title", "el => el.textContent || ''") != title:
+        errors.append(f"{where}: cohort title mismatch")
+    note = f"{fmt_int(len(rows))} system {'row' if len(rows) == 1 else 'rows'}"
+    if section.eval_on_selector(".card__note", "el => el.textContent || ''") != note:
+        errors.append(f"{where}: cohort row count mismatch")
+    if not rows:
+        if "No benchmark rows are recorded for this cohort." not in (section.query_selector(".empty") or section).text_content():
+            errors.append(f"{where}: missing honest empty cohort state")
+        return
+    chart, ordered = ordered_rows(rows)
+    expected_order = "Indicative order — intervals overlap" if _overlap(chart) else "Descriptive order — intervals do not overlap" if len(chart) > 1 else "No cross-system ordering is implied"
+    order = section.query_selector(".benchmark-order")
+    if order is None or (order.text_content() or "") != expected_order:
+        errors.append(f"{where}: ordering disclosure mismatch; expected {expected_order!r}")
+    if any(row["contaminated"] for row in rows) and "LEG CONTAMINATED" not in (section.query_selector(".benchmark-caveat") or section).text_content():
+        errors.append(f"{where}: missing contamination caveat")
+    if not chart:
+        empty = section.query_selector(".benchmark-chart .chart-empty")
+        if empty is None or "No clean, recorded rows to chart" not in (empty.text_content() or ""):
+            errors.append(f"{where}: missing empty chart explanation")
+    else:
+        for svg in section.query_selector_all(".benchmark-chart svg.benchmark-chart__svg"):
+            expected_aria = f"{cohort['indexLabel']}: resolved rates with Wilson 95% intervals"
+            if svg.get_attribute("aria-label") != expected_aria:
+                errors.append(f"{where}: SVG accessible label mismatch")
+            bars = svg.query_selector_all(".benchmark-bar")
+            if len(bars) != len(chart):
+                errors.append(f"{where}: SVG bar count {len(bars)} != {len(chart)}")
+            for bar, row in zip(bars, chart):
+                expected = f"{row['label']}: {fmt_resolved(row['x'], row['n'])}; {_interval(row)}"
+                if bar.get_attribute("aria-label") != expected:
+                    errors.append(f"{where}: SVG bar label mismatch; expected {expected!r}")
+    wrap = section.query_selector(".benchmark-values")
+    table = wrap.query_selector("table.tbl") if wrap is not None else None
+    if table is None:
+        errors.append(f"{where}: missing native benchmark values table")
+        return
+    head = table.eval_on_selector_all("thead th", "els => els.map(el => el.textContent || '')")
+    expected_head = ["System", "Resolved", "Wilson 95% CI (z=1.96)", "Efficiency", "Date", "Evidence"]
+    if head != expected_head or wrap.get_attribute("data-cohort-id") != cid:
+        errors.append(f"{where}: values table headers/cohort identity mismatch")
+    actual = table.eval_on_selector_all("tbody tr", "rows => rows.map(row => ({run: row.dataset.runId || '', cells: [...row.cells].map(cell => ({text: cell.textContent || '', label: cell.dataset.label || '', link: cell.querySelector('a')?.getAttribute('href') || null}))}))")
+    if len(actual) != len(ordered):
+        errors.append(f"{where}: values row count mismatch")
+    for got, row in zip(actual, ordered):
+        href = _evidence(row)
+        system = row["label"] + (" ⚠️ LEG CONTAMINATED — not a capability verdict; excluded from ranking and chart ordering" if row["contaminated"] else "")
+        expected = [system, fmt_resolved(row["x"], row["n"]), _interval(row), _efficiency(row), row["date"] or NOT_RECORDED, "Open run evidence" if href else NOT_RECORDED]
+        if got["run"] != row["runId"] or [cell["text"] for cell in got["cells"]] != expected or [cell["label"] for cell in got["cells"]] != expected_head or got["cells"][-1]["link"] != href:
+            errors.append(f"{where}/{row['runId']}: values row mismatch; expected {expected!r}, found {got!r}")
+
+
+def _check_forbidden_v4(page, where: str, errors: list[str]) -> None:
+    if page.query_selector("#leaderboard, #statband, #view .scard, #view .compare-panel, #view #compare, #view input[type='checkbox']"):
+        errors.append(f"{where}: obsolete v4 leaderboard/statband/scorecard/compare DOM remains")
+    if page.query_selector("#view canvas[aria-label^='Wall time per task']"):
+        errors.append(f"{where}: obsolete Results wall chart remains")
+
+
+def check_results_data(page, label: str, errors: list[str], site: dict, bench=None) -> None:
+    """Check type/cohort navigation, exact values, ordering, and speed visibility from site.json."""
+    if bench is None:
+        hash_ = page.evaluate("location.hash") or ""
+        bench = hash_.split("bench=", 1)[1].split("&", 1)[0] if "bench=" in hash_ else None
+        from urllib.parse import unquote as decode
+        bench = decode(bench)
+    where = f"{label}/results"
+    cohorts = derive_cohorts(site)
+    resolution = resolve_cohorts(cohorts, bench)
+    _check_indexes(page, cohorts, resolution, bench, where, errors)
+    summary = global_summary(site)
+    actual_summary = page.eval_on_selector(".benchmark-global-summary", "el => ({text: el.textContent || '', model: el.dataset.modelCount, groups: el.dataset.comparableGroupCount, speed: el.dataset.contextDepthRunCount})")
+    expected_summary = {"text": summary["text"], "model": str(summary["modelCount"]), "groups": str(summary["comparableGroupCount"]), "speed": str(summary["contextDepthRunCount"])}
+    if actual_summary != expected_summary:
+        errors.append(f"{where}: global summary mismatch; expected {expected_summary!r}, found {actual_summary!r}")
+    _check_forbidden_v4(page, where, errors)
+    status = resolution["status"]
+    if status in ("unknown", "ambiguous"):
+        empty = page.query_selector(".empty")
+        value = resolution["value"]
+        sentence = f"Ambiguous benchmark “{value}”: the dataset alias matches more than one cohort. Use a full cohort id from the index." if status == "ambiguous" else f"Unknown benchmark “{value}”. Choose a benchmark from the index."
+        if empty is None or sentence not in (empty.text_content() or ""):
+            errors.append(f"{where}: missing honest {status} state")
+        check_speed_section(page, label, errors, site, where, _type(bench) is None or _type(bench)[0] in ("all", "context-depth"))
+        return
+    visible = resolution["cohorts"]
+    if status != "context-depth" and not visible:
+        type_ = resolution.get("type")
+        sentence = f"No {type_[2].lower()} cohorts are recorded in the loaded data." if type_ and type_[0] != "all" else "No benchmark cohorts are available in the loaded data."
+        empty = page.query_selector(".empty")
+        if empty is None or sentence not in (empty.text_content() or ""):
+            errors.append(f"{where}: missing honest empty cohort state")
+        check_speed_section(page, label, errors, site, where, _type(bench) is None or _type(bench)[0] in ("all", "context-depth"))
+        return
+    _check_summary(page, visible, resolution, where, errors)
+    sections = page.query_selector_all(".benchmark-cohort")
+    if [section.get_attribute("data-cohort-id") for section in sections] != [cohort["id"] for cohort in visible]:
+        errors.append(f"{where}: visible cohort order mismatch")
+    else:
+        for section, cohort in zip(sections, visible):
+            _check_cohort(page, cohort, where, errors)
+    show_speed = _type(bench) is None or _type(bench)[0] in ("all", "context-depth")
+    check_speed_section(page, label, errors, site, where, show_speed)
 
 
 def check_run_wall_data(page, label: str, errors: list[str], run: dict, leg: str) -> None:
     """Check a run-detail bar chart only when that leg actually has wall values."""
     where = f"{label}/runs/{run.get('id')}/{leg}"
-    walls = {}
-    for window in (run.get("windows") or {}).get(leg) or []:
-        walls[window.get("inst")] = window.get("wall_s")
+    walls = {window.get("inst"): window.get("wall_s") for window in (run.get("windows") or {}).get(leg) or []}
     known = [(task, value) for task, value in walls.items() if task != "ALL"]
-    known.sort(key=lambda item: item[1] if _present(item[1]) else 0, reverse=True)
+    known.sort(key=lambda item: item[1] if present(item[1]) else 0, reverse=True)
     top = known[:15]
     prefix = f"Wall time per instance for {leg}"
-    canvases = [
-        canvas
-        for canvas in page.query_selector_all("#view canvas")
-        if (canvas.get_attribute("aria-label") or "").startswith(prefix)
-    ]
-    if not any(_present(value) for _, value in top):
+    canvases = [canvas for canvas in page.query_selector_all("#view canvas") if (canvas.get_attribute("aria-label") or "").startswith(prefix)]
+    if not any(present(value) for _, value in top):
         if canvases:
             errors.append(f"{where}: wall chart exists without numeric per-instance values")
         return
@@ -358,13 +353,12 @@ def check_run_wall_data(page, label: str, errors: list[str], run: dict, leg: str
     canvas = canvases[0]
     aria = f"{prefix}, longest first"
     if canvas.get_attribute("aria-label") != aria:
-        errors.append(
-            f"{where}: wall chart aria label {canvas.get_attribute('aria-label')!r}, expected {aria!r}"
-        )
+        errors.append(f"{where}: wall chart aria label mismatch")
     rows = []
     for task, value in top:
-        if _present(value):
-            rows.append([[task, task], [js_number(value), fmt_wall(value)]])
-        else:
-            rows.append([[task, task], [NOT_RECORDED, NOT_RECORDED]])
-    _check_table(chart_table(canvas), ["Task", "Value"], rows, where, errors)
+        rows.append([[task, task], [js_number(value), fmt_wall(value)] if present(value) else [NOT_RECORDED, NOT_RECORDED]])
+    table = chart_table(canvas)
+    actual = None if table is None else (table["head"], [[[cell["value"], cell["text"]] for cell in row] for row in table["rows"]])
+    expected = (["Task", "Value"], rows)
+    if actual != expected:
+        errors.append(f"{where}: wall chart value table mismatch; expected {expected!r}, found {actual!r}")

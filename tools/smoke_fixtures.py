@@ -13,10 +13,10 @@ EMPTY_WORDING = {
     "cohorts": "No comparable set in this build.",
     "uncohorted": "No comparable set in this build; no uncohorted runs were generated.",
     "rig": "Rig history was not recorded",
-    "resultsBand": "No harness task runs yet — Results will show harness evidence after the first bench.",
-    "resultsRows": "No harness rows yet — open Method to learn how to publish one.",
+    "resultsEmpty": "No benchmark cohorts are available in the loaded data.",
+    "speedEmpty": "No ctx-sweep model runs are recorded in the loaded data.",
 }
-LINKED_EMPTY = {"runlist", "round", "cohorts", "uncohorted", "rig", "resultsBand", "resultsRows"}
+LINKED_EMPTY = {"runlist", "round", "cohorts", "uncohorted", "rig"}
 
 
 def palette_errors(page, label, palette):
@@ -113,8 +113,8 @@ def check_empty_renderers(page, label, errors, palette=None):
                 cohorts: state(runs, '#cohort-empty.empty'),
                 uncohorted: state(runs, '#uncohorted-empty.empty'),
                 rig: state(method, '#rig-history .empty'),
-                resultsBand: state(results, '#statband .empty'),
-                resultsRows: state(results, '#leaderboard .empty')
+                resultsEmpty: state(results, '.empty'),
+                speedEmpty: state(results, '.speed-section .empty')
             };
             const harness = {
                 id: 'fixture-harness', date: '2026-12-01', model: 'fixture-model', n_instances: 1,
@@ -198,8 +198,10 @@ def check_empty_renderers(page, label, errors, palette=None):
                 },
                 shapes,
                 markers: {
-                    resultsStat: count(results, '#statband .empty a[href="#/method"]'),
-                    resultsRows: count(results, '#leaderboard .empty a[href="#/method"]'),
+                    resultsTypeIndex: count(results, '.benchmark-type-index'),
+                    resultsCohortIndex: count(results, '.benchmark-cohort-index'),
+                    resultsSummary: count(results, '.benchmark-global-summary'),
+                    speedEmpty: count(results, '.speed-section .empty'),
                     runsList: count(runs, '#runlist .empty a[href="#/method"]'),
                     harness: count(runs, '[data-lane-empty="runs"]'),
                     modelRuns: count(runs, '[data-lane-empty="model_runs"]'),
@@ -258,24 +260,16 @@ def check_empty_renderers(page, label, errors, palette=None):
         errors.append(f"{where}/indexes-only: non-empty indexes have false empty states")
 
     model_results = states["modelOnly"]
-    for phrase in ("No harness task runs yet", "No harness rows yet"):
+    for phrase in ("Global:", "fixture-speed-null", "No context-depth rows recorded.", "Context depth"):
         if phrase not in model_results["text"]:
-            errors.append(f"{where}/model-only-results: missing harness empty phrase {phrase!r}")
-    for phrase in (
-        "fixture-agentic",
-        "fixture-speed-null",
-        "fixture-unsupported",
-        "model lane",
-        "agentic",
-        "ctx-sweep",
-        "fast-perf",
-    ):
+            errors.append(f"{where}/model-only-results: missing v5 speed/global contract phrase {phrase!r}")
+    for phrase in ("fixture-agentic", "fixture-unsupported"):
         if phrase in model_results["text"] or any(phrase in href for href in model_results["hrefs"]):
-            errors.append(f"{where}/model-only-results: model content leaked: {phrase!r}")
-    if model_results["ids"]:
-        errors.append(
-            f"{where}/model-only-results: model run ids leaked into Results: {model_results['ids']!r}"
-        )
+            errors.append(f"{where}/model-only-results: non-speed model content leaked into speed cards: {phrase!r}")
+    if model_results["ids"] != ["fixture-speed-null"]:
+        errors.append(f"{where}/model-only-results: expected only the ctx-sweep card, found {model_results['ids']!r}")
+    if "#/runs/fixture-speed-null" not in model_results["hrefs"]:
+        errors.append(f"{where}/model-only-results: speed card lost its run-evidence link")
 
     shapes = {shape["id"]: shape for shape in states["shapes"]}
     for shape_id in ("empty-agentic", "telemetry-agentic", "empty-instances-agentic", "unsupported-rows"):

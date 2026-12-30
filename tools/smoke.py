@@ -2,8 +2,8 @@
 """Headless smoke/DOM contract for the three hash-routed site views.
 
 The walk preserves the shell, accessibility, empty-state, and navigation checks while
-verifying harness Results rows, the complete Runs archive, and exact chart value tables at
-desktop and phone widths. Data-dependent expectations come from site.json; screenshots land
+verifying the v5 Results explorer, complete Runs archive and filters, and exact chart value
+tables at desktop and phone widths. Data-dependent expectations come from site.json; screenshots land
 in smoke/.
 """
 
@@ -37,6 +37,8 @@ from smoke_helpers import (
 )
 from smoke_lanes import check_method_lanes
 from smoke_results import check_results_data
+from smoke_v5_routes import check_results_routes
+from smoke_v5_filters import check_run_filters
 from smoke_runs import check_runs_data
 from smoke_status import check_comparability_fixtures, check_status_fixtures
 
@@ -47,7 +49,7 @@ VIEWS = ["results", "runs", "method"]
 # register the Field ledger token palette, checked through their visible swatches.
 LINE_PALETTE = ["--ink", "--resolved", "--caveat", "--unresolved", "--timeout"]
 CANVASES = {
-    "results": [{"prefix": "Wall time per task"}],
+    "results": [],
     "runs": [
         {"prefix": "Wall time per instance"},
         {"prefix": "Prefill speed vs. context depth", "palette": LINE_PALETTE},
@@ -233,18 +235,13 @@ def check_canvases(page, label: str, view: str, canvases: list[dict]) -> list[st
 def check_results(page, label: str, errors: list[str], picks: dict) -> None:
     where = f"{label}/results"
     route(page, "#/results", label, errors, where)
-    if page.query_selector("#leaderboard") is None:
-        errors.append(f"{where}: #leaderboard container missing")
-    if page.query_selector("#statband") is None:
-        errors.append(f"{where}: #statband container missing")
     check_results_data(page, label, errors, picks["site"])
-    if not picks["runs"]:
-        check_empty(page, label, errors, "#statband")
-        check_empty(page, label, errors, "#leaderboard")
+    check_results_routes(page, label, errors, picks["site"], route)
 
 
 def check_runs(page, label: str, errors: list[str], picks: dict) -> None:
     check_runs_data(page, label, errors, picks, route)
+    check_run_filters(page, label, errors, picks["site"], route)
 
 
 def check_method(page, label: str, errors: list[str], picks: dict) -> None:
