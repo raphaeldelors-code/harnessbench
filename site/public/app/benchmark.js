@@ -328,7 +328,7 @@ function cohortSection(cohort) {
   }
   const section = card(
     `${cohortEmoji(cohort)} ${cohort.indexLabel}`,
-    `${fmtInt(cohort.rows.length)} system rows`,
+    `${fmtInt(cohort.rows.length)} system ${cohort.rows.length === 1 ? "row" : "rows"}`,
     body,
   );
   section.classList.add("benchmark-cohort");
@@ -384,9 +384,11 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
   const runCount = new Set(rows.map((row) => row.runId).filter(Boolean)).size;
   const scope = resolution.status === "all" ? "All" : "Filter";
   const cohortWord = visible.length === 1 ? "cohort" : "cohorts";
+  const systemRowWord = rows.length === 1 ? "row" : "rows";
+  const referencedRunWord = runCount === 1 ? "run" : "runs";
   mount.append(node("p", {
     className: "benchmark-summary",
-    text: `${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system rows · ${fmtInt(runCount)} referenced runs`,
+    text: `${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system ${systemRowWord} · ${fmtInt(runCount)} referenced ${referencedRunWord}`,
   }));
   mount.append(node("div", { className: "benchmark-groups" }, visible.map(cohortSection)));
 }
