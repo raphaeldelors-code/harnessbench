@@ -293,8 +293,9 @@ def check_results_data(page, label: str, errors: list[str], site: dict, bench=No
     if bench is None:
         hash_ = page.evaluate("location.hash") or ""
         bench = hash_.split("bench=", 1)[1].split("&", 1)[0] if "bench=" in hash_ else None
-        from urllib.parse import unquote as decode
-        bench = decode(bench)
+        if bench is not None:
+            from urllib.parse import unquote as decode
+            bench = decode(bench)
     where = f"{label}/results"
     cohorts = derive_cohorts(site)
     resolution = resolve_cohorts(cohorts, bench)

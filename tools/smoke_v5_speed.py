@@ -172,7 +172,7 @@ def check_speed_section(page, label: str, errors: list[str], site: dict, where: 
         errors.append(f"{where}: context-depth speed section missing")
         return
     runs = speed_runs(site)
-    count = page.eval_on_selector(".speed-section__count", "el => el.textContent || '")
+    count = page.eval_on_selector(".speed-section__count", "el => el.textContent || ''")
     expected_count = f"{len(runs)} context-depth {'run' if len(runs) == 1 else 'runs'}"
     if count != expected_count:
         errors.append(f"{where}: speed count {count!r}, expected {expected_count!r}")
