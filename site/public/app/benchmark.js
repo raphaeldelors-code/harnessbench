@@ -13,6 +13,14 @@ import {
   wilson,
   NOT_RECORDED,
 } from "./ui.js";
+import {
+  benchmarkType,
+  cohortEmoji,
+  filterCohortsByType,
+  renderBenchmarkTypeIndex,
+  renderCohortIndex,
+  renderGlobalSummary,
+} from "./benchmarktypes.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const finite = (value) => value != null && value !== "" && Number.isFinite(Number(value));
@@ -40,10 +48,6 @@ function isContaminated(run) {
 
 function datasetOf(cohort) {
   return cohort.held?.dataset || cohort.dataset?.name || null;
-}
-
-function cohortEmoji(cohort) {
-  return cohort.kind === "harness" ? "🧪" : cohort.kind === "model" ? "🤖" : "📊";
 }
 
 /** Build one row per cohort member, using only that cohort's recorded comparability group. */
@@ -337,33 +341,25 @@ function cohortSection(cohort) {
   return section;
 }
 
-function benchmarkIndex(cohorts, resolution) {
-  const link = (href, emoji, label, active) => node("a", {
-    className: "benchmark-index__link",
-    href,
-    "aria-current": active ? "page" : null,
-  }, [node("span", { text: emoji, "aria-hidden": "true" }), node("span", {}, [breakable(label)])]);
-  return node("nav", { className: "benchmark-index", "aria-label": "Benchmark index" }, [
-    link("#/results?bench=all", "🗂️", "All benchmarks", resolution.status === "all"),
-    ...cohorts.map((cohort) => link(
-      `#/results?bench=${encodeURIComponent(cohort.indexValue)}`,
-      cohortEmoji(cohort),
-      cohort.indexLabel,
-      resolution.status === "selected" && resolution.cohorts[0]?.id === cohort.id,
-    )),
-  ]);
-}
-
 /** Render only the Results route; all other router views remain untouched. */
 export function renderBenchmarkExplorer(mount, { site, params = {} }) {
   const cohorts = deriveCohorts(site);
-  const resolution = resolveCohort(cohorts, params.bench);
+  const type = benchmarkType(params.bench);
+  const resolution = type && type.id !== "all"
+    ? {
+        status: type.id === "context-depth" ? "context-depth" : "selected",
+        cohorts: filterCohortsByType(cohorts, type),
+        type,
+      }
+    : resolveCohort(cohorts, params.bench);
   mount.replaceChildren(
     node("header", { className: "view-head" }, [
       node("h1", { text: "Results" }),
       node("p", { className: "view-sub", text: "Global grouped benchmark explorer. Each cohort stays separate; counts come from the loaded data." }),
     ]),
-    benchmarkIndex(cohorts, resolution),
+    renderBenchmarkTypeIndex(params.bench),
+    renderGlobalSummary(site),
+    renderCohortIndex(cohorts, resolution),
   );
   if (resolution.status === "unknown" || resolution.status === "ambiguous") {
     const ambiguous = resolution.status === "ambiguous";
@@ -376,13 +372,16 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
     return;
   }
   const visible = resolution.cohorts;
-  if (!visible.length) {
-    mount.append(breakableEmpty("📭", "No benchmark cohorts are available in the loaded data."));
+  if (resolution.status !== "context-depth" && !visible.length) {
+    const message = type && type.id !== "all"
+      ? `No ${type.label.toLowerCase()} cohorts are recorded in the loaded data.`
+      : "No benchmark cohorts are available in the loaded data.";
+    mount.append(breakableEmpty("📭", message));
     return;
   }
   const rows = visible.flatMap((cohort) => cohort.rows);
   const runCount = new Set(rows.map((row) => row.runId).filter(Boolean)).size;
-  const scope = resolution.status === "all" ? "All" : "Filter";
+  const scope = resolution.status === "all" ? "All" : resolution.status === "context-depth" ? "Speed" : "Filter";
   const cohortWord = visible.length === 1 ? "cohort" : "cohorts";
   const systemRowWord = rows.length === 1 ? "row" : "rows";
   const referencedRunWord = runCount === 1 ? "run" : "runs";
@@ -390,5 +389,6 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
     className: "benchmark-summary",
     text: `${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system ${systemRowWord} · ${fmtInt(runCount)} referenced ${referencedRunWord}`,
   }));
+  if (resolution.status === "context-depth") return;
   mount.append(node("div", { className: "benchmark-groups" }, visible.map(cohortSection)));
 }

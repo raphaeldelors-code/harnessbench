@@ -3,8 +3,9 @@
 
 import { renderBenchmarkExplorer } from "./benchmark.js";
 import { renderContextDepthSpeed } from "./speed.js";
+import { shouldRenderSpeed } from "./benchmarktypes.js";
 
 export function renderResults(mount, { site, params = {} }) {
   renderBenchmarkExplorer(mount, { site, params });
-  renderContextDepthSpeed(mount, { site });
+  if (shouldRenderSpeed(params.bench)) renderContextDepthSpeed(mount, { site });
 }
