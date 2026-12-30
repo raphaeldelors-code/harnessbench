@@ -194,12 +194,13 @@
 }
 
 /* Results benchmark index and cohort-isolated Wilson charts. */
+.empty__text { overflow-wrap: break-word; }
 .benchmark-index {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--sp-2);
   margin: var(--sp-3) 0 var(--sp-5);
-  overflow-wrap: normal; word-break: normal; hyphens: none;
+  overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .benchmark-index__link {
   display: inline-flex; align-items: center; gap: var(--sp-2);
@@ -207,15 +208,16 @@
   border: 1px solid var(--line); border-radius: var(--radius);
   background: transparent; color: var(--ink); font-weight: 600;
   line-height: 1.35; text-decoration: none;
-  overflow-wrap: normal; word-break: normal; hyphens: none;
+  overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
+.benchmark-index__link span { min-width: 0; }
 .benchmark-index__link[aria-current="page"] {
   background: var(--accent-bg); border-color: var(--accent);
   box-shadow: inset 0 -3px 0 var(--accent); font-weight: 700;
 }
 .benchmark-summary {
   margin: 0 0 var(--sp-4); color: var(--ink); font-size: 1rem; font-weight: 600;
-  overflow-wrap: normal; word-break: normal; hyphens: none;
+  overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .benchmark-groups { display: grid; gap: var(--sp-5); }
 .benchmark-cohort,
@@ -223,12 +225,12 @@
 .benchmark-chart,
 .benchmark-chart__scroll { min-width: 0; }
 .benchmark-cohort {
-  overflow-wrap: normal; word-break: normal; hyphens: none;
+  overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .benchmark-cohort .card__head { margin-bottom: var(--sp-4); }
 .benchmark-cohort .card__title,
 .benchmark-cohort .card__note {
-  color: var(--ink); overflow-wrap: normal; word-break: normal; hyphens: none;
+  min-width: 0; color: var(--ink); overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .benchmark-cohort .card__title { margin: 0; }
 .benchmark-cohort .card__note { color: var(--muted); font-size: var(--fs-small); }
@@ -239,7 +241,7 @@
 .benchmark-meta dt { color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
 .benchmark-meta dd {
   min-width: 0; margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.45;
-  overflow-wrap: anywhere; word-break: normal; hyphens: none;
+  overflow-wrap: break-word; word-break: normal; hyphens: none;
 }
 .benchmark-order { margin: 0 0 var(--sp-2); font-weight: 700; }
 .benchmark-caveat,
@@ -261,20 +263,26 @@
 .benchmark-chart__key--ci::before { left: 2px; }
 .benchmark-chart__key--ci::after { right: 2px; }
 .benchmark-chart__scroll {
-  width: 100%; max-width: 100%; overflow-x: auto; padding: var(--sp-2) 0 var(--sp-3);
+  width: 100%; max-width: 100%; overflow-x: visible; padding: var(--sp-2) 0 var(--sp-3);
 }
-.benchmark-chart__svg { display: block; width: 100%; height: auto; }
+.benchmark-chart__scroll--compact { display: none; }
+.benchmark-chart__svg { display: block; width: 100%; min-width: 0; height: auto; }
 .benchmark-chart__grid { stroke: var(--line); stroke-width: 1; }
 .benchmark-chart__axis,
+.benchmark-chart__axis-title,
 .benchmark-chart__label,
 .benchmark-chart__value { font-size: 12px; font-variant-numeric: tabular-nums; }
-.benchmark-chart__axis { fill: var(--muted); }
+.benchmark-chart__axis { fill: var(--ink); font-weight: 600; }
+.benchmark-chart__axis-title { fill: var(--ink); font-size: 13px; font-weight: 700; }
 .benchmark-chart__label,
 .benchmark-chart__value { fill: var(--ink); }
+.benchmark-bar__whisker-halo { stroke: var(--paper); stroke-width: 5; }
+.benchmark-bar__point-halo { fill: var(--paper); }
 .benchmark-bar__hit { fill: transparent; pointer-events: all; }
 .benchmark-bar:focus { outline: none; }
 .benchmark-bar:focus .benchmark-bar__hit { stroke: var(--accent); stroke-width: 2; }
 .benchmark-values { margin-top: var(--sp-4); }
+.benchmark-values .tbl td { overflow-wrap: break-word; }
 
 @media (max-width: 599px) {
   .benchmark-index { grid-template-columns: minmax(0, 1fr); }
@@ -283,7 +291,8 @@
   }
   .benchmark-meta { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
   .benchmark-meta dd { margin-bottom: var(--sp-2); }
-  .benchmark-chart__svg { min-width: 820px; }
+  .benchmark-chart__scroll--wide { display: none; }
+  .benchmark-chart__scroll--compact { display: block; }
   .benchmark-values { overflow-x: visible; }
   .benchmark-values .tbl,
   .benchmark-values .tbl tbody,
@@ -295,7 +304,7 @@
   }
   .benchmark-values .tbl td {
     display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1);
-    padding: var(--sp-2) 0; border-bottom: 0; overflow-wrap: anywhere;
+    padding: var(--sp-2) 0; border-bottom: 0; overflow-wrap: break-word;
   }
   .benchmark-values .tbl td::before {
     content: attr(data-label); color: var(--muted); font-size: var(--fs-small); font-weight: 600;

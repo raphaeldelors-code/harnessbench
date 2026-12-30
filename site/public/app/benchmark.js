@@ -140,7 +140,7 @@ function intervalsOverlap(rows) {
 
 function systemCell(row) {
   return node("span", {}, [
-    node("span", { text: row.label }),
+    node("span", {}, [breakable(row.label)]),
     row.contaminated
       ? node("span", {
           className: "benchmark-row-caveat",
@@ -176,7 +176,103 @@ function shortLabel(label) {
   return label.length > 28 ? `${label.slice(0, 27)}…` : label;
 }
 
+function breakable(value) {
+  const fragment = document.createDocumentFragment();
+  for (const part of String(value).split(/([:=])/)) {
+    if (!part) continue;
+    fragment.append(document.createTextNode(part));
+    if (part === ":" || part === "=") fragment.append(document.createElement("wbr"));
+  }
+  return fragment;
+}
+
+function breakableEmpty(emoji, sentence) {
+  const state = emptyState(emoji, sentence);
+  state.querySelector(".empty__text").replaceChildren(breakable(sentence));
+  return state;
+}
+
 /** Horizontal resolved-rate bars with Wilson whiskers and a native-table equivalent. */
+function chartSvg(cohort, rows, compact) {
+  const width = compact ? 360 : 820;
+  const plotX = compact ? 20 : 240;
+  const plotW = compact ? 300 : 440;
+  const valueX = compact ? 8 : 800;
+  const top = 12;
+  const rowH = compact ? 68 : 42;
+  const axisY = top + rows.length * rowH + 8;
+  const height = axisY + 48;
+  const root = svgNode("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    class: "benchmark-chart__svg",
+    "aria-label": `${cohort.indexLabel}: resolved rates with Wilson 95% intervals`,
+  });
+  root.append(
+    svgNode("title", { text: `${cohort.indexLabel} resolved rates` }),
+    svgNode("desc", { text: "Bars show resolved rates; whiskers show Wilson 95% intervals. Exact values are shown with each bar and in the adjacent table." }),
+  );
+  for (let tick = 0; tick <= 4; tick++) {
+    const x = plotX + (plotW * tick) / 4;
+    root.append(
+      svgNode("line", { x1: x, y1: top, x2: x, y2: axisY, class: "benchmark-chart__grid" }),
+      svgNode("text", { x, y: axisY + 18, "text-anchor": "middle", class: "benchmark-chart__axis", text: `${tick * 25}%` }),
+    );
+  }
+  root.append(svgNode("text", {
+    x: plotX + plotW / 2, y: axisY + 38, "text-anchor": "middle",
+    class: "benchmark-chart__axis-title", text: "Resolved rate (%)",
+  }));
+  rows.forEach((row, index) => {
+    const y = top + index * rowH + (compact ? 12 : rowH / 2);
+    const barY = compact ? y + 38 : y;
+    const exact = `${row.label}: ${fmtResolved(row.x, row.n)}; ${intervalText(row)}`;
+    const group = svgNode("g", {
+      class: "benchmark-bar",
+      tabindex: "0",
+      focusable: "true",
+      "aria-label": exact,
+    });
+    group.append(
+      svgNode("title", { text: exact }),
+      svgNode("rect", { x: 0, y: top + index * rowH, width, height: rowH, class: "benchmark-bar__hit" }),
+      svgNode("text", { x: 8, y: y + 4, class: "benchmark-chart__label", text: shortLabel(row.label) }),
+      svgNode("rect", {
+        x: plotX,
+        y: barY - 8,
+        width: Math.max(0, row.pct * plotW),
+        height: 16,
+        rx: 3,
+        fill: "var(--accent)",
+        class: "benchmark-bar__fill",
+      }),
+    );
+    const x = plotX + row.pct * plotW;
+    const low = plotX + row.ci[0] * plotW;
+    const high = plotX + row.ci[1] * plotW;
+    const ciLines = [
+      [low, barY, high, barY],
+      [low, barY - 10, low, barY + 10],
+      [high, barY - 10, high, barY + 10],
+    ];
+    for (const [x1, y1, x2, y2] of ciLines) {
+      group.append(
+        svgNode("line", { x1, y1, x2, y2, stroke: "var(--paper)", "stroke-width": 5, class: "benchmark-bar__whisker-halo" }),
+        svgNode("line", { x1, y1, x2, y2, stroke: "var(--ink)", "stroke-width": 2, class: y1 === y2 ? "benchmark-bar__whisker" : "benchmark-bar__cap" }),
+      );
+    }
+    group.append(
+      svgNode("circle", { cx: x, cy: barY, r: 6, fill: "var(--paper)", class: "benchmark-bar__point-halo" }),
+      svgNode("circle", { cx: x, cy: barY, r: 4, fill: "var(--ink)", class: "benchmark-bar__point" }),
+      svgNode("text", compact
+        ? { x: valueX, y: y + 19, class: "benchmark-chart__value", text: fmtResolved(row.x, row.n) }
+        : { x: valueX, y: y + 4, "text-anchor": "end", class: "benchmark-chart__value", text: fmtResolved(row.x, row.n) }),
+    );
+    root.append(group);
+  });
+  return root;
+}
+
 function chartHost(cohort, rows) {
   const host = node("div", { className: "benchmark-chart" });
   if (!rows.length) {
@@ -193,67 +289,11 @@ function chartHost(cohort, rows) {
       node("span", { text: "Whisker/caps: Wilson 95% CI" }),
     ]),
   ]);
-  const width = 820;
-  const plotX = 240;
-  const plotW = 440;
-  const valueX = 800;
-  const top = 12;
-  const rowH = 42;
-  const axisY = top + rows.length * rowH + 8;
-  const height = axisY + 30;
-  const root = svgNode("svg", {
-    viewBox: `0 0 ${width} ${height}`,
-    role: "img",
-    class: "benchmark-chart__svg",
-    "aria-label": `${cohort.indexLabel}: resolved rates with Wilson 95% intervals`,
-  });
-  root.append(
-    svgNode("title", { text: `${cohort.indexLabel} resolved rates` }),
-    svgNode("desc", { text: "Bars show resolved rates; whiskers show Wilson 95% intervals. Exact values are in the adjacent table." }),
+  host.append(
+    legend,
+    node("div", { className: "benchmark-chart__scroll benchmark-chart__scroll--wide" }, [chartSvg(cohort, rows, false)]),
+    node("div", { className: "benchmark-chart__scroll benchmark-chart__scroll--compact" }, [chartSvg(cohort, rows, true)]),
   );
-  for (let tick = 0; tick <= 4; tick++) {
-    const x = plotX + (plotW * tick) / 4;
-    root.append(
-      svgNode("line", { x1: x, y1: top, x2: x, y2: axisY, class: "benchmark-chart__grid" }),
-      svgNode("text", { x, y: axisY + 18, "text-anchor": "middle", class: "benchmark-chart__axis", text: `${tick * 25}%` }),
-    );
-  }
-  rows.forEach((row, index) => {
-    const y = top + index * rowH + rowH / 2;
-    const exact = `${row.label}: ${fmtResolved(row.x, row.n)}; ${intervalText(row)}`;
-    const group = svgNode("g", {
-      class: "benchmark-bar",
-      tabindex: "0",
-      focusable: "true",
-      "aria-label": exact,
-    });
-    group.append(
-      svgNode("title", { text: exact }),
-      svgNode("rect", { x: 0, y: y - rowH / 2, width, height: rowH, class: "benchmark-bar__hit" }),
-      svgNode("text", { x: 8, y: y + 4, class: "benchmark-chart__label", text: shortLabel(row.label) }),
-      svgNode("rect", {
-        x: plotX,
-        y: y - 8,
-        width: Math.max(0, row.pct * plotW),
-        height: 16,
-        rx: 3,
-        fill: "var(--accent)",
-        class: "benchmark-bar__fill",
-      }),
-    );
-    const x = plotX + row.pct * plotW;
-    const low = plotX + row.ci[0] * plotW;
-    const high = plotX + row.ci[1] * plotW;
-    group.append(
-      svgNode("line", { x1: low, y1: y, x2: high, y2: y, stroke: "var(--ink)", "stroke-width": 2, class: "benchmark-bar__whisker" }),
-      svgNode("line", { x1: low, y1: y - 10, x2: low, y2: y + 10, stroke: "var(--ink)", "stroke-width": 2 }),
-      svgNode("line", { x1: high, y1: y - 10, x2: high, y2: y + 10, stroke: "var(--ink)", "stroke-width": 2 }),
-      svgNode("circle", { cx: x, cy: y, r: 4, fill: "var(--ink)", class: "benchmark-bar__point" }),
-      svgNode("text", { x: valueX, y: y + 4, "text-anchor": "end", class: "benchmark-chart__value", text: fmtResolved(row.x, row.n) }),
-    );
-    root.append(group);
-  });
-  host.append(legend, node("div", { className: "benchmark-chart__scroll" }, [root]));
   return host;
 }
 
@@ -269,7 +309,7 @@ function cohortSection(cohort) {
   const body = node("div", { className: "benchmark-cohort__body" }, [
     node("dl", { className: "benchmark-meta" }, meta.flatMap(([label, value]) => [
       node("dt", { text: label }),
-      node("dd", { text: String(value) }),
+      node("dd", {}, [breakable(value)]),
     ])),
   ]);
   if (!cohort.rows.length) {
@@ -293,6 +333,7 @@ function cohortSection(cohort) {
   );
   section.classList.add("benchmark-cohort");
   section.setAttribute("data-cohort-id", cohort.id);
+  section.querySelector(".card__title").replaceChildren(document.createTextNode(`${cohortEmoji(cohort)} `), breakable(cohort.indexLabel));
   return section;
 }
 
@@ -301,7 +342,7 @@ function benchmarkIndex(cohorts, resolution) {
     className: "benchmark-index__link",
     href,
     "aria-current": active ? "page" : null,
-  }, [node("span", { text: emoji, "aria-hidden": "true" }), node("span", { text: label })]);
+  }, [node("span", { text: emoji, "aria-hidden": "true" }), node("span", {}, [breakable(label)])]);
   return node("nav", { className: "benchmark-index", "aria-label": "Benchmark index" }, [
     link("#/results?bench=all", "🗂️", "All benchmarks", resolution.status === "all"),
     ...cohorts.map((cohort) => link(
@@ -326,7 +367,7 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
   );
   if (resolution.status === "unknown" || resolution.status === "ambiguous") {
     const ambiguous = resolution.status === "ambiguous";
-    mount.append(emptyState(
+    mount.append(breakableEmpty(
       ambiguous ? "🔀" : "🔍",
       ambiguous
         ? `Ambiguous benchmark “${resolution.value}”: the dataset alias matches more than one cohort. Use a full cohort id from the index.`
@@ -336,14 +377,16 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
   }
   const visible = resolution.cohorts;
   if (!visible.length) {
-    mount.append(emptyState("📭", "No benchmark cohorts are available in the loaded data."));
+    mount.append(breakableEmpty("📭", "No benchmark cohorts are available in the loaded data."));
     return;
   }
   const rows = visible.flatMap((cohort) => cohort.rows);
   const runCount = new Set(rows.map((row) => row.runId).filter(Boolean)).size;
+  const scope = resolution.status === "all" ? "All" : "Filter";
+  const cohortWord = visible.length === 1 ? "cohort" : "cohorts";
   mount.append(node("p", {
     className: "benchmark-summary",
-    text: `${fmtInt(visible.length)} cohorts · ${fmtInt(rows.length)} system rows · ${fmtInt(runCount)} referenced runs`,
+    text: `${scope}: ${fmtInt(visible.length)} ${cohortWord} displayed · ${fmtInt(rows.length)} system rows · ${fmtInt(runCount)} referenced runs`,
   }));
   mount.append(node("div", { className: "benchmark-groups" }, visible.map(cohortSection)));
 }
