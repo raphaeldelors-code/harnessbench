@@ -343,7 +343,7 @@ export function renderBenchmarkExplorer(mount, { site, params = {} }) {
   const runCount = new Set(rows.map((row) => row.runId).filter(Boolean)).size;
   mount.append(node("p", {
     className: "benchmark-summary",
-    text: `${fmtInt(visible.length)} cohorts · ${fmtInt(rows.length)} system rows · ${fmtInt(runCount)} referenced runs`,
+    text: `${fmtInt(visible.length)} cohorts · ${fmtInt(rows.length)} system rows · ${fmtInt(runCount)} referenced runs`,
   }));
   mount.append(node("div", { className: "benchmark-groups" }, visible.map(cohortSection)));
 }

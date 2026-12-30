@@ -239,7 +239,7 @@
 .benchmark-meta dt { color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
 .benchmark-meta dd {
   min-width: 0; margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.45;
-  overflow-wrap: normal; word-break: normal; hyphens: none;
+  overflow-wrap: anywhere; word-break: normal; hyphens: none;
 }
 .benchmark-order { margin: 0 0 var(--sp-2); font-weight: 700; }
 .benchmark-caveat,
@@ -278,6 +278,9 @@
 
 @media (max-width: 599px) {
   .benchmark-index { grid-template-columns: minmax(0, 1fr); }
+  .benchmark-cohort:only-child {
+    border-left: 3px solid var(--accent); padding-left: var(--sp-3);
+  }
   .benchmark-meta { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
   .benchmark-meta dd { margin-bottom: var(--sp-2); }
   .benchmark-chart__svg { min-width: 820px; }
