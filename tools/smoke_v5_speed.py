@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from smoke_charts import NOT_RECORDED, fmt_int, js_number
+from smoke_charts import NOT_RECORDED, js_number
 from smoke_run_common import DEPTH_ORDER, depth_label, encoded, present, sorted_depth_rows
 
 CHARTS = (("pp", "Prefill"), ("tps", "Decode"))
@@ -82,7 +82,7 @@ def _check_exact_values(card, run: dict, rows: list[dict], where: str, errors: l
     )
     if len(actual) != len(rows):
         errors.append(f"{where}: exact-values row count {len(actual)} != {len(rows)}")
-    for index, (got, row) in enumerate(zip(actual, rows)):
+    for index, (got, row) in enumerate(zip(actual, rows, strict=False)):
         depth = depth_label(row.get("leg"))
         expected = [
             {"text": depth, "value": None, "label": "Context depth"},
@@ -125,11 +125,13 @@ def _check_chart(card, run: dict, rows: list[dict], index: int, where: str, erro
     focuses = chart.query_selector_all(".speed-chart__focus")
     if len(focuses) != len(rows):
         errors.append(f"{where}: {label} focus count {len(focuses)} != {len(rows)}")
-    for focus, row in zip(focuses, rows):
+    for focus, row in zip(focuses, rows, strict=False):
         expected = f"{depth_label(row.get('leg'))}: {_rate(row.get(key))}"
         if focus.get_attribute("aria-label") != expected or focus.get_attribute("tabindex") != "0":
             errors.append(f"{where}: {label} focus label/keyboard target mismatch; expected {expected!r}")
-    xlabels = chart.eval_on_selector_all(".speed-chart__x-label", "els => els.map(el => el.textContent || '')")
+    xlabels = chart.eval_on_selector_all(
+        ".speed-chart__x-label", "els => els.map(el => el.textContent || '')"
+    )
     if xlabels != [depth_label(row.get("leg")) for row in rows]:
         errors.append(f"{where}: {label} x-axis depth labels mismatch")
 
@@ -140,7 +142,10 @@ def _check_card(card, run: dict, where: str, errors: list[str]) -> None:
     rows = _depth_rows(run)
     model = _model(run)
     fingerprint = _fingerprint(run)
-    if card.get_attribute("data-run-id") != run_id or card.get_attribute("data-config-fingerprint") != fingerprint:
+    if (
+        card.get_attribute("data-run-id") != run_id
+        or card.get_attribute("data-config-fingerprint") != fingerprint
+    ):
         errors.append(f"{where}: speed card identity/fingerprint mismatch")
     title = f"🤖 {model} · {fingerprint}"
     if card.eval_on_selector(".card__title", "el => el.textContent || ''") != title:
@@ -151,7 +156,11 @@ def _check_card(card, run: dict, where: str, errors: list[str]) -> None:
     evidence = card.query_selector("a.speed-card__evidence.target-link")
     href = f"#/runs/{encoded(run_id)}" if run_id else None
     if href:
-        if evidence is None or evidence.get_attribute("href") != href or (evidence.text_content() or "") != "Open run evidence":
+        if (
+            evidence is None
+            or evidence.get_attribute("href") != href
+            or (evidence.text_content() or "") != "Open run evidence"
+        ):
             errors.append(f"{where}: missing detail/evidence link {href}")
     elif evidence is not None:
         errors.append(f"{where}: unidentifiable run has an evidence link")
@@ -191,5 +200,5 @@ def check_speed_section(page, label: str, errors: list[str], site: dict, where: 
     if [card.get_attribute("data-run-id") for card in cards] != [str(run.get("id") or "") for run in runs]:
         errors.append(f"{where}: speed card order/ids do not match published speed runs")
         return
-    for card, run in zip(cards, runs):
+    for card, run in zip(cards, runs, strict=False):
         _check_card(card, run, where, errors)

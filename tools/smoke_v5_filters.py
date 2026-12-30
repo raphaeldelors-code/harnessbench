@@ -60,8 +60,14 @@ def run_search_text(run: dict) -> str:
     dataset = run.get("dataset") if isinstance(run.get("dataset"), dict) else {}
     harnesses = run.get("harnesses") if isinstance(run.get("harnesses"), dict) else {}
     for value in (
-        run.get("id"), run.get("model"), dimensions.get("model"), dimensions.get("dataset"),
-        dataset.get("name"), dimensions.get("harness"), run.get("harness"), run.get("legs"),
+        run.get("id"),
+        run.get("model"),
+        dimensions.get("model"),
+        dimensions.get("dataset"),
+        dataset.get("name"),
+        dimensions.get("harness"),
+        run.get("harness"),
+        run.get("legs"),
     ):
         add(value)
     values.extend(harnesses.keys())
@@ -72,7 +78,8 @@ def filter_entries(archive: list[dict], type_: str = "all", q: str = "") -> list
     selected = type_ if type_ in FILTER_TYPES else "all"
     query = str(q or "").strip().lower()
     return [
-        entry for entry in archive
+        entry
+        for entry in archive
         if (selected == "all" or selected in run_types(entry["run"], entry["lane"]))
         and (not query or query in run_search_text(entry["run"]))
     ]
@@ -86,7 +93,9 @@ def filter_hash(type_: str, q: str = "") -> str:
     return value
 
 
-def check_filter_dom(page, label: str, errors: list[str], site: dict, type_: str = "all", q: str = "") -> None:
+def check_filter_dom(
+    page, label: str, errors: list[str], site: dict, type_: str = "all", q: str = ""
+) -> None:
     """Check links, search state, exact counts, receipts, and both empty branches."""
     where = f"{label}/runs/filters/{type_}/{q or 'empty'}"
     archive = entries(site)
@@ -97,10 +106,14 @@ def check_filter_dom(page, label: str, errors: list[str], site: dict, type_: str
     for value in FILTER_TYPES:
         emoji, text = FILTER_LABELS[value]
         active = value == selected
-        expected_links.append({
-            "href": filter_hash(value, query), "text": f"{emoji} {text}",
-            "current": "true" if active else None, "active": active,
-        })
+        expected_links.append(
+            {
+                "href": filter_hash(value, query),
+                "text": f"{emoji} {text}",
+                "current": "true" if active else None,
+                "active": active,
+            }
+        )
     actual_links = page.eval_on_selector_all(
         ".run-filters__type",
         "els => els.map(a => ({href: a.getAttribute('href') || '', text: a.textContent || '', current: a.getAttribute('aria-current'), active: a.classList.contains('is-active')}))",
@@ -122,15 +135,21 @@ def check_filter_dom(page, label: str, errors: list[str], site: dict, type_: str
     ids = page.eval_on_selector_all("#runlist .rcard", "els => els.map(el => el.dataset.runId || '')")
     expected_ids = [entry["run"].get("id") or "" for entry in visible]
     if ids != expected_ids:
-        errors.append(f"{where}: filtered receipt ids/order mismatch; expected {expected_ids!r}, found {ids!r}")
+        errors.append(
+            f"{where}: filtered receipt ids/order mismatch; expected {expected_ids!r}, found {ids!r}"
+        )
     empty = page.query_selector("#runlist .empty")
     if not archive:
-        if empty is None or "No runs yet — the site fills itself after the first bench." not in (empty.text_content() or ""):
+        if empty is None or "No runs yet — the site fills itself after the first bench." not in (
+            empty.text_content() or ""
+        ):
             errors.append(f"{where}: missing empty archive state")
         elif empty.query_selector('a[href="#/method"]') is None:
             errors.append(f"{where}: empty archive lacks the Method link")
     elif not visible:
-        if empty is None or "No runs match these filters. Try another search or clear the filters." not in (empty.text_content() or ""):
+        if empty is None or "No runs match these filters. Try another search or clear the filters." not in (
+            empty.text_content() or ""
+        ):
             errors.append(f"{where}: missing honest filtered-empty state")
         elif empty.query_selector('a[href="#/runs"]') is None:
             errors.append(f"{where}: filtered-empty state lacks Clear filters")

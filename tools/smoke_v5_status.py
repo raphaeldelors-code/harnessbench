@@ -44,9 +44,10 @@ def check_comparability_fixtures(page, label: str, errors: list[str]) -> None:
             errors.append(f"{where}: {key} should isolate a one-dimension difference, found {rendered[key]}")
     expected_dimensions = ("engine", "engine", "quant / serving", "quant / serving")
     if len(rendered["noteTexts"]) != 4 or any(
-        "per-pair blockers" not in note or dimension not in note
+        "per-pair blockers" not in note
+        or dimension not in note
         or "only one harness row is published" in note
-        for note, dimension in zip(rendered["noteTexts"], expected_dimensions)
+        for note, dimension in zip(rendered["noteTexts"], expected_dimensions, strict=False)
     ):
         errors.append(f"{where}: singleton notes lack the expected per-pair blockers")
     expected = [(f"fixture-cohort-{index}", [run["id"]]) for index, run in enumerate(fixture["runs"])]

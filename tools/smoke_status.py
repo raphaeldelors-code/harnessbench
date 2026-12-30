@@ -7,7 +7,6 @@ import json
 from smoke_charts import fmt_resolved, js_fixed, small_sample_ci, wilson_interval
 from smoke_helpers import ROOT
 from smoke_run_common import num
-from smoke_v5_status import check_comparability_fixtures
 
 try:
     from jsonschema import Draft7Validator
@@ -346,17 +345,25 @@ def check_status_fixtures(page, label: str, errors: list[str]) -> None:
         stats = run["harnesses"][run["legs"][0]]
         interval = wilson_interval(case["x"], case["n"])
         expected_cells = [
-            run["legs"][0], fmt_resolved(case["x"], case["n"]),
+            run["legs"][0],
+            fmt_resolved(case["x"], case["n"]),
             f"95% CI {js_fixed(100 * interval[0])}%–{js_fixed(100 * interval[1])}%",
-            f"{num(stats['resolved_per_gpu_h'], 2)} resolved/GPU-h", run["date"], "Open run evidence",
+            f"{num(stats['resolved_per_gpu_h'], 2)} resolved/GPU-h",
+            run["date"],
+            "Open run evidence",
         ]
         expected_row = {"id": run["id"], "cells": expected_cells}
         if results["rows"] != [expected_row]:
-            errors.append(f"{where}/harness/{name}/results: v5 row mismatch; expected {[expected_row]!r}, found {results['rows']!r}")
+            errors.append(
+                f"{where}/harness/{name}/results: v5 row mismatch; expected {[expected_row]!r}, found {results['rows']!r}"
+            )
         expected_summary = "All: 1\xa0cohort\xa0displayed · 1\xa0system\xa0row · 1\xa0referenced\xa0run"
         if results["summary"] != expected_summary or results["note"] != "1 system row":
             errors.append(f"{where}/harness/{name}/results: summary/count mismatch")
-        if results["title"] != f"🧪 {run['dimensions']['dataset']}" or results["order"] != "No cross-system ordering is implied":
+        if (
+            results["title"] != f"🧪 {run['dimensions']['dataset']}"
+            or results["order"] != "No cross-system ordering is implied"
+        ):
             errors.append(f"{where}/harness/{name}/results: cohort label/ordering mismatch")
         if results["legacy"]:
             errors.append(f"{where}/harness/{name}/results: obsolete v4 DOM remains")

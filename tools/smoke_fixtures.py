@@ -265,9 +265,13 @@ def check_empty_renderers(page, label, errors, palette=None):
             errors.append(f"{where}/model-only-results: missing v5 speed/global contract phrase {phrase!r}")
     for phrase in ("fixture-agentic", "fixture-unsupported"):
         if phrase in model_results["text"] or any(phrase in href for href in model_results["hrefs"]):
-            errors.append(f"{where}/model-only-results: non-speed model content leaked into speed cards: {phrase!r}")
+            errors.append(
+                f"{where}/model-only-results: non-speed model content leaked into speed cards: {phrase!r}"
+            )
     if model_results["ids"] != ["fixture-speed-null"]:
-        errors.append(f"{where}/model-only-results: expected only the ctx-sweep card, found {model_results['ids']!r}")
+        errors.append(
+            f"{where}/model-only-results: expected only the ctx-sweep card, found {model_results['ids']!r}"
+        )
     if "#/runs/fixture-speed-null" not in model_results["hrefs"]:
         errors.append(f"{where}/model-only-results: speed card lost its run-evidence link")
 

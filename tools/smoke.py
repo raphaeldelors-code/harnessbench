@@ -23,7 +23,6 @@ from smoke_helpers import (
     ROOT,
     SITE,
     accessibility_errors,
-    check_empty,
     disclosure_errors,
     error_errors,
     focus_errors,
@@ -37,10 +36,11 @@ from smoke_helpers import (
 )
 from smoke_lanes import check_method_lanes
 from smoke_results import check_results_data
-from smoke_v5_routes import check_results_routes
-from smoke_v5_filters import check_run_filters
 from smoke_runs import check_runs_data
-from smoke_status import check_comparability_fixtures, check_status_fixtures
+from smoke_status import check_status_fixtures
+from smoke_v5_filters import check_run_filters
+from smoke_v5_routes import check_results_routes
+from smoke_v5_status import check_comparability_fixtures
 
 URL = None  # set at boot (http://127.0.0.1:<port>/index.html)
 VIEWS = ["results", "runs", "method"]

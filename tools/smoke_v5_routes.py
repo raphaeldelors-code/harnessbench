@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from smoke_results import derive_cohorts, check_results_data
+from smoke_results import check_results_data, derive_cohorts
 from smoke_run_common import encoded
 
 
