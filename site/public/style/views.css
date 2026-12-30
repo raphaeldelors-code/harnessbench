@@ -192,3 +192,95 @@
     width: auto;
   }
 }
+
+/* Results benchmark index and cohort-isolated Wilson charts. */
+.benchmark-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.benchmark-index__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.benchmark-index__link[aria-current="page"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.benchmark-summary,
+.benchmark-meta {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.benchmark-groups {
+  display: grid;
+  gap: var(--sp-4);
+}
+.benchmark-cohort,
+.benchmark-cohort__body,
+.benchmark-chart {
+  min-width: 0;
+}
+.benchmark-order {
+  font-weight: 700;
+}
+.benchmark-caveat,
+.benchmark-row-caveat {
+  color: var(--caveat);
+  overflow-wrap: anywhere;
+}
+.benchmark-row-caveat {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.benchmark-chart {
+  width: 100%;
+  margin: var(--sp-3) 0;
+}
+.benchmark-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.benchmark-chart__grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.benchmark-chart__axis,
+.benchmark-chart__label,
+.benchmark-chart__value {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.benchmark-chart__axis {
+  fill: var(--muted);
+}
+.benchmark-chart__label,
+.benchmark-chart__value {
+  fill: var(--ink);
+}
+.benchmark-bar__hit {
+  fill: transparent;
+  pointer-events: all;
+}
+.benchmark-bar:focus {
+  outline: none;
+}
+.benchmark-bar:focus .benchmark-bar__hit {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.benchmark-values {
+  margin-top: var(--sp-3);
+}
