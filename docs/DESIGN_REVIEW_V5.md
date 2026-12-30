@@ -1,7 +1,7 @@
 # Design review — site v5 global benchmark explorer
 
-Review date: 2026-12-30  
-Branch / starting HEAD: `redesign/site-v5` / `0c9916fce4a0d1955cdd7847087beabfb1054868`  
+Review date: 2026-12-30
+Branch / starting HEAD: `redesign/site-v5` / `0c9916fce4a0d1955cdd7847087beabfb1054868`
 Inputs: `SPEC.md`, the committed v5 plan, all three `v5_mockups` variants, the
 TB21 and context-scaling direction artifacts, `docs/DESIGN_RULES.md`, the v4
 review, and the current frontend.
