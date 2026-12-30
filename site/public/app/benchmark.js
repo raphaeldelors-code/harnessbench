@@ -183,6 +183,16 @@ function chartHost(cohort, rows) {
     host.append(node("p", { className: "chart-empty", text: "No clean, recorded rows to chart; recorded values remain in the table." }));
     return host;
   }
+  const legend = node("div", { className: "benchmark-chart__legend" }, [
+    node("span", { className: "benchmark-chart__legend-item" }, [
+      node("span", { className: "benchmark-chart__key benchmark-chart__key--bar", "aria-hidden": "true" }),
+      node("span", { text: "Solid bar: resolved rate" }),
+    ]),
+    node("span", { className: "benchmark-chart__legend-item" }, [
+      node("span", { className: "benchmark-chart__key benchmark-chart__key--ci", "aria-hidden": "true" }),
+      node("span", { text: "Whisker/caps: Wilson 95% CI" }),
+    ]),
+  ]);
   const width = 820;
   const plotX = 240;
   const plotW = 440;
@@ -243,7 +253,7 @@ function chartHost(cohort, rows) {
     );
     root.append(group);
   });
-  host.append(root);
+  host.append(legend, node("div", { className: "benchmark-chart__scroll" }, [root]));
   return host;
 }
 
@@ -251,12 +261,17 @@ function cohortSection(cohort) {
   const { chart, table: ordered } = orderedRows(cohort.rows);
   const held = cohort.held || {};
   const meta = [
-    `Cohort ${cohort.id}`,
-    `Dataset ${cohort.alias || NOT_RECORDED}`,
-    held.config_fingerprint ? `Config fingerprint ${held.config_fingerprint}` : null,
-    held.rig ? `Rig ${held.rig}` : null,
-  ].filter(Boolean).join(" · ");
-  const body = node("div", { className: "benchmark-cohort__body" }, [node("p", { className: "benchmark-meta", text: meta })]);
+    ["Cohort", cohort.id],
+    ["Dataset", cohort.alias || NOT_RECORDED],
+    held.config_fingerprint ? ["Config fingerprint", held.config_fingerprint] : null,
+    held.rig ? ["Rig", held.rig] : null,
+  ].filter(Boolean);
+  const body = node("div", { className: "benchmark-cohort__body" }, [
+    node("dl", { className: "benchmark-meta" }, meta.flatMap(([label, value]) => [
+      node("dt", { text: label }),
+      node("dd", { text: String(value) }),
+    ])),
+  ]);
   if (!cohort.rows.length) {
     body.append(emptyState("📭", "No benchmark rows are recorded for this cohort."));
   } else {
