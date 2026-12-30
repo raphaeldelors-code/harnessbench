@@ -1,0 +1,167 @@
+/* Results ctx-sweep small multiples. One neutral series per chart; exact rows stay in the DOM. */
+.speed-section {
+  min-width: 0;
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-4);
+  border-top: 3px solid var(--ink);
+}
+.speed-section__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+}
+.speed-section__head h2 { margin: 0; }
+.speed-section__count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.speed-section__note {
+  margin: var(--sp-2) 0 var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.speed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+.speed-card {
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink);
+  background: transparent;
+}
+.speed-card .card__head { margin-bottom: var(--sp-4); }
+.speed-card .card__title,
+.speed-card .card__note { overflow-wrap: anywhere; }
+.speed-card .card__title {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+.speed-card__body,
+.speed-card__charts,
+.speed-chart,
+.speed-chart__plot { min-width: 0; }
+.speed-card__charts { display: grid; gap: var(--sp-4); }
+.speed-chart__title {
+  margin: 0 0 var(--sp-1);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+}
+.speed-chart__note {
+  margin: 0 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.speed-chart__plot { position: relative; width: 100%; }
+.speed-chart__svg { display: block; width: 100%; height: auto; }
+.speed-chart__grid { stroke: var(--line); stroke-width: 1; }
+.speed-chart__axis { stroke: var(--ink); stroke-width: 1; }
+.speed-chart__tick,
+.speed-chart__x-label,
+.speed-chart__axis-title,
+.speed-chart__end-label {
+  fill: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.speed-chart__tick,
+.speed-chart__x-label,
+.speed-chart__axis-title { fill: var(--muted); }
+.speed-chart__line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.speed-chart__point-ring { fill: var(--paper); }
+.speed-chart__point { fill: var(--accent); }
+.speed-chart__hit { fill: transparent; pointer-events: all; }
+.speed-chart__focus { outline: none; }
+.speed-chart__focus-ring { fill: transparent; stroke: none; pointer-events: none; }
+.speed-chart__focus:focus .speed-chart__focus-ring {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.speed-chart__crosshair {
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.speed-chart__tooltip {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: clamp(96px, var(--speed-tip-x, 50%), calc(100% - 96px));
+  max-width: min(180px, 70%);
+  padding: var(--sp-2) var(--sp-3);
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  pointer-events: none;
+}
+.speed-chart__tooltip strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.speed-chart__tooltip span {
+  display: block;
+  color: var(--muted);
+}
+.speed-card__details { margin-top: var(--sp-4); }
+.speed-card__details summary {
+  cursor: pointer;
+  min-height: var(--tap);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.speed-card__details .table-wrap { overflow-x: visible; }
+.speed-card__values { margin-top: var(--sp-3); }
+.speed-card__evidence { margin-top: var(--sp-3); }
+
+@media (max-width: 599px) {
+  .speed-grid { grid-template-columns: minmax(0, 1fr); }
+  .speed-section__head { display: block; }
+  .speed-section__count { margin-top: var(--sp-2); }
+  .speed-card { padding: var(--sp-3); }
+  .speed-card__values .tbl,
+  .speed-card__values .tbl tbody,
+  .speed-card__values .tbl tr,
+  .speed-card__values .tbl td { width: 100%; }
+  .speed-card__values .tbl { table-layout: fixed; }
+  .speed-card__values .tbl th { white-space: normal; overflow-wrap: anywhere; }
+  .speed-card__values .tbl tr {
+    display: grid;
+    gap: var(--sp-1);
+    margin-bottom: var(--sp-3);
+    padding: var(--sp-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .speed-card__values .tbl td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-1);
+    padding: var(--sp-2) 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+  .speed-card__values .tbl td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+  .speed-card__values .tbl td:last-child { padding-bottom: 0; }
+}
