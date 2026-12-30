@@ -7,6 +7,7 @@
 // <summary>, and tools/smoke.py checks the method page for exactly those strings.
 
 import { node, kv, emptyState, NOT_RECORDED } from "./ui.js";
+import { benchmarkTypeDefinitions, comparabilityDefinition } from "./methodcontent.js";
 
 const GH = "https://github.com/raphaeldelors-code/harnessbench/blob/main/";
 const docLink = (name) =>
@@ -36,6 +37,7 @@ function whatWeMeasure() {
     node("p", {}, [
       "A second lane (model rounds) tunes the engine and quantization of the served model; the two lanes answer different questions and their numbers are never mixed. This site renders only what the data layer says is comparable, and says why the rest is not.",
     ]),
+    benchmarkTypeDefinitions(),
   ]);
 }
 
@@ -61,11 +63,12 @@ function howARunWorks() {
 
 function metricDefinitions() {
   return accordion("📏", "Metric definitions", "resolved, wall_s, resolved/GPU-h, tokens, Wilson 95% CI", kv([
-    ["resolved", "the official grader passed every test for the instance. Counts are always shown paired with the percentage (x/N = p%)."],
+    ["resolved", "the official grader passed every test for the instance. Counts are always shown paired with the percentage (x/N = p%). In plain language, resolved x/N = % means x resolved tasks out of N, with % = 100*x/N; for example, 6/10 = 60%."],
     ["wall_s", "seconds of harness wall time for the instance or leg — including model-swap stalls where recorded."],
-    ["resolved/GPU-h", "resolved ÷ (wall_s / 3600): the same solving rate normalized for how long the leg took."],
+    ["resolved/GPU-h", "efficiency = resolved tasks per GPU-hour: resolved ÷ (wall_s / 3600), with wall_s converted from seconds to hours."],
     ["tokens", "input + output + cache tokens the agent consumed; the breakdown is in each cell's tooltip."],
-    ["Wilson 95% CI", "a binomial confidence interval on resolved%, computed in your browser. Wide intervals on small N mean the ranking is not yet meaningful."],
+    ["Wilson 95% CI", "a binomial confidence interval on resolved%, computed in your browser. Wide intervals on small N mean the ranking is not yet meaningful. Overlapping Wilson 95% intervals mean the rates cannot be distinguished confidently, so ordering is indicative rather than a firm rank."],
+    ["prefill/decode tok/s", "For speed runs, prefill/decode tok/s is tokens per second at each context depth; prefill and decode are reported separately."],
     ["verdicts", "R resolved · P partial · E empty patch · U unresolved · T timeout (legacy)."],
   ]));
 }
@@ -102,6 +105,7 @@ function comparabilityRules() {
     node("p", {}, [
       "Runs on different rig generations are not comparable. Pre-standard (legacy) runs are historical: listed, badged ⚠️, and never joined to a comparison.",
     ]),
+    comparabilityDefinition(),
   ]);
 }
 
